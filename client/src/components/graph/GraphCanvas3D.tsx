@@ -56,6 +56,27 @@ const SUPERCLASS_TYPES = new Set([
   "Actions",
 ]);
 
+const VIBGYOR_COLORS: Record<string, string> = {
+  Agent: "#8B5CF6",
+  Sensing: "#6366F1",
+  Perceiving: "#3B82F6",
+  Feeling: "#22C55E",
+  Thinking: "#EAB308",
+  Actions: "#F97316",
+  Plasticity: "#EF4444",
+  Entity: "#A855F7",
+  Artifact: "#4F46E5",
+  Signal: "#0EA5E9",
+  BeliefState: "#10B981",
+  Hypothesis: "#84CC16",
+  LearningEvent: "#FB923C",
+  ModelVersion: "#F43F5E",
+};
+
+function getNodeColor(type: string): string {
+  return VIBGYOR_COLORS[type] || "#6B7280";
+}
+
 function Node3D({
   node,
   position,
@@ -87,14 +108,9 @@ function Node3D({
   const baseRadius = isSuperclass ? 0.8 : 0.4;
   const radius = baseRadius * scale;
 
-  const color = useMemo(() => {
-    if (isSelected) return "#22d3ee";
-    if (isHighlighted) return "#a855f7";
-    if (isSuperclass) return "#60a5fa";
-    return "#6b7280";
-  }, [isSelected, isHighlighted, isSuperclass]);
-
-  const emissiveIntensity = isSelected ? 0.4 : isHighlighted ? 0.2 : 0.05;
+  const baseColor = getNodeColor(node.type);
+  const emissiveColor = isSelected ? "#22d3ee" : isHighlighted ? "#ffffff" : baseColor;
+  const emissiveIntensity = isSelected ? 0.6 : isHighlighted ? 0.4 : 0.15;
 
   useFrame(() => {
     if (meshRef.current) {
@@ -124,8 +140,8 @@ function Node3D({
       >
         <sphereGeometry args={[radius, 32, 32]} />
         <meshStandardMaterial
-          color={color}
-          emissive={color}
+          color={baseColor}
+          emissive={emissiveColor}
           emissiveIntensity={emissiveIntensity}
           roughness={0.3}
           metalness={0.6}
@@ -450,19 +466,23 @@ export default function GraphCanvas3D({
                 WebGL is required for the 3D graph view but isn't available in your browser.
               </p>
               <div className="flex flex-wrap justify-center gap-2">
-                {nodes.slice(0, 8).map((n) => (
-                  <button
-                    key={n.iri}
-                    onClick={() => {
-                      onSelectIri(n.iri);
-                      setModalNode(n);
-                    }}
-                    className="px-3 py-1.5 rounded-full bg-primary/20 text-primary text-xs hover:bg-primary/30"
-                    data-testid={`fallback-node-${n.id}`}
-                  >
-                    {n.label || n.iri.split("/").pop()}
-                  </button>
-                ))}
+                {nodes.slice(0, 8).map((n) => {
+                  const nodeColor = getNodeColor(n.type);
+                  return (
+                    <button
+                      key={n.iri}
+                      onClick={() => {
+                        onSelectIri(n.iri);
+                        setModalNode(n);
+                      }}
+                      style={{ backgroundColor: `${nodeColor}30`, color: nodeColor, borderColor: nodeColor }}
+                      className="px-3 py-1.5 rounded-full text-xs border hover:opacity-80"
+                      data-testid={`fallback-node-${n.id}`}
+                    >
+                      {n.label || n.iri.split("/").pop()}
+                    </button>
+                  );
+                })}
                 {nodes.length > 8 && (
                   <span className="text-xs text-muted-foreground">+{nodes.length - 8} more</span>
                 )}
@@ -494,19 +514,23 @@ export default function GraphCanvas3D({
                 {nodes.length} nodes · {edges.length} edges
               </p>
               <div className="flex flex-wrap justify-center gap-2">
-                {nodes.slice(0, 8).map((n) => (
-                  <button
-                    key={n.iri}
-                    onClick={() => {
-                      onSelectIri(n.iri);
-                      setModalNode(n);
-                    }}
-                    className="px-3 py-1.5 rounded-full bg-primary/20 text-primary text-xs hover:bg-primary/30"
-                    data-testid={`fallback-node-${n.id}`}
-                  >
-                    {n.label || n.iri.split("/").pop()}
-                  </button>
-                ))}
+                {nodes.slice(0, 8).map((n) => {
+                  const nodeColor = getNodeColor(n.type);
+                  return (
+                    <button
+                      key={n.iri}
+                      onClick={() => {
+                        onSelectIri(n.iri);
+                        setModalNode(n);
+                      }}
+                      style={{ backgroundColor: `${nodeColor}30`, color: nodeColor, borderColor: nodeColor }}
+                      className="px-3 py-1.5 rounded-full text-xs border hover:opacity-80"
+                      data-testid={`fallback-node-${n.id}`}
+                    >
+                      {n.label || n.iri.split("/").pop()}
+                    </button>
+                  );
+                })}
                 {nodes.length > 8 && (
                   <span className="text-xs text-muted-foreground">+{nodes.length - 8} more</span>
                 )}

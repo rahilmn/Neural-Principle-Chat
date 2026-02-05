@@ -3,7 +3,7 @@ import { Search, Sparkles, TriangleAlert } from "lucide-react";
 import AppTopBar from "@/components/AppTopBar";
 import LoadingScreen from "@/components/LoadingScreen";
 import EmptyState from "@/components/EmptyState";
-import GraphCanvas from "@/components/graph/GraphCanvas";
+import GraphCanvas3D from "@/components/graph/GraphCanvas3D";
 import GraphNodeDetails from "@/components/graph/GraphNodeDetails";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -143,7 +143,7 @@ export default function GraphExplorer() {
               </div>
             ) : (
               <>
-                <GraphCanvas
+                <GraphCanvas3D
                   nodes={filteredNodes}
                   edges={filteredEdges}
                   selectedIri={selectedIri}
