@@ -91,7 +91,11 @@ export function useCreateConversation() {
       );
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: [api.conversations.list.path] });
+      qc.invalidateQueries({ 
+        predicate: (query) => 
+          Array.isArray(query.queryKey) && 
+          query.queryKey[0] === api.conversations.list.path 
+      });
     },
   });
 }
@@ -119,7 +123,11 @@ export function useDeleteConversation() {
       }
     },
     onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: [api.conversations.list.path] });
+      await qc.invalidateQueries({ 
+        predicate: (query) => 
+          Array.isArray(query.queryKey) && 
+          query.queryKey[0] === api.conversations.list.path 
+      });
     },
   });
 }

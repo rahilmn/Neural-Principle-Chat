@@ -187,26 +187,27 @@ export default function QueryChatPanel({
                   filtered.map((c) => {
                     const active = c.id === selectedId;
                     return (
-                      <button
+                      <div
                         key={c.id}
                         className={cn(
-                          "w-full text-left rounded-lg px-2 py-1.5 transition-all border text-sm",
+                          "w-full text-left rounded-lg px-2 py-1.5 transition-all border text-sm cursor-pointer",
                           active
                             ? "bg-primary/12 border-primary/20"
                             : "bg-transparent border-transparent hover:bg-white/4",
                         )}
                         onClick={() => onSelectId(c.id)}
                         data-testid={`query-conv-${c.id}`}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => e.key === "Enter" && onSelectId(c.id)}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <MessageSquareText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                             <span className="truncate">{c.title}</span>
                           </div>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="h-6 w-6 rounded-md hover:bg-destructive/10 hover:text-destructive shrink-0"
+                          <button
+                            className="h-6 w-6 rounded-md flex items-center justify-center hover:bg-destructive/10 hover:text-destructive shrink-0"
                             onClick={(e) => {
                               e.stopPropagation();
                               setConfirmDelete(c);
@@ -214,9 +215,9 @@ export default function QueryChatPanel({
                             data-testid={`btn-del-query-${c.id}`}
                           >
                             <Trash2 className="h-3 w-3" />
-                          </Button>
+                          </button>
                         </div>
-                      </button>
+                      </div>
                     );
                   })
                 )}
