@@ -7,17 +7,18 @@ import { cn } from "@/lib/utils";
 import { X, AlertTriangle, Box } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-function isWebGLAvailable(): boolean {
+const webglSupported = (() => {
+  if (typeof window === "undefined") return false;
   try {
     const canvas = document.createElement("canvas");
-    return !!(
-      window.WebGLRenderingContext &&
-      (canvas.getContext("webgl") || canvas.getContext("experimental-webgl"))
-    );
-  } catch (e) {
+    const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+    if (!gl) return false;
+    (gl as WebGLRenderingContext).getExtension("WEBGL_lose_context")?.loseContext();
+    return true;
+  } catch {
     return false;
   }
-}
+})();
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -234,32 +235,58 @@ function Scene({
   }, [nodeDegrees]);
 
   const positions = useMemo(() => {
-    const map = new Map<string, NodePos3D>();
     const n = nodes.length || 1;
-
     const types = Array.from(new Set(nodes.map((x) => x.type)));
     const typeIndex = new Map(types.map((t, i) => [t, i]));
     const typeCount = Math.max(types.length, 1);
-
     const radiusBase = 8;
     const heightSpread = 6;
 
+    const posArray: { iri: string; x: number; y: number; z: number }[] = [];
     nodes.forEach((node, i) => {
       const ti = typeIndex.get(node.type) ?? 0;
       const ring = (ti / typeCount) * 0.7 + 0.4;
       const angle = (i / n) * Math.PI * 2 + ti * 0.5;
       const radius = radiusBase * ring + (i % 5) * 0.8;
-
       const layerHeight = ((ti / typeCount) - 0.5) * heightSpread;
       const jitter = ((i % 7) - 3) * 0.4;
-
-      map.set(node.iri, {
+      posArray.push({
+        iri: node.iri,
         x: Math.cos(angle) * radius,
         y: layerHeight + jitter,
         z: Math.sin(angle) * radius,
       });
     });
 
+    const minDist = 2.0;
+    const iterations = 20;
+    for (let iter = 0; iter < iterations; iter++) {
+      for (let i = 0; i < posArray.length; i++) {
+        for (let j = i + 1; j < posArray.length; j++) {
+          const a = posArray[i];
+          const b = posArray[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dz = b.z - a.z;
+          const dist = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.01;
+          if (dist < minDist) {
+            const overlap = (minDist - dist) / 2;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const nz = dz / dist;
+            a.x -= nx * overlap;
+            a.y -= ny * overlap;
+            a.z -= nz * overlap;
+            b.x += nx * overlap;
+            b.y += ny * overlap;
+            b.z += nz * overlap;
+          }
+        }
+      }
+    }
+
+    const map = new Map<string, NodePos3D>();
+    posArray.forEach((p) => map.set(p.iri, { x: p.x, y: p.y, z: p.z }));
     return map;
   }, [nodes]);
 
@@ -444,7 +471,7 @@ export default function GraphCanvas3D({
           </div>
         }
       >
-        {isWebGLAvailable() ? (
+        {webglSupported ? (
           <Canvas
             camera={{ position: [0, 12, 25], fov: 50 }}
             style={{ background: "transparent" }}
