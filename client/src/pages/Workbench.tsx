@@ -8,7 +8,6 @@ import GraphCanvas from "@/components/graph/GraphCanvas";
 import GraphNodeDetails from "@/components/graph/GraphNodeDetails";
 import GraphToolbox from "@/components/graph/GraphToolbox";
 import { GlassCard } from "@/components/GlassCard";
-import { SectionHeader } from "@/components/SectionHeader";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -166,39 +165,43 @@ export default function Workbench() {
   );
 
   const right = (
-    <div className="h-full flex flex-col gap-3 enter-fade-up">
-      <div className="glass-panel p-4 border-card-border/70 flex-1 flex flex-col">
-        <SectionHeader
-          title="OWL Graph"
-          subtitle="Explore the NeuralPrinciples knowledge structure. Filter by type, search labels/IRIs, and click nodes for details."
-          right={
-            <Button
-              variant="secondary"
-              className="rounded-xl"
-              onClick={() => snapshot.refetch()}
-              data-testid="btn-refresh-snapshot"
-            >
-              <Sparkles className="h-4 w-4" />
-              Refresh
-            </Button>
-          }
-          data-testid="hdr-graph"
-        />
+    <div className="h-full flex flex-col overflow-hidden enter-fade-up">
+      <div className="glass-panel p-3 border-card-border/70 flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div className="flex items-center justify-between gap-2 shrink-0">
+          <div className="min-w-0">
+            <h2 className="text-lg leading-none">
+              <span className="text-grad">OWL Graph</span>
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground leading-relaxed truncate">
+              Explore the NeuralPrinciples knowledge structure.
+            </p>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="rounded-xl shrink-0"
+            onClick={() => snapshot.refetch()}
+            data-testid="btn-refresh-snapshot"
+          >
+            <Sparkles className="h-4 w-4" />
+            Refresh
+          </Button>
+        </div>
 
-        <div className="mt-4 grid grid-cols-1 lg:grid-cols-[1fr_220px_140px] gap-2">
+        <div className="mt-2 grid grid-cols-1 lg:grid-cols-[1fr_160px_80px] gap-2 shrink-0">
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search nodes (label, IRI, description)…"
-            className="h-11 rounded-xl bg-background/40 border-2 border-border/80 focus:border-primary focus:ring-4 focus:ring-primary/10"
+            placeholder="Search nodes…"
+            className="h-8 text-sm rounded-xl bg-background/40 border border-border/80"
             data-testid="input-graph-search"
           />
           <Select value={typeFilter} onValueChange={setTypeFilter}>
             <SelectTrigger
-              className="h-11 rounded-xl bg-background/40 border-2 border-border/80 focus:ring-4 focus:ring-accent/10 focus:border-accent/60"
+              className="h-8 text-sm rounded-xl bg-background/40 border border-border/80"
               data-testid="select-type-filter"
             >
-              <SelectValue placeholder="Filter type" />
+              <SelectValue placeholder="Filter" />
             </SelectTrigger>
             <SelectContent className="bg-popover border-popover-border">
               <SelectItem value="all">All types</SelectItem>
@@ -212,6 +215,7 @@ export default function Workbench() {
 
           <Button
             variant="secondary"
+            size="sm"
             className="rounded-xl"
             onClick={() => {
               setQ("");
@@ -223,7 +227,7 @@ export default function Workbench() {
           </Button>
         </div>
 
-        <div className="mt-4 flex-1 grid grid-cols-1 xl:grid-cols-[1fr_420px] gap-3 min-h-0">
+        <div className="mt-2 flex-1 grid grid-cols-1 xl:grid-cols-[1fr_280px] gap-2 min-h-0 overflow-hidden">
           {snapshot.isLoading ? (
             <div className="xl:col-span-2">
               <LoadingScreen label="Fetching graph snapshot…" data-testid="loading-graph" />
@@ -236,6 +240,7 @@ export default function Workbench() {
                 description={(snapshot.error as Error).message}
                 actions={
                   <Button
+                    size="sm"
                     className="rounded-xl"
                     onClick={() => snapshot.refetch()}
                     data-testid="btn-retry-graph"
@@ -251,7 +256,7 @@ export default function Workbench() {
               <EmptyState
                 icon={Sparkles}
                 title="Graph is empty"
-                description="Use the Embed & Analyze panel to add information. The agent will extract nodes/edges into the OWL structure."
+                description="Use Embed & Analyze to add information."
                 data-testid="empty-graph"
               />
             </div>
@@ -264,10 +269,10 @@ export default function Workbench() {
                 onSelectIri={setSelectedIri}
                 highlightedIris={highlight}
                 data-testid="graph-canvas"
-                className="h-[52vh] xl:h-full"
+                className="h-full min-h-[200px]"
               />
 
-              <div className="space-y-3 overflow-auto">
+              <div className="overflow-y-auto space-y-2 min-h-0">
                 <GraphNodeDetails
                   node={selectedNode}
                   edges={edges}

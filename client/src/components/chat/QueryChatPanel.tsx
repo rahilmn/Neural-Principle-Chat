@@ -117,20 +117,21 @@ export default function QueryChatPanel({
   };
 
   return (
-    <div className="h-full flex flex-col">
-      <div className="glass-panel p-4 border-card-border/70 flex-1 flex flex-col min-h-0">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-xl leading-none">
+    <div className="h-full flex flex-col overflow-hidden">
+      <div className="glass-panel p-3 border-card-border/70 flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div className="flex items-center justify-between gap-2 shrink-0">
+          <div className="min-w-0">
+            <h2 className="text-lg leading-none">
               <span className="text-grad">Query Chat</span>
             </h2>
-            <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-              Ask questions about the OWL knowledge graph.
+            <p className="mt-1 text-xs text-muted-foreground leading-relaxed truncate">
+              Ask questions about the knowledge graph.
             </p>
           </div>
           <Button
             variant="secondary"
-            className="rounded-xl"
+            size="sm"
+            className="rounded-xl shrink-0"
             onClick={async () => {
               const title = newTitle.trim() || "Query Session";
               try {
@@ -150,26 +151,26 @@ export default function QueryChatPanel({
           </Button>
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="mt-2 grid grid-cols-2 gap-2 shrink-0">
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search…"
-            className="h-10 rounded-xl bg-background/40 border-2 border-border/80"
+            className="h-8 text-sm rounded-xl bg-background/40 border border-border/80"
             data-testid="input-query-search"
           />
           <Input
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             placeholder="New title…"
-            className="h-10 rounded-xl bg-background/40 border-2 border-border/80"
+            className="h-8 text-sm rounded-xl bg-background/40 border border-border/80"
             data-testid="input-query-title"
           />
         </div>
 
-        <Separator className="my-3 bg-border/60" />
+        <Separator className="my-2 bg-border/60 shrink-0" />
 
-        <div className="flex-1 grid grid-cols-1 lg:grid-cols-[180px_1fr] gap-3 min-h-0">
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-[160px_1fr] gap-2 min-h-0 overflow-hidden">
           <div className="rounded-xl border border-card-border/70 bg-white/3 overflow-hidden flex flex-col">
             <div className="px-2 py-1.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground bg-gradient-to-b from-white/6 to-transparent">
               Sessions
@@ -226,7 +227,7 @@ export default function QueryChatPanel({
           </div>
 
           <div className="rounded-xl border border-card-border/70 bg-white/3 overflow-hidden flex flex-col min-h-0">
-            <div className="px-2 py-1.5 flex items-center justify-between bg-gradient-to-b from-white/6 to-transparent">
+            <div className="px-2 py-1 flex items-center justify-between bg-gradient-to-b from-white/6 to-transparent shrink-0">
               <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Messages</span>
               {isStreaming && (
                 <span className="inline-flex items-center gap-1.5 text-xs text-primary">
@@ -236,7 +237,7 @@ export default function QueryChatPanel({
               )}
             </div>
 
-            <ScrollArea className="flex-1">
+            <div className="flex-1 overflow-y-auto min-h-0">
               <div className="p-2 space-y-2">
                 {conv.isLoading ? (
                   <div className="p-2 text-xs text-muted-foreground flex items-center gap-2">
@@ -258,15 +259,15 @@ export default function QueryChatPanel({
                   ))
                 )}
               </div>
-            </ScrollArea>
+            </div>
 
-            <div className="p-2 border-t border-border/60 bg-gradient-to-b from-transparent to-black/20">
+            <div className="p-2 border-t border-border/60 bg-gradient-to-b from-transparent to-black/20 shrink-0">
               <div className="flex gap-2">
                 <Textarea
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   placeholder="Ask about the knowledge graph…"
-                  className="min-h-[60px] resize-none rounded-xl bg-background/40 border-2 border-border/80 flex-1"
+                  className="min-h-[48px] max-h-[80px] resize-none rounded-xl bg-background/40 border border-border/80 flex-1 text-sm"
                   disabled={!selectedId}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
@@ -278,6 +279,7 @@ export default function QueryChatPanel({
                 />
                 <div className="flex flex-col gap-1">
                   <Button
+                    size="sm"
                     onClick={handleSend}
                     disabled={!canSend}
                     className={cn(
@@ -289,6 +291,7 @@ export default function QueryChatPanel({
                     <Send className="h-4 w-4" />
                   </Button>
                   <Button
+                    size="sm"
                     variant="secondary"
                     className="rounded-xl flex-1"
                     onClick={() => setText("")}
