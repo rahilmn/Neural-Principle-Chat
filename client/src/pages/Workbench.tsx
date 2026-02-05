@@ -201,7 +201,7 @@ export default function Workbench() {
   );
 
   return (
-    <div className="app-shell h-screen overflow-hidden">
+    <div className="app-shell h-screen w-screen overflow-hidden">
       <div className="bg-atmosphere" />
       <div className="grain" />
       <AppTopBar />
