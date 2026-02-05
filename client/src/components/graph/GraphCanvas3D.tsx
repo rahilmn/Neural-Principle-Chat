@@ -155,6 +155,7 @@ function Node3D({
           position={[0, radius + 0.3, 0]}
           center
           style={{ pointerEvents: "none" }}
+          zIndexRange={[10, 0]}
         >
           <div
             className={cn(
@@ -541,7 +542,7 @@ export default function GraphCanvas3D({
       </WebGLErrorBoundary>
 
       {modalNode && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm" style={{ zIndex: 9999 }}>
           <div
             className="w-full max-w-lg mx-4 bg-card border border-card-border rounded-2xl shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
