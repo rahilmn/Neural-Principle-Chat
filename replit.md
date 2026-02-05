@@ -1,0 +1,70 @@
+# NeuralPrinciples Ontology Workbench
+
+## Overview
+
+A knowledge graph and ontology management application built for AI-assisted sense-making. The system models cognitive processes through the NeuralPrinciples OWL ontology, enabling users to ingest unstructured text, parse it into structured graph nodes/edges, and query the knowledge base through conversational AI.
+
+The application serves as a workbench for building and exploring semantic knowledge graphs, with support for ontology-driven parsing, SSE-streaming chat responses, and interactive graph visualization.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **React 18** with TypeScript, using Vite for bundling and HMR
+- **Wouter** for lightweight client-side routing (pages: Workbench, GraphExplorer, OntologyPage, SettingsPage)
+- **TanStack Query v5** for server state management with custom hooks in `/client/src/hooks/`
+- **Shadcn/ui** components built on Radix UI primitives, styled with Tailwind CSS
+- Dark-mode-first design with glass-morphism aesthetic (CSS custom properties in `index.css`)
+- Path aliases: `@/` → `client/src/`, `@shared/` → `shared/`
+
+### Backend Architecture
+- **Express 5** server with TypeScript, compiled via esbuild for production
+- RESTful API pattern with typed route definitions in `shared/routes.ts`
+- SSE (Server-Sent Events) for streaming chat responses from OpenAI
+- Route handlers in `server/routes.ts` with Zod validation
+- Static file serving handled by `server/static.ts` (production) or Vite middleware (development)
+
+### Data Layer
+- **PostgreSQL** database with connection via `pg` Pool
+- **Drizzle ORM** for type-safe queries and schema management
+- Schema defined in `shared/schema.ts` with `drizzle-zod` for runtime validation
+- Tables: `users`, `conversations`, `messages`, `ontologyDocuments`, `graphNodes`, `graphEdges`
+- Storage abstraction in `server/storage.ts` implementing `IStorage` interface
+
+### Graph & Ontology Model
+- OWL-inspired type system with 14 node types: Agent, Sensing, Perceiving, Feeling, Thinking, Actions, Plasticity, Entity, Artifact, Signal, BeliefState, Hypothesis, LearningEvent, ModelVersion
+- Nodes have IRI identifiers (URN format), labels, descriptions, and JSON data blobs
+- Edges connect nodes via predicates with confidence scores and evidence tracking
+- Parse endpoint (`POST /api/graph/parse`) uses OpenAI to extract structured triples from text
+
+### AI Integration
+- OpenAI API via Replit AI Integrations (`AI_INTEGRATIONS_OPENAI_API_KEY`, `AI_INTEGRATIONS_OPENAI_BASE_URL`)
+- Chat completions for query answering and knowledge extraction
+- Streaming responses via SSE for real-time user feedback
+- Audio processing utilities available in `server/replit_integrations/audio/` (speech-to-text, text-to-speech)
+
+## External Dependencies
+
+### Database
+- **PostgreSQL** via `DATABASE_URL` environment variable
+- Session storage uses `connect-pg-simple` for persistent sessions
+- Schema migrations managed by Drizzle Kit (`npm run db:push`)
+
+### AI Services
+- **OpenAI API** (or compatible endpoint) for:
+  - Chat completions (streaming SSE responses)
+  - Text parsing into OWL triples
+  - Image generation via `gpt-image-1` model
+  - Speech-to-text and text-to-speech capabilities
+- Environment variables: `AI_INTEGRATIONS_OPENAI_API_KEY`, `AI_INTEGRATIONS_OPENAI_BASE_URL`
+
+### NPM Packages (Key)
+- `drizzle-orm` + `drizzle-zod` for database operations
+- `@tanstack/react-query` for async state management
+- `openai` SDK for AI completions
+- `zod` for runtime validation across client/server
+- Radix UI primitives (`@radix-ui/*`) for accessible components
+- `wouter` for routing, `date-fns` for date formatting
