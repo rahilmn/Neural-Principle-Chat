@@ -21,15 +21,15 @@ export default function ResizableSplit({
   return (
     <ResizablePanelGroup
       direction="horizontal"
-      className="h-[calc(100vh-4rem)]"
+      className="h-[calc(100vh-3rem)]"
       data-testid={dataTestId}
     >
       <ResizablePanel defaultSize={leftDefault} minSize={24}>
-        <div className="h-full p-3 sm:p-4">{left}</div>
+        <div className="h-full p-2">{left}</div>
       </ResizablePanel>
       <ResizableHandle withHandle />
       <ResizablePanel defaultSize={rightDefault} minSize={38}>
-        <div className="h-full p-3 sm:p-4">{right}</div>
+        <div className="h-full p-2">{right}</div>
       </ResizablePanel>
     </ResizablePanelGroup>
   );

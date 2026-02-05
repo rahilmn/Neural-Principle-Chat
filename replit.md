@@ -68,3 +68,19 @@ Preferred communication style: Simple, everyday language.
 - `zod` for runtime validation across client/server
 - Radix UI primitives (`@radix-ui/*`) for accessible components
 - `wouter` for routing, `date-fns` for date formatting
+
+## UI Layout
+
+### Workbench Layout (Optimized for 16:9)
+- **Top bar**: 48px height (h-12), compact navigation with icons
+- **Main content**: Full viewport minus top bar (`100vh - 3rem`)
+- **Left panel** (34%): Mode toggle (Query/Embed) + chat panel with horizontal session tabs
+- **Right panel** (66%): Graph canvas + node details sidebar
+- **Scroll areas**: Message content scrolls within fixed-height containers; input areas always visible at bottom
+- **Compact styling**: Small text (text-xs), minimal padding (p-2), reduced spacing throughout
+
+### Chat Panels (QueryChatPanel, EmbedAnalyzePanel)
+- Horizontal session tabs (max 5 visible) below header
+- Scrollable message area with auto-scroll on new messages
+- Fixed input area at bottom with textarea + action buttons
+- Sessions stored per mode type (query vs analyze) in database
