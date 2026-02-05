@@ -1,9 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
-import type {
-  ConversationCreateInput,
-  ConversationSendInput,
-} from "@shared/routes";
 import { z } from "zod";
 
 function parseWithLogging<T>(
@@ -19,11 +15,14 @@ function parseWithLogging<T>(
   return result.data;
 }
 
-export function useConversations() {
+export function useConversations(type?: "query" | "analyze") {
   return useQuery({
-    queryKey: [api.conversations.list.path],
+    queryKey: [api.conversations.list.path, type ?? "all"],
     queryFn: async () => {
-      const res = await fetch(api.conversations.list.path, {
+      const url = type
+        ? `${api.conversations.list.path}?type=${type}`
+        : api.conversations.list.path;
+      const res = await fetch(url, {
         credentials: "include",
       });
       if (!res.ok) throw new Error("Failed to fetch conversations");
@@ -55,6 +54,11 @@ export function useConversation(id: number | null) {
     },
   });
 }
+
+export type ConversationCreateInput = {
+  title?: string;
+  type?: "query" | "analyze";
+};
 
 export function useCreateConversation() {
   const qc = useQueryClient();
@@ -120,10 +124,22 @@ export function useDeleteConversation() {
   });
 }
 
-/**
- * SSE sender: POST /api/conversations/:id/messages
- * Server streams: `data: {"content":"..."}` + final `{"done":true}`
- */
+export type ConversationSendInput = {
+  content?: string;
+  multimedia?: {
+    type: "image" | "voice" | "file";
+    data: string;
+    filename?: string;
+  };
+};
+
+export type SseCallbacks = {
+  onToken: (token: string) => void;
+  onDone: () => void;
+  onError: (message: string) => void;
+  onSummary?: (data: { createdNodes: number; createdEdges: number; summary: string }) => void;
+};
+
 export function useSendMessageSse() {
   const qc = useQueryClient();
 
@@ -134,15 +150,13 @@ export function useSendMessageSse() {
       onToken,
       onDone,
       onError,
+      onSummary,
       signal,
     }: {
       id: number;
       input: ConversationSendInput;
-      onToken: (token: string) => void;
-      onDone: () => void;
-      onError: (message: string) => void;
       signal?: AbortSignal;
-    }) => {
+    } & SseCallbacks) => {
       const validated = api.conversations.sendMessage.input.parse(input);
       const url = buildUrl(api.conversations.sendMessage.path, { id });
 
@@ -154,7 +168,6 @@ export function useSendMessageSse() {
         signal,
       });
 
-      // If backend returns SSE, it still has ok=true; errors might be json.
       if (!res.ok) {
         if (res.status === 400) {
           const errJson = await res.json();
@@ -177,10 +190,8 @@ export function useSendMessageSse() {
         throw new Error("Failed to send message");
       }
 
-      // SSE stream parsing
       const reader = res.body?.getReader();
       if (!reader) {
-        // Fallback: maybe backend returns JSON {ok:true}
         try {
           const json = await res.json();
           parseWithLogging(
@@ -214,18 +225,23 @@ export function useSendMessageSse() {
           if (!payload) continue;
 
           try {
-            const evt = JSON.parse(payload) as
-              | { content?: string; done?: boolean; error?: string }
-              | Record<string, unknown>;
+            const evt = JSON.parse(payload) as Record<string, unknown>;
 
-            if (typeof (evt as any).error === "string") {
-              onError((evt as any).error);
+            if (evt.type === "error" && typeof evt.message === "string") {
+              onError(evt.message);
               continue;
             }
-            if (typeof (evt as any).content === "string") {
-              onToken((evt as any).content);
+            if (evt.type === "token" && typeof evt.content === "string") {
+              onToken(evt.content);
             }
-            if ((evt as any).done === true) {
+            if (evt.type === "summary" && onSummary) {
+              onSummary({
+                createdNodes: evt.createdNodes as number,
+                createdEdges: evt.createdEdges as number,
+                summary: evt.summary as string,
+              });
+            }
+            if (evt.type === "done") {
               onDone();
             }
           } catch (e) {
@@ -235,12 +251,14 @@ export function useSendMessageSse() {
       }
     },
     onSuccess: async (_data, variables) => {
-      // After assistant finishes, refresh conversation messages
       await qc.invalidateQueries({
         queryKey: [api.conversations.get.path, variables.id],
       });
       await qc.invalidateQueries({
         queryKey: [api.conversations.list.path],
+      });
+      await qc.invalidateQueries({
+        queryKey: ["/api/graph/snapshot"],
       });
     },
   });

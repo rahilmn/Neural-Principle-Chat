@@ -102,14 +102,23 @@ async function seedIfEmpty() {
       });
     }
 
+    // Create default conversations for both modes
     const convoList = await storage.listConversations();
     if (convoList.length === 0) {
-      const convo = await storage.createConversation({ title: "NeuralPrinciples Session" });
+      const queryConvo = await storage.createConversation({ title: "Query Session", type: "query" });
       await storage.createMessage({
-        conversationId: convo.id,
+        conversationId: queryConvo.id,
         role: "assistant",
         content:
-          "Paste text or upload files in the left panel. I will extract OWL-like nodes/edges aligned to Sensing/Perceiving/Feeling/Thinking/Actions/Plasticity and update the graph.",
+          "Ask me questions about the NeuralPrinciples knowledge graph. I can help you explore entities, relationships, and patterns in the ontology.",
+      });
+
+      const analyzeConvo = await storage.createConversation({ title: "Embed Session", type: "analyze" });
+      await storage.createMessage({
+        conversationId: analyzeConvo.id,
+        role: "assistant",
+        content:
+          "Paste text, upload files, images, or voice recordings. I will analyze the content, extract OWL-aligned nodes/edges (Sensing/Perceiving/Feeling/Thinking/Actions/Plasticity), and update the knowledge graph.",
       });
     }
   }
@@ -171,12 +180,12 @@ async function llmExtractTriples(text: string, ontologyText: string) {
           required: ["fromNodeIri", "predicate", "toNodeIri"],
         },
       },
-      notes: { type: "string" },
+      summary: { type: "string" },
     },
-    required: ["nodes", "edges"],
+    required: ["nodes", "edges", "summary"],
   } as const;
 
-  const prompt = `NeuralPrinciples ontology context (do not output it):\n\n${ontologyText}\n\nINPUT TEXT:\n${text}\n\nTask:\n- Create a small set of graph nodes/edges aligned to the ontology.\n- Prefer the six principle types when applicable: Sensing, Perceiving, Feeling, Thinking, Actions, Plasticity.\n- Use stable IRIs. If none given, create urn:np:<kind>:<hash> style IRIs derived from label.\n- Add edges using ontology-like predicates such as producesPerception, appraises, inspiresThinking, generatesAction, triggersLearning, aboutEntity, mentionsEntity, derivedFromSignal, hasSupportingSignal.\n- Keep it concise: under ~25 nodes unless the text truly requires more.\n\nReturn JSON only.`;
+  const prompt = `NeuralPrinciples ontology context (do not output it):\n\n${ontologyText}\n\nINPUT TEXT:\n${text}\n\nTask:\n- Create a small set of graph nodes/edges aligned to the ontology.\n- Prefer the six principle types when applicable: Sensing, Perceiving, Feeling, Thinking, Actions, Plasticity.\n- Use stable IRIs. If none given, create urn:np:<kind>:<hash> style IRIs derived from label.\n- Add edges using ontology-like predicates such as producesPerception, appraises, inspiresThinking, generatesAction, triggersLearning, aboutEntity, mentionsEntity, derivedFromSignal, hasSupportingSignal.\n- Keep it concise: under ~25 nodes unless the text truly requires more.\n- In "summary", provide a brief analysis of what was extracted and key relationships discovered.\n\nReturn JSON only.`;
 
   const resp = await openai.chat.completions.create({
     model: "gpt-5.2",
@@ -211,18 +220,51 @@ async function llmExtractTriples(text: string, ontologyText: string) {
       confidence?: number;
       evidence?: string;
     }>;
-    notes?: string;
+    summary?: string;
   };
 
   return parsed;
 }
 
+async function llmDescribeImage(base64Data: string): Promise<string> {
+  const resp = await openai.chat.completions.create({
+    model: "gpt-5.2",
+    messages: [
+      {
+        role: "user",
+        content: [
+          {
+            type: "text",
+            text: "Describe this image in detail. Extract any text, diagrams, relationships, entities, concepts, or knowledge that could be mapped to a knowledge graph. Be thorough.",
+          },
+          {
+            type: "image_url",
+            image_url: { url: `data:image/png;base64,${base64Data}` },
+          },
+        ],
+      },
+    ],
+    max_completion_tokens: 1500,
+  });
+  return resp.choices[0]?.message?.content ?? "";
+}
+
+async function llmTranscribeVoice(base64Data: string): Promise<string> {
+  // For voice, we'll use a text description since OpenAI's audio API requires different handling
+  // In production, you'd use Whisper API with proper audio file handling
+  return `[Voice input received - ${base64Data.length} characters of base64 data. Please paste the transcript or text content instead for accurate processing.]`;
+}
+
 export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
   await seedIfEmpty();
 
-  // Conversations
-  app.get(api.conversations.list.path, async (_req, res) => {
-    const rows = await storage.listConversations();
+  // Conversations - now with type filter
+  app.get(api.conversations.list.path, async (req, res) => {
+    const typeFilter = typeof req.query.type === "string" ? req.query.type : undefined;
+    let rows = await storage.listConversations();
+    if (typeFilter) {
+      rows = rows.filter((c) => c.type === typeFilter);
+    }
     res.json(rows);
   });
 
@@ -237,7 +279,10 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   app.post(api.conversations.create.path, async (req, res) => {
     try {
       const input = api.conversations.create.input.parse(req.body);
-      const convo = await storage.createConversation({ title: input.title || "New Chat" });
+      const convo = await storage.createConversation({
+        title: input.title || "New Chat",
+        type: input.type || "query",
+      });
       res.status(201).json(convo);
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -255,13 +300,13 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.status(204).send();
   });
 
-  // SSE message send
+  // SSE message send - handles both query and analyze modes
   app.post(api.conversations.sendMessage.path, async (req, res) => {
     const conversationId = Number(req.params.id);
     const convo = await storage.getConversation(conversationId);
     if (!convo) return res.status(404).json({ message: "Conversation not found" });
 
-    let input: { content: string };
+    let input: { content?: string; multimedia?: { type: string; data: string; filename?: string } };
     try {
       input = api.conversations.sendMessage.input.parse(req.body);
     } catch (err) {
@@ -271,7 +316,32 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       throw err;
     }
 
-    await storage.createMessage({ conversationId, role: "user", content: input.content });
+    // Process multimedia if present
+    let contentToProcess = input.content || "";
+    let sourceLabel = "user-input";
+
+    if (input.multimedia) {
+      if (input.multimedia.type === "image") {
+        const imageDesc = await llmDescribeImage(input.multimedia.data);
+        contentToProcess += `\n\n[Image Analysis]:\n${imageDesc}`;
+        sourceLabel = input.multimedia.filename || "uploaded-image";
+      } else if (input.multimedia.type === "voice") {
+        const transcript = await llmTranscribeVoice(input.multimedia.data);
+        contentToProcess += `\n\n[Voice Transcript]:\n${transcript}`;
+        sourceLabel = "voice-recording";
+      } else if (input.multimedia.type === "file") {
+        // File data is base64, decode it
+        const decoded = Buffer.from(input.multimedia.data, "base64").toString("utf8");
+        contentToProcess += `\n\n[File Content - ${input.multimedia.filename}]:\n${decoded}`;
+        sourceLabel = input.multimedia.filename || "uploaded-file";
+      }
+    }
+
+    if (!contentToProcess.trim()) {
+      return res.status(400).json({ message: "No content provided" });
+    }
+
+    await storage.createMessage({ conversationId, role: "user", content: contentToProcess });
 
     const history = await storage.listMessages(conversationId);
     const ontology = await storage.getOntology();
@@ -281,38 +351,118 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("Connection", "keep-alive");
 
-    const system =
-      "You are an AI assistant. When the user provides information, you should propose OWL-aligned nodes/edges consistent with the NeuralPrinciples Ontology (Sensing, Perceiving, Feeling, Thinking, Actions, Plasticity) and keep a clear, helpful chat response.";
+    const isAnalyzeMode = convo.type === "analyze";
 
-    const messagesForModel = [
-      { role: "system" as const, content: system },
-      {
-        role: "system" as const,
-        content: `Ontology reference (do not quote in full):\n${ontologyText.slice(0, 12000)}`,
-      },
-      ...history.map((m) => ({
-        role: (m.role === "assistant" ? "assistant" : "user") as "user" | "assistant",
-        content: m.content,
-      })),
-    ];
+    if (isAnalyzeMode) {
+      // Analyze mode: extract nodes/edges and provide summary
+      res.write(`data: ${JSON.stringify({ type: "token", content: "Analyzing content and extracting knowledge graph elements...\n\n" })}\n\n`);
 
-    const stream = await openai.chat.completions.create({
-      model: "gpt-5.2",
-      messages: messagesForModel,
-      stream: true,
-      max_completion_tokens: 1500,
-    });
+      try {
+        const extracted = await llmExtractTriples(contentToProcess, ontologyText);
 
-    let full = "";
-    for await (const chunk of stream) {
-      const delta = chunk.choices[0]?.delta?.content ?? "";
-      if (!delta) continue;
-      full += delta;
-      res.write(`data: ${JSON.stringify({ type: "token", content: delta })}\n\n`);
+        // Upsert nodes
+        let createdNodes = 0;
+        for (const n of extracted.nodes) {
+          try {
+            owlTypeSchema.parse(n.type);
+            await storage.createNode({
+              iri: n.iri || stableIri("node", n.label),
+              label: n.label,
+              type: n.type,
+              description: n.description ?? null,
+              data: n.data ?? {},
+            });
+            createdNodes++;
+          } catch {
+            // ignore duplicates
+          }
+        }
+
+        // Create edges
+        const existingEdges = await storage.listEdges();
+        const existingKey = new Set(
+          existingEdges.map((e) => `${e.fromNodeIri}|${e.predicate}|${e.toNodeIri}`),
+        );
+
+        let createdEdges = 0;
+        for (const e of extracted.edges) {
+          const key = `${e.fromNodeIri}|${e.predicate}|${e.toNodeIri}`;
+          if (existingKey.has(key)) continue;
+          try {
+            await storage.createEdge({
+              fromNodeIri: e.fromNodeIri,
+              predicate: e.predicate,
+              toNodeIri: e.toNodeIri,
+              confidence: typeof e.confidence === "number" ? e.confidence : null,
+              evidence: e.evidence ?? `Source: ${sourceLabel}`,
+            });
+            existingKey.add(key);
+            createdEdges++;
+          } catch {
+            // ignore
+          }
+        }
+
+        const summary = extracted.summary || "Analysis complete.";
+        const fullResponse = `**Embedded ${createdNodes} new nodes and ${createdEdges} new edges into the knowledge graph.**\n\n### Analysis Summary\n${summary}\n\n### Extracted Nodes\n${extracted.nodes.map((n) => `- **${n.label}** (${n.type}): ${n.description || "No description"}`).join("\n")}\n\n### New Relationships\n${extracted.edges.map((e) => `- ${e.fromNodeIri.split(":").pop()} → *${e.predicate}* → ${e.toNodeIri.split(":").pop()}`).join("\n")}`;
+
+        // Stream the response
+        const words = fullResponse.split(" ");
+        for (const word of words) {
+          res.write(`data: ${JSON.stringify({ type: "token", content: word + " " })}\n\n`);
+        }
+
+        // Store the message with analysis summary
+        await storage.createMessage({
+          conversationId,
+          role: "assistant",
+          content: fullResponse,
+          analysisSummary: summary,
+        });
+
+        res.write(`data: ${JSON.stringify({ type: "summary", createdNodes, createdEdges, summary })}\n\n`);
+        res.write(`data: ${JSON.stringify({ type: "done" })}\n\n`);
+      } catch (err: any) {
+        res.write(`data: ${JSON.stringify({ type: "error", message: err?.message || "Analysis failed" })}\n\n`);
+      }
+    } else {
+      // Query mode: answer questions about the graph
+      const graphSnapshot = await storage.getGraphSnapshot();
+      const graphContext = `Current graph has ${graphSnapshot.nodes.length} nodes and ${graphSnapshot.edges.length} edges.\nNode types: ${[...new Set(graphSnapshot.nodes.map((n) => n.type))].join(", ")}\nSample nodes: ${graphSnapshot.nodes.slice(0, 10).map((n) => `${n.label} (${n.type})`).join(", ")}`;
+
+      const system = `You are an AI assistant helping users explore and query a NeuralPrinciples knowledge graph. The graph follows an OWL ontology with six core principles: Sensing, Perceiving, Feeling, Thinking, Actions, and Plasticity. Answer questions about the graph structure, relationships, and content. Be helpful and informative.\n\n${graphContext}`;
+
+      const messagesForModel = [
+        { role: "system" as const, content: system },
+        {
+          role: "system" as const,
+          content: `Ontology reference:\n${ontologyText.slice(0, 8000)}`,
+        },
+        ...history.map((m) => ({
+          role: (m.role === "assistant" ? "assistant" : "user") as "user" | "assistant",
+          content: m.content,
+        })),
+      ];
+
+      const stream = await openai.chat.completions.create({
+        model: "gpt-5.2",
+        messages: messagesForModel,
+        stream: true,
+        max_completion_tokens: 1500,
+      });
+
+      let full = "";
+      for await (const chunk of stream) {
+        const delta = chunk.choices[0]?.delta?.content ?? "";
+        if (!delta) continue;
+        full += delta;
+        res.write(`data: ${JSON.stringify({ type: "token", content: delta })}\n\n`);
+      }
+
+      await storage.createMessage({ conversationId, role: "assistant", content: full });
+      res.write(`data: ${JSON.stringify({ type: "done" })}\n\n`);
     }
 
-    await storage.createMessage({ conversationId, role: "assistant", content: full });
-    res.write(`data: ${JSON.stringify({ type: "done" })}\n\n`);
     res.end();
   });
 
@@ -342,84 +492,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json(snap);
   });
 
-  app.get(api.graph.nodes.list.path, async (req, res) => {
-    const type = typeof req.query.type === "string" ? req.query.type : undefined;
-    const q = typeof req.query.q === "string" ? req.query.q : undefined;
-    const rows = await storage.listNodes({ type, q });
-    res.json(rows);
-  });
-
-  app.post(api.graph.nodes.create.path, async (req, res) => {
-    try {
-      const input = api.graph.nodes.create.input.extend({
-        type: owlTypeSchema,
-      }).parse(req.body);
-      const row = await storage.createNode(input);
-      res.status(201).json(row);
-    } catch (err) {
-      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
-      throw err;
-    }
-  });
-
-  app.patch(api.graph.nodes.update.path, async (req, res) => {
-    const id = Number(req.params.id);
-    const existing = (await storage.listNodes()).find((n) => n.id === id);
-    if (!existing) return res.status(404).json({ message: "Node not found" });
-
-    try {
-      const updates = api.graph.nodes.update.input
-        .extend({ type: owlTypeSchema.optional() })
-        .parse(req.body);
-      const row = await storage.updateNode(id, updates);
-      res.json(row);
-    } catch (err) {
-      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
-      throw err;
-    }
-  });
-
-  app.delete(api.graph.nodes.delete.path, async (req, res) => {
-    const id = Number(req.params.id);
-    const existing = (await storage.listNodes()).find((n) => n.id === id);
-    if (!existing) return res.status(404).json({ message: "Node not found" });
-    await storage.deleteNode(id);
-    res.status(204).send();
-  });
-
-  app.get(api.graph.edges.list.path, async (req, res) => {
-    const from = typeof req.query.from === "string" ? req.query.from : undefined;
-    const to = typeof req.query.to === "string" ? req.query.to : undefined;
-    const predicate =
-      typeof req.query.predicate === "string" ? req.query.predicate : undefined;
-    const rows = await storage.listEdges({ from, to, predicate });
-    res.json(rows);
-  });
-
-  app.post(api.graph.edges.create.path, async (req, res) => {
-    try {
-      const input = api.graph.edges.create.input.parse(req.body);
-      const row = await storage.createEdge(input);
-      res.status(201).json(row);
-    } catch (err) {
-      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
-      throw err;
-    }
-  });
-
-  app.delete(api.graph.edges.delete.path, async (req, res) => {
-    const id = Number(req.params.id);
-    const edges = await storage.listEdges();
-    if (!edges.find((e) => e.id === id)) {
-      return res.status(404).json({ message: "Edge not found" });
-    }
-    await storage.deleteEdge(id);
-    res.status(204).send();
-  });
-
   // Parse text into nodes/edges using ontology
   app.post(api.graph.parse.path, async (req, res) => {
-    let input: { text: string; sourceLabel?: string };
+    let input: { text?: string; sourceLabel?: string; multimedia?: { type: string; data: string; filename?: string } };
     try {
       input = api.graph.parse.input.parse(req.body);
     } catch (err) {
@@ -427,10 +502,27 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       throw err;
     }
 
+    let textToProcess = input.text || "";
+
+    // Handle multimedia
+    if (input.multimedia) {
+      if (input.multimedia.type === "image") {
+        const imageDesc = await llmDescribeImage(input.multimedia.data);
+        textToProcess += `\n\n[Image Analysis]:\n${imageDesc}`;
+      } else if (input.multimedia.type === "file") {
+        const decoded = Buffer.from(input.multimedia.data, "base64").toString("utf8");
+        textToProcess += `\n\n[File Content]:\n${decoded}`;
+      }
+    }
+
+    if (!textToProcess.trim()) {
+      return res.status(400).json({ message: "No content to parse" });
+    }
+
     const ontology = await storage.getOntology();
     const ontologyText = ontology?.rawText ?? "";
 
-    const extracted = await llmExtractTriples(input.text, ontologyText);
+    const extracted = await llmExtractTriples(textToProcess, ontologyText);
 
     // Upsert nodes by iri (unique)
     let createdNodes = 0;
@@ -478,7 +570,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json({
       createdNodes,
       createdEdges,
-      notes: extracted.notes,
+      summary: extracted.summary || "Extraction complete.",
     });
   });
 

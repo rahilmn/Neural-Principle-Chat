@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
-import { FileText, ShieldAlert, Sparkles, TriangleAlert } from "lucide-react";
+import { FileText, ShieldAlert, Sparkles, TriangleAlert, MessageSquare, Brain } from "lucide-react";
 import AppTopBar from "@/components/AppTopBar";
 import ResizableSplit from "@/components/ResizableSplit";
-import ChatPanel from "@/components/chat/ChatPanel";
+import QueryChatPanel from "@/components/chat/QueryChatPanel";
+import EmbedAnalyzePanel from "@/components/chat/EmbedAnalyzePanel";
 import GraphCanvas from "@/components/graph/GraphCanvas";
 import GraphNodeDetails from "@/components/graph/GraphNodeDetails";
 import GraphToolbox from "@/components/graph/GraphToolbox";
@@ -15,17 +16,20 @@ import { useToast } from "@/hooks/use-toast";
 import LoadingScreen from "@/components/LoadingScreen";
 import EmptyState from "@/components/EmptyState";
 import { useOntology } from "@/hooks/use-ontology";
-import { useGraphSnapshot, useParseIntoOwl } from "@/hooks/use-graph";
+import { useGraphSnapshot } from "@/hooks/use-graph";
 import { OWL_TYPES } from "@shared/schema";
 import { cn } from "@/lib/utils";
+
+type PanelMode = "query" | "analyze";
 
 export default function Workbench() {
   const { toast } = useToast();
   const ontology = useOntology();
   const snapshot = useGraphSnapshot();
-  const parse = useParseIntoOwl();
 
-  const [selectedConversationId, setSelectedConversationId] = useState<number | null>(null);
+  const [mode, setMode] = useState<PanelMode>("query");
+  const [queryConversationId, setQueryConversationId] = useState<number | null>(null);
+  const [analyzeConversationId, setAnalyzeConversationId] = useState<number | null>(null);
 
   const [selectedIri, setSelectedIri] = useState<string | null>(null);
   const [typeFilter, setTypeFilter] = useState<string>("all");
@@ -47,7 +51,6 @@ export default function Workbench() {
   const filteredIris = useMemo(() => new Set(filteredNodes.map((n) => n.iri)), [filteredNodes]);
 
   const filteredEdges = useMemo(() => {
-    // keep edges that touch visible nodes
     return edges.filter((e) => filteredIris.has(e.fromNodeIri) && filteredIris.has(e.toNodeIri));
   }, [edges, filteredIris]);
 
@@ -68,7 +71,7 @@ export default function Workbench() {
   }, [edges, selectedNode]);
 
   const left = (
-    <div className="h-full">
+    <div className="h-full flex flex-col">
       {!ontology.isLoading && ontology.data === null ? (
         <div className="mb-3">
           <GlassCard className="p-4 border-card-border/70">
@@ -81,14 +84,13 @@ export default function Workbench() {
                   Ontology not loaded
                 </div>
                 <div className="mt-1 text-sm text-muted-foreground leading-relaxed">
-                  The backend returned 404 for <code>/api/ontology</code>. You can still ingest,
-                  but the agent won’t have the NeuralPrinciples structure loaded.
+                  The backend returned 404 for <code>/api/ontology</code>.
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <Button
                     className={cn(
                       "rounded-xl bg-gradient-to-r from-destructive/90 to-destructive/70",
-                      "text-destructive-foreground shadow-lg shadow-destructive/15 hover:shadow-xl hover:shadow-destructive/25 hover:-translate-y-0.5 active:translate-y-0 transition-all",
+                      "text-destructive-foreground shadow-lg shadow-destructive/15",
                     )}
                     onClick={() => {
                       toast({
@@ -117,47 +119,55 @@ export default function Workbench() {
         </div>
       ) : null}
 
-      <ChatPanel
-        selectedId={selectedConversationId}
-        onSelectId={(id) => setSelectedConversationId(id || null)}
-        onIngestText={async (text, sourceLabel) => {
-          try {
-            const res = await parse.mutateAsync({ text, sourceLabel });
-            toast({
-              title: "Ingested",
-              description: `Created ${res.createdNodes} nodes and ${res.createdEdges} edges.`,
-            });
-          } catch (e: any) {
-            toast({
-              title: "Ingest failed",
-              description: e?.message ?? "Unknown error",
-              variant: "destructive",
-            });
-          }
-        }}
-        onIngestFile={async (file, text) => {
-          try {
-            const res = await parse.mutateAsync({ text, sourceLabel: file.name });
-            toast({
-              title: "File ingested",
-              description: `${file.name} → ${res.createdNodes} nodes, ${res.createdEdges} edges`,
-            });
-          } catch (e: any) {
-            toast({
-              title: "Ingest failed",
-              description: e?.message ?? "Unknown error",
-              variant: "destructive",
-            });
-          }
-        }}
-        isIngesting={parse.isPending}
-      />
+      <div className="glass-panel p-3 border-card-border/70 mb-3">
+        <div className="flex items-center gap-2">
+          <Button
+            variant={mode === "query" ? "default" : "secondary"}
+            className={cn(
+              "flex-1 rounded-xl gap-2",
+              mode === "query" && "bg-gradient-to-r from-primary/95 to-primary/70 text-primary-foreground shadow-lg shadow-primary/20",
+            )}
+            onClick={() => setMode("query")}
+            data-testid="btn-mode-query"
+          >
+            <MessageSquare className="h-4 w-4" />
+            Query Chat
+          </Button>
+          <Button
+            variant={mode === "analyze" ? "default" : "secondary"}
+            className={cn(
+              "flex-1 rounded-xl gap-2",
+              mode === "analyze" && "bg-gradient-to-r from-accent/95 to-accent/65 text-accent-foreground shadow-lg shadow-accent/20",
+            )}
+            onClick={() => setMode("analyze")}
+            data-testid="btn-mode-analyze"
+          >
+            <Brain className="h-4 w-4" />
+            Embed & Analyze
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex-1 min-h-0">
+        {mode === "query" ? (
+          <QueryChatPanel
+            selectedId={queryConversationId}
+            onSelectId={(id) => setQueryConversationId(id || null)}
+          />
+        ) : (
+          <EmbedAnalyzePanel
+            selectedId={analyzeConversationId}
+            onSelectId={(id) => setAnalyzeConversationId(id || null)}
+            onGraphUpdated={() => snapshot.refetch()}
+          />
+        )}
+      </div>
     </div>
   );
 
   const right = (
     <div className="h-full flex flex-col gap-3 enter-fade-up">
-      <div className="glass-panel p-4 border-card-border/70">
+      <div className="glass-panel p-4 border-card-border/70 flex-1 flex flex-col">
         <SectionHeader
           title="OWL Graph"
           subtitle="Explore the NeuralPrinciples knowledge structure. Filter by type, search labels/IRIs, and click nodes for details."
@@ -213,7 +223,7 @@ export default function Workbench() {
           </Button>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 xl:grid-cols-[1fr_420px] gap-3">
+        <div className="mt-4 flex-1 grid grid-cols-1 xl:grid-cols-[1fr_420px] gap-3 min-h-0">
           {snapshot.isLoading ? (
             <div className="xl:col-span-2">
               <LoadingScreen label="Fetching graph snapshot…" data-testid="loading-graph" />
@@ -241,7 +251,7 @@ export default function Workbench() {
               <EmptyState
                 icon={Sparkles}
                 title="Graph is empty"
-                description="Ingest text or upload a file on the left. The agent will extract nodes/edges into the OWL structure."
+                description="Use the Embed & Analyze panel to add information. The agent will extract nodes/edges into the OWL structure."
                 data-testid="empty-graph"
               />
             </div>
@@ -254,10 +264,10 @@ export default function Workbench() {
                 onSelectIri={setSelectedIri}
                 highlightedIris={highlight}
                 data-testid="graph-canvas"
-                className="h-[52vh] xl:h-[62vh]"
+                className="h-[52vh] xl:h-full"
               />
 
-              <div className="space-y-3">
+              <div className="space-y-3 overflow-auto">
                 <GraphNodeDetails
                   node={selectedNode}
                   edges={edges}
