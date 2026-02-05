@@ -34,7 +34,7 @@ export const api = {
     list: {
       method: "GET" as const,
       path: "/api/conversations",
-      input: z.undefined(),
+      input: z.object({ type: z.string().optional() }).optional(),
       responses: {
         200: z.array(z.custom<Conversation>()),
       },
@@ -52,6 +52,7 @@ export const api = {
       path: "/api/conversations",
       input: insertConversationSchema.partial().extend({
         title: z.string().optional(),
+        type: z.enum(["query", "analyze"]).default("query"),
       }),
       responses: {
         201: z.custom<Conversation>(),
@@ -70,12 +71,15 @@ export const api = {
       method: "POST" as const,
       path: "/api/conversations/:id/messages",
       input: z.object({
-        content: z.string().min(1),
+        content: z.string().optional(),
+        multimedia: z.object({
+          type: z.enum(["image", "voice", "file"]),
+          data: z.string(),
+          filename: z.string().optional(),
+        }).optional(),
       }),
       responses: {
-        200: z.object({
-          ok: z.literal(true),
-        }),
+        200: z.object({ ok: z.literal(true) }),
         400: errorSchemas.validation,
         404: errorSchemas.notFound,
       },
@@ -110,81 +114,6 @@ export const api = {
         200: z.custom<GraphSnapshotResponse>(),
       },
     },
-    nodes: {
-      list: {
-        method: "GET" as const,
-        path: "/api/graph/nodes",
-        input: z
-          .object({
-            type: z.string().optional(),
-            q: z.string().optional(),
-          })
-          .optional(),
-        responses: {
-          200: z.array(z.custom<GraphNode>()),
-        },
-      },
-      create: {
-        method: "POST" as const,
-        path: "/api/graph/nodes",
-        input: insertGraphNodeSchema,
-        responses: {
-          201: z.custom<GraphNode>(),
-          400: errorSchemas.validation,
-        },
-      },
-      update: {
-        method: "PATCH" as const,
-        path: "/api/graph/nodes/:id",
-        input: insertGraphNodeSchema.partial(),
-        responses: {
-          200: z.custom<GraphNode>(),
-          400: errorSchemas.validation,
-          404: errorSchemas.notFound,
-        },
-      },
-      delete: {
-        method: "DELETE" as const,
-        path: "/api/graph/nodes/:id",
-        responses: {
-          204: z.void(),
-          404: errorSchemas.notFound,
-        },
-      },
-    },
-    edges: {
-      list: {
-        method: "GET" as const,
-        path: "/api/graph/edges",
-        input: z
-          .object({
-            from: z.string().optional(),
-            to: z.string().optional(),
-            predicate: z.string().optional(),
-          })
-          .optional(),
-        responses: {
-          200: z.array(z.custom<GraphEdge>()),
-        },
-      },
-      create: {
-        method: "POST" as const,
-        path: "/api/graph/edges",
-        input: insertGraphEdgeSchema,
-        responses: {
-          201: z.custom<GraphEdge>(),
-          400: errorSchemas.validation,
-        },
-      },
-      delete: {
-        method: "DELETE" as const,
-        path: "/api/graph/edges/:id",
-        responses: {
-          204: z.void(),
-          404: errorSchemas.notFound,
-        },
-      },
-    },
     parse: {
       method: "POST" as const,
       path: "/api/graph/parse",
@@ -209,20 +138,3 @@ export function buildUrl(
   }
   return url;
 }
-
-export type ConversationsResponse = z.infer<typeof api.conversations.list.responses[200]>;
-export type ConversationResponse = z.infer<typeof api.conversations.get.responses[200]>;
-export type ConversationCreateInput = z.infer<typeof api.conversations.create.input>;
-export type ConversationSendInput = z.infer<typeof api.conversations.sendMessage.input>;
-
-export type OntologyUpsertInput = z.infer<typeof api.ontology.upsert.input>;
-
-export type GraphSnapshot = z.infer<typeof api.graph.snapshot.responses[200]>;
-export type GraphNodeCreateInput = z.infer<typeof api.graph.nodes.create.input>;
-export type GraphNodeUpdateInput = z.infer<typeof api.graph.nodes.update.input>;
-export type GraphEdgeCreateInput = z.infer<typeof api.graph.edges.create.input>;
-export type GraphParseInput = z.infer<typeof api.graph.parse.input>;
-
-export type ValidationError = z.infer<typeof errorSchemas.validation>;
-export type NotFoundError = z.infer<typeof errorSchemas.notFound>;
-export type InternalError = z.infer<typeof errorSchemas.internal>;

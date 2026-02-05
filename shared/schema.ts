@@ -14,7 +14,7 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // =========================
-// Users (kept from template)
+// Users
 // =========================
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -38,6 +38,7 @@ export const conversations = pgTable(
   {
     id: serial("id").primaryKey(),
     title: text("title").notNull(),
+    type: text("type").default("query").notNull(), // 'query' | 'analyze'
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   },
   (t) => ({
@@ -54,6 +55,7 @@ export const messages = pgTable(
       .references(() => conversations.id, { onDelete: "cascade" }),
     role: text("role").notNull(), // 'user' | 'assistant' | 'system'
     content: text("content").notNull(),
+    analysisSummary: text("analysis_summary"), // For assistant responses in analyze mode
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   },
   (t) => ({
@@ -80,8 +82,7 @@ export type ConversationsListResponse = Conversation[];
 export type ConversationWithMessagesResponse = Conversation & { messages: Message[] };
 
 // =========================
-// OWL/NeuralPrinciples knowledge graph-ish storage
-// (kept lightweight: store ontology text + extracted JSON)
+// Graph Storage
 // =========================
 export const ontologyDocuments = pgTable(
   "ontology_documents",
@@ -103,7 +104,7 @@ export const graphNodes = pgTable(
     id: serial("id").primaryKey(),
     iri: text("iri").notNull().unique(),
     label: text("label"),
-    type: text("type").notNull(), // e.g. Agent, Sensing, Perceiving, Feeling, Thinking, Actions, Plasticity, Entity...
+    type: text("type").notNull(),
     description: text("description"),
     data: jsonb("data").$type<Record<string, unknown>>().default({}).notNull(),
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
@@ -121,7 +122,7 @@ export const graphEdges = pgTable(
     fromNodeIri: text("from_node_iri").notNull(),
     predicate: text("predicate").notNull(),
     toNodeIri: text("to_node_iri").notNull(),
-    confidence: integer("confidence"), // 0..100 for UI friendliness
+    confidence: integer("confidence"),
     evidence: text("evidence"),
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   },
@@ -129,40 +130,6 @@ export const graphEdges = pgTable(
     fromIdx: index("graph_edges_from_idx").on(t.fromNodeIri),
     toIdx: index("graph_edges_to_idx").on(t.toNodeIri),
     predIdx: index("graph_edges_predicate_idx").on(t.predicate),
-  })
-);
-
-export const documents = pgTable(
-  "documents",
-  {
-    id: serial("id").primaryKey(),
-    filename: text("filename").notNull(),
-    mimeType: text("mime_type").notNull(),
-    sizeBytes: integer("size_bytes").notNull(),
-    sha256: text("sha256").notNull().unique(),
-    textContent: text("text_content"),
-    createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
-  },
-  (t) => ({
-    createdAtIdx: index("documents_created_at_idx").on(t.createdAt),
-  })
-);
-
-export const ingestions = pgTable(
-  "ingestions",
-  {
-    id: serial("id").primaryKey(),
-    documentId: integer("document_id")
-      .notNull()
-      .references(() => documents.id, { onDelete: "cascade" }),
-    status: text("status").notNull(), // 'pending' | 'processing' | 'complete' | 'failed'
-    error: text("error"),
-    createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
-    updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
-  },
-  (t) => ({
-    docIdx: index("ingestions_document_id_idx").on(t.documentId),
-    statusIdx: index("ingestions_status_idx").on(t.status),
   })
 );
 
@@ -178,31 +145,16 @@ export const insertGraphEdgeSchema = createInsertSchema(graphEdges).omit({
   id: true,
   createdAt: true,
 });
-export const insertDocumentSchema = createInsertSchema(documents).omit({
-  id: true,
-  createdAt: true,
-});
-export const insertIngestionSchema = createInsertSchema(ingestions).omit({
-  id: true,
-});
 
 export type OntologyDocument = typeof ontologyDocuments.$inferSelect;
 export type GraphNode = typeof graphNodes.$inferSelect;
 export type GraphEdge = typeof graphEdges.$inferSelect;
-export type Document = typeof documents.$inferSelect;
-export type Ingestion = typeof ingestions.$inferSelect;
 
 export type CreateOntologyDocumentRequest = z.infer<typeof insertOntologyDocumentSchema>;
 export type CreateGraphNodeRequest = z.infer<typeof insertGraphNodeSchema>;
 export type CreateGraphEdgeRequest = z.infer<typeof insertGraphEdgeSchema>;
-export type CreateDocumentRequest = z.infer<typeof insertDocumentSchema>;
-export type CreateIngestionRequest = z.infer<typeof insertIngestionSchema>;
 
 export type UpdateGraphNodeRequest = Partial<z.infer<typeof insertGraphNodeSchema>>;
-export type UpdateIngestionRequest = {
-  status?: "pending" | "processing" | "complete" | "failed";
-  error?: string | null;
-};
 
 export interface GraphSnapshotResponse {
   nodes: GraphNode[];
@@ -210,14 +162,19 @@ export interface GraphSnapshotResponse {
 }
 
 export interface ParseIntoOwlRequest {
-  text: string;
+  text?: string;
   sourceLabel?: string;
+  multimedia?: {
+    type: "image" | "voice" | "file";
+    data: string; // base64
+    filename?: string;
+  };
 }
 
 export interface ParseIntoOwlResponse {
   createdNodes: number;
   createdEdges: number;
-  notes?: string;
+  summary: string;
 }
 
 export const OWL_TYPES = [
@@ -238,10 +195,14 @@ export const OWL_TYPES = [
 ] as const;
 
 export type OwlType = (typeof OWL_TYPES)[number];
-
 export const owlTypeSchema = z.enum(OWL_TYPES);
 
 export const parseIntoOwlRequestSchema = z.object({
-  text: z.string().min(1),
+  text: z.string().optional(),
   sourceLabel: z.string().optional(),
+  multimedia: z.object({
+    type: z.enum(["image", "voice", "file"]),
+    data: z.string(),
+    filename: z.string().optional(),
+  }).optional(),
 });
