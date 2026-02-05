@@ -35,8 +35,36 @@ export default function GraphCanvas({
     null,
   );
 
+  const nodeDegrees = useMemo(() => {
+    const degreeMap = new Map<string, number>();
+    nodes.forEach((n) => degreeMap.set(n.iri, 0));
+    edges.forEach((e) => {
+      degreeMap.set(e.fromNodeIri, (degreeMap.get(e.fromNodeIri) ?? 0) + 1);
+      degreeMap.set(e.toNodeIri, (degreeMap.get(e.toNodeIri) ?? 0) + 1);
+    });
+    return degreeMap;
+  }, [nodes, edges]);
+
+  const maxDegree = useMemo(() => {
+    let max = 1;
+    const values = Array.from(nodeDegrees.values());
+    for (const d of values) {
+      if (d > max) max = d;
+    }
+    return max;
+  }, [nodeDegrees]);
+
+  const getNodeScale = (iri: string) => {
+    const degree = nodeDegrees.get(iri) ?? 0;
+    const minScale = 0.85;
+    const maxScale = 1.25;
+    const normalized = maxDegree > 1 ? Math.sqrt(degree) / Math.sqrt(maxDegree) : 0;
+    return minScale + normalized * (maxScale - minScale);
+  };
+
+  const baseNodeWidth = 180;
+
   const positions = useMemo(() => {
-    // Deterministic radial layout based on index
     const map = new Map<string, NodePos>();
     const n = nodes.length || 1;
 
@@ -80,7 +108,8 @@ export default function GraphCanvas({
       maxX = -Infinity,
       maxY = -Infinity;
 
-    for (const p of positions.values()) {
+    const positionValues = Array.from(positions.values());
+    for (const p of positionValues) {
       minX = Math.min(minX, p.x);
       minY = Math.min(minY, p.y);
       maxX = Math.max(maxX, p.x);
@@ -94,8 +123,9 @@ export default function GraphCanvas({
     if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
 
-    const contentW = Math.max(1, bounds.maxX - bounds.minX + 280);
-    const contentH = Math.max(1, bounds.maxY - bounds.minY + 240);
+    const maxNodeSize = baseNodeWidth * 1.25;
+    const contentW = Math.max(1, bounds.maxX - bounds.minX + maxNodeSize + 100);
+    const contentH = Math.max(1, bounds.maxY - bounds.minY + maxNodeSize + 100);
     const nextScale = clamp(Math.min(rect.width / contentW, rect.height / contentH), 0.35, 1.25);
 
     setScale(nextScale);
@@ -249,12 +279,14 @@ export default function GraphCanvas({
             if (!p) return null;
             const isSelected = n.iri === selectedIri;
             const isHot = highlightedIris?.has(n.iri) ?? false;
+            const nodeScale = getNodeScale(n.iri);
+            const degree = nodeDegrees.get(n.iri) ?? 0;
 
             return (
               <button
                 key={n.iri}
                 className={cn(
-                  "absolute -translate-x-1/2 -translate-y-1/2 rounded-2xl border px-3 py-2 text-left",
+                  "absolute rounded-2xl border px-3 py-2 text-left",
                   "transition-all duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/15",
                   "shadow-sm shadow-black/60",
                   isSelected
@@ -265,7 +297,9 @@ export default function GraphCanvas({
                 style={{
                   left: p.x,
                   top: p.y,
-                  width: 220,
+                  width: baseNodeWidth,
+                  transform: `translate(-50%, -50%) scale(${nodeScale})`,
+                  transformOrigin: "center center",
                 }}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -274,7 +308,7 @@ export default function GraphCanvas({
                 data-testid={`node-${n.id}`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold">
                       {n.label || n.iri}
                     </div>
@@ -282,12 +316,19 @@ export default function GraphCanvas({
                       {n.type}
                     </div>
                   </div>
-                  <span
-                    className={cn(
-                      "h-2.5 w-2.5 rounded-full mt-1",
-                      isSelected ? "bg-primary" : "bg-white/20",
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    <span
+                      className={cn(
+                        "h-2.5 w-2.5 rounded-full",
+                        isSelected ? "bg-primary" : "bg-white/20",
+                      )}
+                    />
+                    {degree > 0 && (
+                      <span className="text-[9px] text-muted-foreground/70">
+                        {degree} link{degree !== 1 ? "s" : ""}
+                      </span>
                     )}
-                  />
+                  </div>
                 </div>
               </button>
             );
