@@ -201,11 +201,13 @@ export default function Workbench() {
   );
 
   return (
-    <div className="app-shell h-screen w-screen overflow-hidden">
+    <div className="app-shell h-screen w-full flex flex-col overflow-hidden">
       <div className="bg-atmosphere" />
       <div className="grain" />
       <AppTopBar />
-      <ResizableSplit left={left} right={right} data-testid="layout-split" />
+      <div className="flex-1 min-h-0">
+        <ResizableSplit left={left} right={right} data-testid="layout-split" />
+      </div>
     </div>
   );
 }

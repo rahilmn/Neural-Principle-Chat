@@ -73,14 +73,10 @@
 @layer base {
   * {
     @apply border-border;
-    margin: 0;
-    padding: 0;
     box-sizing: border-box;
   }
 
-  html,
-  body,
-  #root {
+  html {
     height: 100%;
     width: 100%;
     margin: 0;
@@ -90,9 +86,16 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-sans);
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
     overflow: hidden;
-    position: fixed;
-    inset: 0;
+  }
+
+  #root {
+    height: 100%;
+    width: 100%;
   }
 
   h1,

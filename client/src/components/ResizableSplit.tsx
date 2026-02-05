@@ -21,7 +21,7 @@ export default function ResizableSplit({
   return (
     <ResizablePanelGroup
       direction="horizontal"
-      className="h-[calc(100vh-2.5rem)] w-full"
+      className="h-full w-full"
       data-testid={dataTestId}
     >
       <ResizablePanel defaultSize={leftDefault} minSize={24}>
