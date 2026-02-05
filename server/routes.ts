@@ -160,9 +160,13 @@ async function llmExtractTriples(text: string, ontologyText: string) {
               ],
             },
             description: { type: "string" },
-            data: { type: "object" },
+            data: { 
+              type: "object",
+              properties: {},
+              additionalProperties: false
+            },
           },
-          required: ["iri", "label", "type"],
+          required: ["iri", "label", "type", "description", "data"],
         },
       },
       edges: {
@@ -177,7 +181,7 @@ async function llmExtractTriples(text: string, ontologyText: string) {
             confidence: { type: "integer" },
             evidence: { type: "string" },
           },
-          required: ["fromNodeIri", "predicate", "toNodeIri"],
+          required: ["fromNodeIri", "predicate", "toNodeIri", "confidence", "evidence"],
         },
       },
       summary: { type: "string" },
