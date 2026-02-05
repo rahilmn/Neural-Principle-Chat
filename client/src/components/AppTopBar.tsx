@@ -23,7 +23,7 @@ function NavItem({ href, icon: Icon, label }: { href: string; icon: React.Elemen
 export default function AppTopBar() {
   return (
     <div className="sticky top-0 z-30 border-b border-border/50 bg-background/60 backdrop-blur-lg h-10">
-      <div className="h-full max-w-7xl mx-auto px-2 flex items-center justify-between gap-2">
+      <div className="h-full px-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <div className="h-6 w-6 rounded-md bg-gradient-to-br from-primary/25 via-accent/20 to-white/5 ring-1 ring-white/10 grid place-items-center">
             <Network className="h-3.5 w-3.5 text-primary" />
