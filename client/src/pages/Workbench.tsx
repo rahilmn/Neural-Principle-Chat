@@ -3,7 +3,7 @@ import { Sparkles, TriangleAlert, MessageSquare, Brain, RefreshCw, Network } fro
 import { Link } from "wouter";
 import QueryChatPanel from "@/components/chat/QueryChatPanel";
 import EmbedAnalyzePanel from "@/components/chat/EmbedAnalyzePanel";
-import GraphCanvas from "@/components/graph/GraphCanvas";
+import GraphCanvas3D from "@/components/graph/GraphCanvas3D";
 import GraphNodeDetails from "@/components/graph/GraphNodeDetails";
 import GraphToolbox from "@/components/graph/GraphToolbox";
 import { Input } from "@/components/ui/input";
@@ -195,7 +195,7 @@ export default function Workbench() {
               </div>
             ) : (
               <>
-                <GraphCanvas
+                <GraphCanvas3D
                   nodes={filteredNodes}
                   edges={filteredEdges}
                   selectedIri={selectedIri}
