@@ -71,13 +71,14 @@ Preferred communication style: Simple, everyday language.
 
 ## UI Layout
 
-### Workbench Layout (Optimized for 16:9)
-- **Top bar**: 48px height (h-12), compact navigation with icons
-- **Main content**: Full viewport minus top bar (`100vh - 3rem`)
+### Workbench Layout (Optimized for MacBook Air 13" / 16:10)
+- **Top bar**: 40px height (h-10), ultra-compact navigation with icons
+- **Main content**: Full viewport minus top bar (`100vh - 2.5rem`)
 - **Left panel** (34%): Mode toggle (Query/Embed) + chat panel with horizontal session tabs
 - **Right panel** (66%): Graph canvas + node details sidebar
 - **Scroll areas**: Message content scrolls within fixed-height containers; input areas always visible at bottom
-- **Compact styling**: Small text (text-xs), minimal padding (p-2), reduced spacing throughout
+- **Compact styling**: Extra-small text (text-[10px], text-[11px]), minimal padding (p-1.5), tight spacing throughout
+- **Tested resolutions**: 1440x900 (MacBook Air 13"), 1280x720 (16:9)
 
 ### Chat Panels (QueryChatPanel, EmbedAnalyzePanel)
 - Horizontal session tabs (max 5 visible) below header

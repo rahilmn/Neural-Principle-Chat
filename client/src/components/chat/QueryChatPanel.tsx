@@ -102,20 +102,16 @@ export default function QueryChatPanel({
 
   return (
     <div className="h-full flex flex-col overflow-hidden rounded-xl border border-card-border/70 bg-card/50">
-      <div className="flex items-center justify-between gap-2 px-2 py-1.5 border-b border-border/50 bg-gradient-to-b from-white/5 to-transparent shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <MessageSquareText className="h-4 w-4 text-primary shrink-0" />
-          <span className="text-sm font-medium truncate">Query Chat</span>
-          {isStreaming && (
-            <span className="text-xs text-primary flex items-center gap-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-            </span>
-          )}
+      <div className="flex items-center justify-between gap-1 px-1.5 py-1 border-b border-border/50 bg-gradient-to-b from-white/5 to-transparent shrink-0">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <MessageSquareText className="h-3 w-3 text-primary shrink-0" />
+          <span className="text-xs font-medium truncate">Query</span>
+          {isStreaming && <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />}
         </div>
         <Button
           variant="ghost"
           size="sm"
-          className="h-6 px-2 text-xs"
+          className="h-5 px-1.5 text-[10px]"
           onClick={async () => {
             try {
               const created = await createConv.mutateAsync({ title: "Query Session", type: "query" });
@@ -127,51 +123,51 @@ export default function QueryChatPanel({
           disabled={createConv.isPending}
           data-testid="btn-new-query-conversation"
         >
-          {createConv.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
+          {createConv.isPending ? <Loader2 className="h-2.5 w-2.5 animate-spin" /> : <Plus className="h-2.5 w-2.5" />}
           New
         </Button>
       </div>
 
-      <div className="flex items-center gap-1 px-2 py-1 border-b border-border/30 bg-black/10 overflow-x-auto shrink-0">
+      <div className="flex items-center gap-0.5 px-1.5 py-0.5 border-b border-border/30 bg-black/10 overflow-x-auto shrink-0">
         {list.isLoading ? (
-          <span className="text-xs text-muted-foreground flex items-center gap-1">
-            <Loader2 className="h-3 w-3 animate-spin" /> Loading…
+          <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+            <Loader2 className="h-2.5 w-2.5 animate-spin" /> Loading…
           </span>
         ) : sessions.length === 0 ? (
-          <span className="text-xs text-muted-foreground">No sessions</span>
+          <span className="text-[10px] text-muted-foreground">No sessions</span>
         ) : (
           sessions.slice(0, 5).map((c) => (
             <div
               key={c.id}
               className={cn(
-                "flex items-center gap-1 px-2 py-0.5 rounded text-xs cursor-pointer whitespace-nowrap",
+                "flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] cursor-pointer whitespace-nowrap",
                 c.id === selectedId ? "bg-primary/20 text-primary" : "hover:bg-white/5 text-muted-foreground"
               )}
               onClick={() => onSelectId(c.id)}
               data-testid={`query-conv-${c.id}`}
             >
-              <span className="truncate max-w-[80px]">{c.title}</span>
+              <span className="truncate max-w-[60px]">{c.title}</span>
               <button
-                className="h-4 w-4 rounded flex items-center justify-center hover:bg-destructive/20 hover:text-destructive"
+                className="h-3.5 w-3.5 rounded flex items-center justify-center hover:bg-destructive/20 hover:text-destructive"
                 onClick={(e) => { e.stopPropagation(); setConfirmDelete(c); }}
                 data-testid={`btn-del-query-${c.id}`}
               >
-                <Trash2 className="h-2.5 w-2.5" />
+                <Trash2 className="h-2 w-2" />
               </button>
             </div>
           ))
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto min-h-0 p-2 space-y-2">
+      <div className="flex-1 overflow-y-auto min-h-0 p-1.5 space-y-1.5">
         {conv.isLoading ? (
-          <div className="text-xs text-muted-foreground flex items-center gap-1 p-2">
-            <Loader2 className="h-3 w-3 animate-spin" /> Loading…
+          <div className="text-[10px] text-muted-foreground flex items-center gap-1 p-1">
+            <Loader2 className="h-2.5 w-2.5 animate-spin" /> Loading…
           </div>
         ) : !conv.data ? (
-          <div className="text-xs text-muted-foreground p-2">Select or create a session.</div>
+          <div className="text-[10px] text-muted-foreground p-1">Select or create a session.</div>
         ) : messages.length === 0 ? (
-          <div className="text-xs text-muted-foreground p-2">No messages yet.</div>
+          <div className="text-[10px] text-muted-foreground p-1">No messages yet.</div>
         ) : (
           messages.map((m, idx) => (
             <ChatMessageBubble
@@ -185,13 +181,13 @@ export default function QueryChatPanel({
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="p-2 border-t border-border/50 bg-black/20 shrink-0">
-        <div className="flex gap-1.5">
+      <div className="p-1.5 border-t border-border/50 bg-black/20 shrink-0">
+        <div className="flex gap-1">
           <Textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Ask about the knowledge graph…"
-            className="min-h-[36px] max-h-[60px] resize-none rounded-lg bg-background/50 border border-border/60 flex-1 text-xs py-2"
+            placeholder="Ask about the graph…"
+            className="min-h-[28px] max-h-[48px] resize-none rounded-md bg-background/50 border border-border/60 flex-1 text-[11px] py-1.5 px-2"
             disabled={!selectedId}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
@@ -205,10 +201,10 @@ export default function QueryChatPanel({
             size="sm"
             onClick={handleSend}
             disabled={!canSend}
-            className="h-9 px-3 rounded-lg bg-primary text-primary-foreground"
+            className="h-7 px-2 rounded-md bg-primary text-primary-foreground"
             data-testid="btn-query-send"
           >
-            <Send className="h-3.5 w-3.5" />
+            <Send className="h-3 w-3" />
           </Button>
         </div>
       </div>

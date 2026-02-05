@@ -66,31 +66,31 @@ export default function Workbench() {
 
   const left = (
     <div className="h-full flex flex-col overflow-hidden">
-      <div className="flex items-center gap-1 mb-2 shrink-0">
+      <div className="flex items-center gap-0.5 mb-1 shrink-0">
         <Button
           variant={mode === "query" ? "default" : "ghost"}
           size="sm"
           className={cn(
-            "flex-1 h-7 text-xs rounded-lg gap-1",
+            "flex-1 h-6 text-[11px] rounded-md gap-1",
             mode === "query" && "bg-primary text-primary-foreground"
           )}
           onClick={() => setMode("query")}
           data-testid="btn-mode-query"
         >
-          <MessageSquare className="h-3 w-3" />
+          <MessageSquare className="h-2.5 w-2.5" />
           Query
         </Button>
         <Button
           variant={mode === "analyze" ? "default" : "ghost"}
           size="sm"
           className={cn(
-            "flex-1 h-7 text-xs rounded-lg gap-1",
+            "flex-1 h-6 text-[11px] rounded-md gap-1",
             mode === "analyze" && "bg-accent text-accent-foreground"
           )}
           onClick={() => setMode("analyze")}
           data-testid="btn-mode-analyze"
         >
-          <Brain className="h-3 w-3" />
+          <Brain className="h-2.5 w-2.5" />
           Embed
         </Button>
       </div>
@@ -113,34 +113,34 @@ export default function Workbench() {
   );
 
   const right = (
-    <div className="h-full flex flex-col overflow-hidden rounded-xl border border-card-border/70 bg-card/50">
-      <div className="flex items-center justify-between gap-2 px-2 py-1.5 border-b border-border/50 bg-gradient-to-b from-white/5 to-transparent shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <Sparkles className="h-4 w-4 text-primary shrink-0" />
-          <span className="text-sm font-medium">OWL Graph</span>
-          <span className="text-xs text-muted-foreground">({nodes.length} nodes)</span>
+    <div className="h-full flex flex-col overflow-hidden rounded-lg border border-card-border/70 bg-card/50">
+      <div className="flex items-center justify-between gap-1 px-1.5 py-1 border-b border-border/50 bg-gradient-to-b from-white/5 to-transparent shrink-0">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <Sparkles className="h-3 w-3 text-primary shrink-0" />
+          <span className="text-xs font-medium">Graph</span>
+          <span className="text-[10px] text-muted-foreground">({nodes.length})</span>
         </div>
         <Button
           variant="ghost"
           size="sm"
-          className="h-6 px-2 text-xs"
+          className="h-5 w-5 p-0"
           onClick={() => snapshot.refetch()}
           data-testid="btn-refresh-snapshot"
         >
-          <RefreshCw className="h-3 w-3" />
+          <RefreshCw className="h-2.5 w-2.5" />
         </Button>
       </div>
 
-      <div className="flex items-center gap-1.5 px-2 py-1.5 border-b border-border/30 bg-black/10 shrink-0">
+      <div className="flex items-center gap-1 px-1.5 py-1 border-b border-border/30 bg-black/10 shrink-0">
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search…"
-          className="h-6 text-xs rounded bg-background/50 border-border/60 flex-1"
+          className="h-5 text-[10px] rounded bg-background/50 border-border/60 flex-1"
           data-testid="input-graph-search"
         />
         <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className="h-6 text-xs rounded bg-background/50 border-border/60 w-24" data-testid="select-type-filter">
+          <SelectTrigger className="h-5 text-[10px] rounded bg-background/50 border-border/60 w-20" data-testid="select-type-filter">
             <SelectValue placeholder="Type" />
           </SelectTrigger>
           <SelectContent className="bg-popover border-popover-border">
@@ -150,7 +150,7 @@ export default function Workbench() {
             ))}
           </SelectContent>
         </Select>
-        <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => { setQ(""); setTypeFilter("all"); }} data-testid="btn-clear-filters">
+        <Button variant="ghost" size="sm" className="h-5 px-1.5 text-[10px]" onClick={() => { setQ(""); setTypeFilter("all"); }} data-testid="btn-clear-filters">
           Clear
         </Button>
       </div>
