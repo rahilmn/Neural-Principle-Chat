@@ -68,6 +68,7 @@ Preferred communication style: Simple, everyday language.
 - `zod` for runtime validation across client/server
 - Radix UI primitives (`@radix-ui/*`) for accessible components
 - `wouter` for routing, `date-fns` for date formatting
+- `three`, `@react-three/fiber`, `@react-three/drei` for 3D graph visualization
 
 ## UI Layout
 
@@ -85,3 +86,17 @@ Preferred communication style: Simple, everyday language.
 - Scrollable message area with auto-scroll on new messages
 - Fixed input area at bottom with textarea + action buttons
 - Sessions stored per mode type (query vs analyze) in database
+
+### 3D Graph Visualization (GraphCanvas3D)
+- **Technology**: Three.js via react-three-fiber with drei helpers
+- **Node Display**: Spherical nodes with size based on degree centrality (sqrt normalization, 0.7-1.4 scale)
+- **Layout**: Ring-based positioning by node type with height layers + force-repulsion collision avoidance (20 iterations, 2.0 unit min distance)
+- **Semantic Zoom**: Superclass types (Agent, Entity, Artifact, Signal, Actions) always show labels; all labels visible when camera < 18 units away
+- **Interactions**:
+  - Drag: Rotate view (OrbitControls)
+  - Scroll: Zoom in/out
+  - Right-click drag: Pan
+  - Hover: Shows tooltip with node name
+  - Click: Opens modal with node details, IRI, connections, and embedded data
+- **WebGL Fallback**: Pre-checks WebGL support; shows clickable node buttons when WebGL unavailable (headless environments)
+- **Error Handling**: WebGLErrorBoundary catches runtime errors and shows fallback UI
