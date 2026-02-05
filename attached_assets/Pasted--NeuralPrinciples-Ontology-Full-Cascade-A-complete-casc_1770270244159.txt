@@ -1,0 +1,462 @@
+# NeuralPrinciples Ontology — Full Cascade
+
+*A complete cascade of classes, object properties, datatype properties, axioms, example Turtle, SWRL-like rules, SPARQL queries, ingestion mappings, and operational notes — aligned to the six neural principles: **Sensing, Perceiving, Feeling, Thinking, Actions, Plasticity**.*
+
+---
+
+## 1. Overview
+
+This ontology models an AI sense-making agent and its environment as six interacting subsystems. Each subsystem has its own classes, events (n-ary), and associated properties. The ontology is designed for:
+
+* expressive provenance & confidence handling
+* time-aware reasoning
+* learning and model updates (plasticity)
+* hybrid pipelines (symbolic + ML)
+
+Use OWL 2 RL or OWL 2 DL depending on scale; named graphs separate raw signals, derived perceptions, beliefs, actions, and models.
+
+---
+
+## 2. Top-level classes (upper ontology)
+
+```
+:Agent
+:Sensing
+:Perceiving
+:Feeling
+:Thinking
+:Actions
+:Plasticity
+:Entity (superclass for Person/Company/Product/Industry/Signal/Artifact)
+:Artifact
+:Signal
+:BeliefState (subclass of Thinking)
+:Hypothesis (subclass of Thinking)
+:LearningEvent (subclass of Plasticity)
+:ModelVersion (Artifact)
+```
+
+---
+
+## 3. Class definitions (concise)
+
+* **Agent** — cognitive agent (automated or human-in-the-loop).
+* **Sensing** — raw input events (news item, email, transcript ingestion, telemetry observation).
+* **Perceiving** — structured extractions (entities, topics, assertions, sentiment, relations).
+* **Feeling** — appraisal results mapping perceiving → salience/valence/risk/trust.
+* **Thinking** — inferred beliefs, plans, hypotheses, decisions, internal models.
+* **Actions** — executed or planned outputs (alerts, emails, product changes, API calls).
+* **Plasticity** — learning events, model updates, memory traces that alter the agent’s internal mapping.
+* **Signal** — external informational artifact not yet converted to internal representation (can be NewsItem or ResearchPaper).
+* **Artifact** — raw or processed documents (Transcript, Email, Report).
+
+---
+
+## 4. Object properties (grouped by **source** node)
+
+> Note: domain → range shown as `domain -> range`.
+
+### Agent-centric
+
+```
+:executesAction         :Agent -> :Actions
+:senses                :Agent -> :Sensing
+:ownsModel             :Agent -> :ModelVersion
+:hasPolicy             :Agent -> :Policy (optional)
+```
+
+### Sensing-centric
+
+```
+:producesPerception    :Sensing -> :Perceiving
+:derivedFromSignal     :Sensing -> :Signal
+:hasProvenance         :Sensing -> prov:Entity
+:capturedBy            :Sensing -> :Agent or :Sensor
+:hasConfidence         :Sensing -> xsd:double (datatype property often)
+:hasTimestamp          :Sensing -> xsd:dateTime (datatype)
+```
+
+### Perceiving-centric
+
+```
+:appraises             :Perceiving -> :Feeling
+:assertsEntity         :Perceiving -> :Entity
+:assertsRelation       :Perceiving -> :Entity (or blank node for relation)
+:hasExtractedText      :Perceiving -> :Artifact
+:hasConfidenceScore    :Perceiving -> xsd:double
+:hasSalienceScore      :Perceiving -> xsd:double
+:hasSentiment          :Perceiving -> :Sentiment (or datatype)
+:producedBySensing     :Perceiving -> :Sensing
+```
+
+### Feeling-centric
+
+```
+:inspiresThinking      :Feeling -> :Thinking
+:labelsAsRisk          :Feeling -> :Risk
+:assignsValence        :Feeling -> xsd:double
+:assignsArousal        :Feeling -> xsd:double
+:assignsSalience       :Feeling -> xsd:double
+:basedOnPerception     :Feeling -> :Perceiving
+```
+
+### Thinking-centric
+
+```
+:generatesAction       :Thinking -> :Actions
+:createsHypothesis     :Thinking -> :Hypothesis
+:updatesBelief         :Thinking -> :BeliefState
+:hasConfidence         :Thinking -> xsd:double
+:aboutEntity           :Thinking -> :Entity
+:hasSupportingSignal   :Thinking -> :Signal
+:hasSupportingPercept  :Thinking -> :Perceiving
+:usesModelVersion      :Thinking -> :ModelVersion
+```
+
+### Actions-centric
+
+```
+:producesSensing       :Actions -> :Sensing   # feedback as new signal
+:triggersLearning      :Actions -> :Plasticity
+:targetsEntity         :Actions -> :Entity
+:executedBy            :Actions -> :Agent
+:hasOutcome            :Actions -> :Outcome (Artifact or Literal)
+:hasTimestamp          :Actions -> xsd:dateTime
+```
+
+### Plasticity-centric
+
+```
+:updatesModel          :Plasticity -> :ModelVersion
+:modifiesBelief        :Plasticity -> :BeliefState
+:recordedFromAction    :Plasticity -> :Actions
+:derivedFromFeedback   :Plasticity -> :Sensing or :Perceiving
+:hasLearningRate       :Plasticity -> xsd:double
+:hasDelta              :Plasticity -> xsd:double  # magnitude of change
+:hasTimestamp          :Plasticity -> xsd:dateTime
+```
+
+### Cross-layer utility properties
+
+```
+:mentionsEntity        :Signal -> :Entity    # e.g., NewsItem mentions a Company
+:concernsTopic         :Signal -> :Topic
+:producesArtifact      :Activity -> :Artifact
+:relatedTo             :Entity -> :Entity    # general relationship
+:hasConfidenceScore    :any -> xsd:double    # generic confidence property
+:provDerivedFrom       :any -> prov:Entity   # provenance link
+```
+
+---
+
+## 5. Datatype properties (key)
+
+```
+:timestamp             xsd:dateTime
+:confidenceScore       xsd:double  # normalized 0..1
+:salienceScore         xsd:double  # normalized 0..1
+:valence               xsd:double  # -1..1
+:arousal               xsd:double  # 0..1 or -1..1 depending
+:learningRate          xsd:double
+:delta                 xsd:double
+:sourceTrust           xsd:double  # 0..1 trust for source
+:extractionConfidence  xsd:double
+:textSnippet           xsd:string
+:language              xsd:string
+:modelVersionLabel     xsd:string
+:evidenceCount         xsd:integer
+:decayRate             xsd:double
+```
+
+---
+
+## 6. Property chains, inference axioms & suggested OWL axioms
+
+Use OWL2 property chain axioms and some subclass axioms to make common inferences easier.
+
+### Examples
+
+* **Property chain**: `producesPerception o appraises -> inspiresThinking` (if a sensing produces a perception and that perception is appraised, you can infer an inspiration to think)
+
+* **Derive company employees** (n-ary employment pattern): If `Company -> hasEmployment -> Employment -> hasEmployee -> Person` then define property chain: `hasEmployment o hasEmployee -> employsPerson` to allow `Company employsPerson Person` inferrable.
+
+* **Action feedback chain**: `executesAction o producesSensing -> triggersFeedback` to infer that agent actions may produce feedback sensing events.
+
+* **Belief support**: `hasSupportingSignal o mentionsEntity -> aboutEntity` can be used to infer `Thinking aboutEntity` from signals.
+
+* **Class restrictions**:
+
+  * `:HighSaliencePerception EquivalentTo :Perceiving and (hasSalienceScore some xsd:double[>=0.8])` — represent using rules or annotations since OWL doesn't allow direct numeric restrictions easily.
+
+* **Domain/range constraints** (recommended for quality): set domain/range for all object properties as above.
+
+---
+
+## 7. SWRL-like rules & learning triggers (pseudo-rules)
+
+SWRL is useful but can be expensive. Use OWL RL + rule engine or a dedicated rule-processing stage.
+
+### Urgency rule (pseudo-SWRL)
+
+```
+Perceiving(?p) ^ hasSalienceScore(?p, ?s) ^ swrlb:greaterThan(?s, 0.8) ^ hasValence(?p, ?v) ^ swrlb:lessThan(?v, -0.2)
+-> create :UrgentRiskPattern(?pattern) ^ observedIn(?pattern, ?p)
+```
+
+### Learning trigger rule
+
+```
+Actions(?a) ^ hasOutcome(?a, ?out) ^ receivedFeedback(?a, ?fb) ^ outcomeContradictsExpectation(?fb, true)
+-> LearningEvent(?l) ^ recordedFromAction(?l, ?a) ^ triggersPlasticity(?a, ?l)
+```
+
+### Bridge detection (person connecting industries)
+
+```
+Employment(?e1) ^ Employment(?e2) ^ hasEmployee(?e1, ?p) ^ hasEmployee(?e2, ?p) ^ hasEmployer(?e1, ?c1) ^ hasEmployer(?e2, ?c2) ^ operatesIn(?c1, ?i1) ^ operatesIn(?c2, ?i2) ^ differentFrom(?i1, ?i2)
+-> BridgePerson(?p)
+```
+
+---
+
+## 8. Named graphs & data partitioning
+
+Use named graphs to separate concerns:
+
+* `graph://raw/signals` — original news, RSS, paper PDFs, raw transcripts
+* `graph://derived/percepts` — Perceiving nodes (NER, topics, assertions)
+* `graph://affective/feelings` — Feeling nodes and appraisals
+* `graph://beliefs` — Thinking nodes (BeliefState, Hypotheses)
+* `graph://actions` — Action nodes and outcomes
+* `graph://models` — ModelVersion artifacts and weights/diffs
+* `graph://plasticity` — LearningEvent records
+
+Named graphs allow rollback, reproducibility, and audits.
+
+---
+
+## 9. Provenance & confidence model (best practices)
+
+* Every `:Sensing` and `:Perceiving` node MUST include `prov:wasDerivedFrom` or equivalent.
+* Attach `:sourceTrust` (0..1) for signal sources (Reuters=0.9, random tweet=0.3).
+* Maintain `:evidenceCount` (how many supporting signals) and `:extractionConfidence` (NLP confidence).
+* Store `:modelVersion` and `:timestamp` on `:Thinking` and `:Actions`.
+
+---
+
+## 10. Turtle (OWL/RDF) — full cascade minimal example
+
+> Paste into triplestore to start; extend for your dataset.
+
+```turtle
+@prefix : <http://example.org/neural/> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@base <http://example.org/data/> .
+
+### Classes
+:Agent a owl:Class .
+:Sensing a owl:Class .
+:Perceiving a owl:Class .
+:Feeling a owl:Class .
+:Thinking a owl:Class .
+:Actions a owl:Class .
+:Plasticity a owl:Class .
+:Entity a owl:Class .
+:Signal a owl:Class .
+:Artifact a owl:Class .
+:BeliefState a owl:Class ; rdfs:subClassOf :Thinking .
+:Hypothesis a owl:Class ; rdfs:subClassOf :Thinking .
+:LearningEvent a owl:Class ; rdfs:subClassOf :Plasticity .
+
+### Properties (selected)
+:executesAction a owl:ObjectProperty ; rdfs:domain :Agent ; rdfs:range :Actions .
+:senses a owl:ObjectProperty ; rdfs:domain :Agent ; rdfs:range :Sensing .
+:producesPerception a owl:ObjectProperty ; rdfs:domain :Sensing ; rdfs:range :Perceiving .
+:appraises a owl:ObjectProperty ; rdfs:domain :Perceiving ; rdfs:range :Feeling .
+:inspiresThinking a owl:ObjectProperty ; rdfs:domain :Feeling ; rdfs:range :Thinking .
+:generatesAction a owl:ObjectProperty ; rdfs:domain :Thinking ; rdfs:range :Actions .
+:producesSensing a owl:ObjectProperty ; rdfs:domain :Actions ; rdfs:range :Sensing .
+:updatesModel a owl:ObjectProperty ; rdfs:domain :Plasticity ; rdfs:range :ModelVersion .
+:hasConfidenceScore a owl:DatatypeProperty ; rdfs:range xsd:double .
+:timestamp a owl:DatatypeProperty ; rdfs:range xsd:dateTime .
+:salienceScore a owl:DatatypeProperty ; rdfs:range xsd:double .
+:valence a owl:DatatypeProperty ; rdfs:range xsd:double .
+
+### Example individuals
+:Agent1 a :Agent ; rdfs:label "Agent-Scout-1" .
+:News_20260204 a :Sensing ; rdfs:label "EU CBAM Update" ; :timestamp "2026-02-04T08:12:00"^^xsd:dateTime ; prov:wasDerivedFrom <http://news/reuters/12345> .
+:Percep_1 a :Perceiving ; :producedBySensing :News_20260204 ; :hasConfidenceScore "0.92"^^xsd:double ; :salienceScore "0.82"^^xsd:double .
+:Feel_1 a :Feeling ; :basedOnPerception :Percep_1 ; :assignsValence "-0.4"^^xsd:double ; :assignsSalience "0.82"^^xsd:double .
+:Think_1 a :Hypothesis ; :hasSupportingPercept :Percep_1 ; :hasConfidence "0.65"^^xsd:double .
+:Action_Alert a :Actions ; :targetsEntity :Company_ABC ; :hasTimestamp "2026-02-04T08:14:00"^^xsd:dateTime .
+:Learn_1 a :LearningEvent ; :recordedFromAction :Action_Alert ; :hasLearningRate "0.02"^^xsd:double ; :hasDelta "0.1"^^xsd:double .
+
+:Company_ABC a :Entity ; rdfs:label "Company ABC" .
+
+```
+
+---
+
+## 11. SPARQL queries (operational)
+
+**Find urgent perceptions**
+
+```sparql
+SELECT ?p ?s ?v WHERE {
+  ?p a :Perceiving ; :salienceScore ?s ; :valence ?v .
+  FILTER(?s > 0.8 && ?v < -0.2)
+}
+ORDER BY DESC(?s)
+```
+
+**Beliefs needing reinforcement**
+
+```sparql
+SELECT ?belief (COUNT(?signal) AS ?support) ?conf WHERE {
+  ?belief a :Thinking ; :hasConfidence ?conf .
+  ?signal :supportsHypothesis ?belief .
+}
+GROUP BY ?belief ?conf
+HAVING(?conf < 0.6 && ?support > 3)
+```
+
+**Recent learning events triggered by failed actions**
+
+```sparql
+SELECT ?le ?act WHERE {
+  ?le a :LearningEvent ; :recordedFromAction ?act ; :timestamp ?t .
+  FILTER(?t >= "2026-01-29T00:00:00"^^xsd:dateTime)
+}
+```
+
+---
+
+## 12. Ingestion mapping (source → Sensing → Perceiving)
+
+Design ETL stages that write triples directly to `graph://raw/signals`, then run processors that produce `graph://derived/percepts`.
+
+### News (RSS/Feeds)
+
+* Ingest as `:Sensing` with provenance (URL, publisher, crawl timestamp, language, sourceTrust).
+* Run NER, topic model, sentence-level sentiment, and link entities to canonical URIs (Wikidata/ORG IDs) → produce `:Perceiving` nodes with `hasConfidenceScore`, `salienceScore`, `extractionConfidence`.
+
+### Research Paper / Market Report
+
+* Ingest PDF metadata as `:Sensing` (title, authors, DOI). Extract sections and claims → `:Perceiving` nodes for claims with citation pointers.
+
+### Meeting Transcript / Email / Chat
+
+* Raw transcript → `:Sensing` (text snippet, audio file ref). NLP pipeline extracts `:Perceiving` (action items, mentions, sentiment) and `:Artifact` linking back.
+
+### Telemetry / API Signals
+
+* Represent each observation as `:Sensing` with numerical payload; produce `:Perceiving` aggregated events (e.g., anomaly detected) with `salienceScore`.
+
+---
+
+## 13. Plasticity algorithms (concrete formulas)
+
+### Bayesian update for belief confidence
+
+Represent `:Thinking` belief with prior `P(H)` stored as `:confidenceScore`.
+When a new signal S with likelihood P(S|H) and P(S|¬H) arrives, compute posterior:
+
+```
+P(H|S) = (P(S|H) * P(H)) / ( P(S|H)*P(H) + P(S|¬H)*(1-P(H)) )
+```
+
+In RDF: store previous `:confidenceScore` and compute new; represent the update as `:Plasticity` `:LearningEvent` with `hasDelta` = new - old.
+
+### Evidence accumulation with decay
+
+Let `E_t` be evidence score at time t. For new evidence e_t, update:
+
+```
+E_t = decay * E_{t-1} + e_t
+```
+
+`decay` ∈ (0,1). Convert `E_t` to `:confidenceScore` via normalization or logistic transform.
+
+### Threshold-triggered structural change
+
+If `|newConfidence - oldConfidence| > threshold` or `evidenceCount > N && confidence < min`, emit `:Hypothesis` creation event and flag for human review.
+
+---
+
+## 14. Agent processing loop (read/write sequence)
+
+1. **Ingest** raw signals -> write `:Sensing` nodes to `graph://raw/signals` (with prov & sourceTrust).
+2. **Perceive**: run NLP/analytics -> write `:Perceiving` nodes to `graph://derived/percepts` (text snippets, entities, topics, extractionConfidence).
+3. **Appraise**: compute salience/valence -> write `:Feeling` nodes to `graph://affective/feelings`.
+4. **Think**: match to beliefs and generate `:Thinking` nodes (hypotheses/plans) in `graph://beliefs`.
+5. **Decide**: choose `:Actions` (policy/thresholds) and write to `graph://actions` and set status (pending/executed).
+6. **Execute**: carry out action and record outcome as `:Actions` outcome + timestamp.
+7. **Observe**: new signals (market reaction/user response) are ingested -> loop back to sensing.
+8. **Plasticity**: compute learning events comparing expected vs actual -> write `:Plasticity` nodes and update `:ModelVersion`.
+
+---
+
+## 15. Implementation notes & scaling
+
+* Use an RDF store that supports named graphs (Blazegraph, GraphDB, Stardog, Virtuoso). For extremely large graphs consider a triple store + graph DB hybrid (RDF export -> Neo4j for graph algorithms).
+* Materialize property chains and lightweight inferences using RDF rule engine or periodic batch jobs.
+* For numeric thresholds and ML-heavy tasks, keep heavy numeric computation out of the triplestore (perform in Python/ML pipeline) and push only results back as triples.
+* Version models explicitly (store diffs or model metadata).
+
+---
+
+## 16. Example SPARQL operational queries (more)
+
+**Find agents with most learning events last month**
+
+```sparql
+SELECT ?agent (COUNT(?le) AS ?leCount) WHERE {
+  ?le a :LearningEvent ; :recordedFromAction ?a ; :timestamp ?t .
+  ?a :executedBy ?agent .
+  FILTER(?t >= "2026-01-05T00:00:00"^^xsd:dateTime)
+}
+GROUP BY ?agent
+ORDER BY DESC(?leCount)
+```
+
+**Get timeline of belief updates for a single Hypothesis**
+
+```sparql
+SELECT ?le ?old ?new ?t WHERE {
+  ?h a :Hypothesis ; rdfs:label "Hyp: supply chain risk" .
+  ?le a :LearningEvent ; :modifiesBelief ?h ; :hasDelta ?d ; :timestamp ?t .
+}
+ORDER BY ?t
+```
+
+---
+
+## 17. Governance & human-in-the-loop rules
+
+* Structural ontology changes (new classes, property semantics) should be gated by human review.
+* Automatic hypothesis creation for low-confidence, low-impact events is allowed; high-impact structural changes require approval.
+* Keep an audit trail (who/what changed the model, modelVersion, timestamp).
+
+---
+
+## 18. Checklist to deploy
+
+* [ ] Create top-level classes & properties in Turtle and load into triplestore.
+* [ ] Implement ingestion pipelines writing into `graph://raw/signals`.
+* [ ] Implement NLP pipelines to produce `:Perceiving` nodes.
+* [ ] Implement appraisal functions (salience/valence) and write `:Feeling` nodes.
+* [ ] Wire reasoning rules (property chains) and SWRL or separate rule engine.
+* [ ] Implement Action execution & outcome capture.
+* [ ] Implement Plasticity processor to compute model updates and persist `ModelVersion`.
+* [ ] Build dashboards for `UrgentRisks`, `Bridges`, `Beliefs needing reinforcement`, `LearningEvent` metrics.
+
+---
+
+## 19. Next steps I can do for you right now
+
+* Produce a ready-to-deploy Turtle `.ttl` file containing the full class/property set + example individuals (scaled to your dataset shape).
+* Create JSON→RDF mapping templates for: News RSS, PDF research, Meeting transcripts (columns/keys you provide) so ETL can push `:Sensing` nodes.
+* Generate a sample Python pseudo-agent loop (using RDFLib & SPARQL) showing read/write operations and Bayesian update example.
+
+Tell me which of these you'd like me to generate immediately and I will produce it.
