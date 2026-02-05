@@ -1,0 +1,308 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ZoomIn, ZoomOut, RefreshCw, Maximize2, Hand } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import type { GraphEdge, GraphNode } from "@shared/schema";
+
+type NodePos = { x: number; y: number };
+
+function clamp(n: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, n));
+}
+
+export default function GraphCanvas({
+  nodes,
+  edges,
+  selectedIri,
+  onSelectIri,
+  highlightedIris,
+  className,
+  "data-testid": dataTestId,
+}: {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  selectedIri: string | null;
+  onSelectIri: (iri: string | null) => void;
+  highlightedIris?: Set<string>;
+  className?: string;
+  "data-testid"?: string;
+}) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [scale, setScale] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState(false);
+  const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(
+    null,
+  );
+
+  const positions = useMemo(() => {
+    // Deterministic radial layout based on index
+    const map = new Map<string, NodePos>();
+    const n = nodes.length || 1;
+
+    const types = Array.from(new Set(nodes.map((x) => x.type)));
+    const typeIndex = new Map(types.map((t, i) => [t, i]));
+    const typeCount = Math.max(types.length, 1);
+
+    const radiusBase = 260;
+
+    nodes.forEach((node, i) => {
+      const ti = typeIndex.get(node.type) ?? 0;
+      const ring = (ti / typeCount) * 0.8 + 0.3;
+      const angle = (i / n) * Math.PI * 2 + ti * 0.35;
+      const radius = radiusBase * ring + (i % 7) * 14;
+
+      map.set(node.iri, {
+        x: Math.cos(angle) * radius,
+        y: Math.sin(angle) * radius,
+      });
+    });
+
+    return map;
+  }, [nodes]);
+
+  const selectedPos = selectedIri ? positions.get(selectedIri) : undefined;
+
+  useEffect(() => {
+    // Center on selection
+    if (!selectedPos || !containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    setPan({
+      x: rect.width / 2 - selectedPos.x * scale,
+      y: rect.height / 2 - selectedPos.y * scale,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedIri]);
+
+  const bounds = useMemo(() => {
+    let minX = Infinity,
+      minY = Infinity,
+      maxX = -Infinity,
+      maxY = -Infinity;
+
+    for (const p of positions.values()) {
+      minX = Math.min(minX, p.x);
+      minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x);
+      maxY = Math.max(maxY, p.y);
+    }
+    if (!Number.isFinite(minX)) return { minX: -400, minY: -300, maxX: 400, maxY: 300 };
+    return { minX, minY, maxX, maxY };
+  }, [positions]);
+
+  const fit = () => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+
+    const contentW = Math.max(1, bounds.maxX - bounds.minX + 280);
+    const contentH = Math.max(1, bounds.maxY - bounds.minY + 240);
+    const nextScale = clamp(Math.min(rect.width / contentW, rect.height / contentH), 0.35, 1.25);
+
+    setScale(nextScale);
+    setPan({
+      x: rect.width / 2 - ((bounds.minX + bounds.maxX) / 2) * nextScale,
+      y: rect.height / 2 - ((bounds.minY + bounds.maxY) / 2) * nextScale,
+    });
+  };
+
+  useEffect(() => {
+    fit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nodes.length]);
+
+  return (
+    <div
+      ref={containerRef}
+      className={cn(
+        "relative h-full w-full overflow-hidden rounded-2xl border border-card-border/70 bg-gradient-to-b from-white/4 to-black/20 shadow-[0_26px_90px_-54px] shadow-black/90",
+        className,
+      )}
+      data-testid={dataTestId}
+      onMouseDown={(e) => {
+        if (e.button !== 0) return;
+        setDragging(true);
+        dragStartRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
+      }}
+      onMouseMove={(e) => {
+        if (!dragging || !dragStartRef.current) return;
+        const dx = e.clientX - dragStartRef.current.x;
+        const dy = e.clientY - dragStartRef.current.y;
+        setPan({ x: dragStartRef.current.panX + dx, y: dragStartRef.current.panY + dy });
+      }}
+      onMouseUp={() => {
+        setDragging(false);
+        dragStartRef.current = null;
+      }}
+      onMouseLeave={() => {
+        setDragging(false);
+        dragStartRef.current = null;
+      }}
+      onWheel={(e) => {
+        e.preventDefault();
+        const delta = -e.deltaY;
+        const next = clamp(scale + (delta > 0 ? 0.08 : -0.08), 0.25, 1.6);
+        setScale(next);
+      }}
+    >
+      <div className="absolute inset-0 pointer-events-none">
+        <div className="grain" />
+        <div
+          className="absolute inset-0 opacity-[0.35]"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 25% 25%, rgba(34,211,238,.12), transparent 40%), radial-gradient(circle at 70% 20%, rgba(168,85,247,.12), transparent 40%), radial-gradient(circle at 50% 75%, rgba(251,191,36,.08), transparent 42%)",
+          }}
+        />
+      </div>
+
+      {/* controls */}
+      <div className="absolute left-3 top-3 z-10 flex items-center gap-2">
+        <div className="glass-panel-soft p-1.5 border-card-border/70 flex items-center gap-1.5">
+          <Button
+            size="icon"
+            variant="secondary"
+            className="h-9 w-9 rounded-xl"
+            onClick={() => setScale((s) => clamp(s + 0.12, 0.25, 1.8))}
+            data-testid="btn-zoom-in"
+          >
+            <ZoomIn className="h-4 w-4" />
+          </Button>
+          <Button
+            size="icon"
+            variant="secondary"
+            className="h-9 w-9 rounded-xl"
+            onClick={() => setScale((s) => clamp(s - 0.12, 0.25, 1.8))}
+            data-testid="btn-zoom-out"
+          >
+            <ZoomOut className="h-4 w-4" />
+          </Button>
+          <Button
+            size="icon"
+            variant="secondary"
+            className="h-9 w-9 rounded-xl"
+            onClick={fit}
+            data-testid="btn-fit"
+          >
+            <Maximize2 className="h-4 w-4" />
+          </Button>
+          <div className="mx-1 h-8 w-px bg-border/60" />
+          <div className="flex items-center gap-2 px-2 text-xs text-muted-foreground">
+            <Hand className="h-4 w-4" />
+            Drag to pan · Scroll to zoom
+          </div>
+        </div>
+      </div>
+
+      <div className="absolute right-3 top-3 z-10">
+        <Button
+          variant="secondary"
+          className="rounded-xl"
+          onClick={() => {
+            fit();
+          }}
+          data-testid="btn-refresh-layout"
+        >
+          <RefreshCw className="h-4 w-4" />
+          Refit
+        </Button>
+      </div>
+
+      {/* SVG layer for edges */}
+      <svg className="absolute inset-0" style={{ pointerEvents: "none" }}>
+        <g transform={`translate(${pan.x},${pan.y}) scale(${scale})`}>
+          {edges.map((e) => {
+            const a = positions.get(e.fromNodeIri);
+            const b = positions.get(e.toNodeIri);
+            if (!a || !b) return null;
+
+            const isHot =
+              (highlightedIris?.has(e.fromNodeIri) || highlightedIris?.has(e.toNodeIri)) ??
+              false;
+
+            return (
+              <g key={e.id}>
+                <line
+                  x1={a.x}
+                  y1={a.y}
+                  x2={b.x}
+                  y2={b.y}
+                  stroke={isHot ? "rgba(34,211,238,.38)" : "rgba(255,255,255,.10)"}
+                  strokeWidth={isHot ? 2.2 : 1.2}
+                />
+              </g>
+            );
+          })}
+        </g>
+      </svg>
+
+      {/* Nodes */}
+      <div className="absolute inset-0">
+        <div
+          className="absolute"
+          style={{
+            transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})`,
+            transformOrigin: "0 0",
+          }}
+        >
+          {nodes.map((n) => {
+            const p = positions.get(n.iri);
+            if (!p) return null;
+            const isSelected = n.iri === selectedIri;
+            const isHot = highlightedIris?.has(n.iri) ?? false;
+
+            return (
+              <button
+                key={n.iri}
+                className={cn(
+                  "absolute -translate-x-1/2 -translate-y-1/2 rounded-2xl border px-3 py-2 text-left",
+                  "transition-all duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/15",
+                  "shadow-sm shadow-black/60",
+                  isSelected
+                    ? "bg-primary/14 border-primary/30 shadow-[0_18px_60px_-35px] shadow-primary/35"
+                    : "bg-white/4 border-card-border/80 hover:bg-white/6 hover:border-white/20",
+                  isHot && !isSelected && "ring-1 ring-primary/25",
+                )}
+                style={{
+                  left: p.x,
+                  top: p.y,
+                  width: 220,
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectIri(n.iri);
+                }}
+                data-testid={`node-${n.id}`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold">
+                      {n.label || n.iri}
+                    </div>
+                    <div className="mt-1 text-[11px] text-muted-foreground truncate">
+                      {n.type}
+                    </div>
+                  </div>
+                  <span
+                    className={cn(
+                      "h-2.5 w-2.5 rounded-full mt-1",
+                      isSelected ? "bg-primary" : "bg-white/20",
+                    )}
+                  />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* click-away */}
+      <button
+        className="absolute inset-0"
+        style={{ cursor: dragging ? "grabbing" : "grab" }}
+        onClick={() => onSelectIri(null)}
+        aria-label="Deselect"
+        data-testid="canvas-deselect"
+      />
+    </div>
+  );
+}
