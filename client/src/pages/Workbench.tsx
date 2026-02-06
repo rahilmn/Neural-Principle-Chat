@@ -6,13 +6,11 @@ import EmbedAnalyzePanel from "@/components/chat/EmbedAnalyzePanel";
 import GraphCanvas3D from "@/components/graph/GraphCanvas3D";
 import GraphNodeDetails from "@/components/graph/GraphNodeDetails";
 import GraphToolbox from "@/components/graph/GraphToolbox";
-import { Input } from "@/components/ui/input";
+import GraphFilterPanel, { useGraphFilters } from "@/components/graph/GraphFilterPanel";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import LoadingScreen from "@/components/LoadingScreen";
 import EmptyState from "@/components/EmptyState";
 import { useGraphSnapshot } from "@/hooks/use-graph";
-import { OWL_TYPES } from "@shared/schema";
 import { cn } from "@/lib/utils";
 
 type PanelMode = "query" | "analyze";
@@ -25,27 +23,23 @@ export default function Workbench() {
   const [analyzeConversationId, setAnalyzeConversationId] = useState<number | null>(null);
 
   const [selectedIri, setSelectedIri] = useState<string | null>(null);
-  const [typeFilter, setTypeFilter] = useState<string>("all");
-  const [q, setQ] = useState<string>("");
 
   const nodes = snapshot.data?.nodes ?? [];
   const edges = snapshot.data?.edges ?? [];
 
-  const filteredNodes = useMemo(() => {
-    const query = q.trim().toLowerCase();
-    return nodes.filter((n) => {
-      if (typeFilter !== "all" && n.type !== typeFilter) return false;
-      if (!query) return true;
-      const hay = `${n.label ?? ""} ${n.iri} ${n.description ?? ""}`.toLowerCase();
-      return hay.includes(query);
-    });
-  }, [nodes, q, typeFilter]);
-
-  const filteredIris = useMemo(() => new Set(filteredNodes.map((n) => n.iri)), [filteredNodes]);
-
-  const filteredEdges = useMemo(() => {
-    return edges.filter((e) => filteredIris.has(e.fromNodeIri) && filteredIris.has(e.toNodeIri));
-  }, [edges, filteredIris]);
+  const {
+    filters,
+    filteredNodes,
+    filteredEdges,
+    activeFilterCount,
+    availableTypes,
+    availablePredicates,
+    availableAbstractionLevels,
+    availableConceptualRoles,
+    clearAll,
+    updateFilter,
+    toggleInSet,
+  } = useGraphFilters(nodes, edges);
 
   const selectedNode = useMemo(() => {
     if (!selectedIri) return null;
@@ -65,7 +59,6 @@ export default function Workbench() {
 
   return (
     <div style={{ height: "100vh", width: "100vw", display: "flex", flexDirection: "column", overflow: "hidden", background: "hsl(222 47% 5%)" }}>
-      {/* Top Navigation Bar */}
       <header style={{ height: "40px", flexShrink: 0, borderBottom: "1px solid hsl(220 30% 16% / 0.5)", background: "hsl(222 47% 5% / 0.6)", backdropFilter: "blur(12px)", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 12px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <div style={{ width: "24px", height: "24px", borderRadius: "6px", background: "linear-gradient(135deg, hsl(188 92% 52% / 0.25), hsl(268 92% 68% / 0.2))", display: "grid", placeItems: "center" }}>
@@ -84,11 +77,8 @@ export default function Workbench() {
         </nav>
       </header>
 
-      {/* Main Content Area */}
       <main style={{ flex: 1, display: "flex", overflow: "hidden", padding: "6px", gap: "6px" }}>
-        {/* Left Panel - Chat */}
         <div style={{ width: "34%", minWidth: "280px", display: "flex", flexDirection: "column", overflow: "hidden" }}>
-          {/* Mode Toggle */}
           <div style={{ display: "flex", gap: "4px", marginBottom: "6px", flexShrink: 0 }}>
             <Button
               variant={mode === "query" ? "default" : "ghost"}
@@ -112,7 +102,6 @@ export default function Workbench() {
             </Button>
           </div>
 
-          {/* Chat Panel */}
           <div style={{ flex: 1, overflow: "hidden" }}>
             {mode === "query" ? (
               <QueryChatPanel
@@ -129,9 +118,7 @@ export default function Workbench() {
           </div>
         </div>
 
-        {/* Right Panel - Graph */}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", borderRadius: "8px", border: "1px solid hsl(220 30% 18% / 0.7)", background: "hsl(222 47% 8% / 0.5)" }}>
-          {/* Graph Header */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 8px", borderBottom: "1px solid hsl(220 30% 16% / 0.5)", flexShrink: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
               <Sparkles style={{ width: "14px", height: "14px", color: "hsl(188 92% 52%)" }} />
@@ -143,36 +130,29 @@ export default function Workbench() {
             </Button>
           </div>
 
-          {/* Search/Filter Bar */}
-          <div style={{ display: "flex", alignItems: "center", gap: "6px", padding: "6px 8px", borderBottom: "1px solid hsl(220 30% 16% / 0.3)", background: "hsl(0 0% 0% / 0.1)", flexShrink: 0 }}>
-            <Input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search…"
-              className="h-6 text-xs rounded bg-background/50 border-border/60 flex-1"
-              data-testid="input-graph-search"
+          <div style={{ padding: "4px 8px", borderBottom: "1px solid hsl(220 30% 16% / 0.3)", background: "hsl(0 0% 0% / 0.1)", flexShrink: 0, maxHeight: "40vh", overflowY: "auto" }}>
+            <GraphFilterPanel
+              allNodes={nodes}
+              allEdges={edges}
+              filters={filters}
+              activeFilterCount={activeFilterCount}
+              availableTypes={availableTypes}
+              availablePredicates={availablePredicates}
+              availableAbstractionLevels={availableAbstractionLevels}
+              availableConceptualRoles={availableConceptualRoles}
+              filteredNodeCount={filteredNodes.length}
+              filteredEdgeCount={filteredEdges.length}
+              clearAll={clearAll}
+              updateFilter={updateFilter}
+              toggleInSet={toggleInSet}
+              compact
             />
-            <Select value={typeFilter} onValueChange={setTypeFilter}>
-              <SelectTrigger className="h-6 text-xs rounded bg-background/50 border-border/60 w-24" data-testid="select-type-filter">
-                <SelectValue placeholder="Type" />
-              </SelectTrigger>
-              <SelectContent className="bg-popover border-popover-border">
-                <SelectItem value="all">All</SelectItem>
-                {OWL_TYPES.map((t) => (
-                  <SelectItem key={t} value={t}>{t}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => { setQ(""); setTypeFilter("all"); }} data-testid="btn-clear-filters">
-              Clear
-            </Button>
           </div>
 
-          {/* Graph Content */}
           <div style={{ flex: 1, display: "grid", gridTemplateColumns: "1fr 220px", gap: "6px", padding: "6px", overflow: "hidden" }}>
             {snapshot.isLoading ? (
               <div style={{ gridColumn: "span 2", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <LoadingScreen label="Loading graph…" data-testid="loading-graph" />
+                <LoadingScreen label="Loading graph..." data-testid="loading-graph" />
               </div>
             ) : snapshot.error ? (
               <div style={{ gridColumn: "span 2", display: "flex", alignItems: "center", justifyContent: "center" }}>
