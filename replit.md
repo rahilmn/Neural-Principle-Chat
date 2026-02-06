@@ -119,3 +119,17 @@ Preferred communication style: Simple, everyday language.
 - **WebGL Fallback**: Pre-checks WebGL support; shows clickable VIBGYOR-colored node buttons when WebGL unavailable
 - **Error Handling**: WebGLErrorBoundary catches runtime errors and shows fallback UI
 - **Label Z-Index**: Html labels use zIndexRange [10, 0] to stay below modal overlay
+
+### Two-Phase Knowledge Extraction Pipeline
+- **Phase 1** (internal): Segments input text into semantic chunks, classifies by conceptual role and abstraction level
+- **Phase 2** (output): Maps chunks to PMF ontology nodes with full traceability metadata
+- **Traceability fields** stored in JSONB `data` column: sourceChunk (exact original text), abstractionLevel (high/mid/detail), conceptualRole (definition/claim/process/example/constraint/evidence/metric/strategy)
+- **Token limit**: max_completion_tokens set to 8000 for LLM responses; includes JSON recovery for truncated responses
+- **Batch processing**: `scripts/process_gtm_batch.mjs` processes .docx files via mammoth library, chunks by section headers, and sends through `/api/graph/parse`
+
+### Capability Test Results (Feb 2026 - GTM Document)
+- **549 nodes** across 33 types, **451 edges** with 16 predicates
+- **98% traceability coverage** (537/549 nodes have sourceChunk, abstractionLevel, conceptualRole)
+- **Top node types**: Process (62), Feature (54), PainPoint (54), Benefit (43), Metric (38), SalesPlay (30)
+- **Abstraction levels**: detail (279), mid (188), high (70)
+- **Conceptual roles**: definition (128), claim (114), strategy (77), process (71), example (48)

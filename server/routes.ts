@@ -301,11 +301,11 @@ async function llmExtractTriples(text: string, ontologyText: string) {
         strict: true,
       },
     },
-    max_completion_tokens: 4000,
+    max_completion_tokens: 8000,
   });
 
   const content = resp.choices[0]?.message?.content ?? "{}";
-  const parsed = JSON.parse(content) as {
+  let parsed: {
     nodes: Array<{
       iri: string;
       label: string;
@@ -324,7 +324,34 @@ async function llmExtractTriples(text: string, ontologyText: string) {
     }>;
     summary?: string;
   };
-
+  try {
+    parsed = JSON.parse(content);
+  } catch {
+    console.error("LLM returned truncated JSON, attempting recovery...");
+    const nodesMatch = content.match(/"nodes"\s*:\s*\[([\s\S]*?)(?:\]\s*,|\]$)/);
+    if (nodesMatch) {
+      try {
+        let fixedJson = content;
+        if (!fixedJson.trimEnd().endsWith('}')) {
+          const lastComplete = fixedJson.lastIndexOf('}');
+          if (lastComplete > 0) {
+            fixedJson = fixedJson.substring(0, lastComplete + 1);
+            if (!fixedJson.includes('"edges"')) {
+              fixedJson = fixedJson.replace(/,?\s*$/, '') + ', "edges": [], "summary": "Partial extraction"}';
+            }
+            if (!fixedJson.trimEnd().endsWith('}')) {
+              fixedJson += '}';
+            }
+          }
+        }
+        parsed = JSON.parse(fixedJson);
+      } catch {
+        parsed = { nodes: [], edges: [], summary: "JSON recovery failed" };
+      }
+    } else {
+      parsed = { nodes: [], edges: [], summary: "Empty extraction" };
+    }
+  }
   return parsed;
 }
 
