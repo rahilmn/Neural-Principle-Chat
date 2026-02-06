@@ -13,7 +13,6 @@ import {
 } from "@shared/schema";
 import { storage } from "./storage";
 import OpenAI from "openai";
-import { readFile } from "node:fs/promises";
 import crypto from "node:crypto";
 
 const openai = new OpenAI({
@@ -30,20 +29,121 @@ function zodErrorTo400(err: z.ZodError) {
 
 function stableIri(kind: string, label: string) {
   const h = crypto.createHash("sha256").update(`${kind}:${label}`).digest("hex").slice(0, 16);
-  return `urn:np:${kind}:${h}`;
+  return `urn:pmf:${kind}:${h}`;
 }
 
 async function seedIfEmpty() {
   const existingOntology = await storage.getOntology();
   if (!existingOntology) {
-    const rawText = await readFile(
-      "attached_assets/Pasted--NeuralPrinciples-Ontology-Full-Cascade-A-complete-casc_1770270244159.txt",
-      "utf8",
-    );
+    const rawText = `@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:   <http://example.org/pmf-ontology#> .
+
+ex:PMF_Ontology rdf:type owl:Ontology ;
+    rdfs:label "Product-Market-Fit centered Marketing & GTM ontology"@en ;
+    rdfs:comment "Ontology that centers ProductMarketFit nodes while keeping actors, actions, processes and measurement artifacts."@en .
+
+##### Classes
+# Core / Cross-cutting
+ex:Actor rdf:type owl:Class ; rdfs:label "Actor"@en ; rdfs:comment "Any intentional agent: Person, Organization, System"@en .
+ex:Person rdf:type owl:Class ; rdfs:subClassOf ex:Actor ; rdfs:label "Person"@en .
+ex:Organization rdf:type owl:Class ; rdfs:subClassOf ex:Actor ; rdfs:label "Organization"@en .
+ex:Role rdf:type owl:Class ; rdfs:label "Role"@en .
+ex:Process rdf:type owl:Class ; rdfs:label "Process"@en .
+ex:Activity rdf:type owl:Class ; rdfs:subClassOf ex:Process ; rdfs:label "Activity"@en .
+ex:Artifact rdf:type owl:Class ; rdfs:label "Artifact"@en .
+ex:Metric rdf:type owl:Class ; rdfs:label "Metric / KPI"@en .
+ex:State rdf:type owl:Class ; rdfs:label "State"@en .
+ex:Event rdf:type owl:Class ; rdfs:label "Event"@en .
+
+# Domain: CRM & Sales
+ex:Lead rdf:type owl:Class ; rdfs:subClassOf ex:Artifact ; rdfs:label "Lead"@en .
+ex:Contact rdf:type owl:Class ; rdfs:subClassOf ex:Actor ; rdfs:label "Contact"@en .
+ex:Account rdf:type owl:Class ; rdfs:subClassOf ex:Organization ; rdfs:label "Account (Company)"@en .
+ex:Opportunity rdf:type owl:Class ; rdfs:label "Opportunity"@en .
+ex:SalesRep rdf:type owl:Class ; rdfs:subClassOf ex:Person ; rdfs:label "SalesRep"@en .
+ex:Interaction rdf:type owl:Class ; rdfs:subClassOf ex:Activity ; rdfs:label "Interaction"@en .
+
+# Domain: GTM & Ops
+ex:GTMStrategy rdf:type owl:Class ; rdfs:label "GTM Strategy"@en .
+ex:SalesPlay rdf:type owl:Class ; rdfs:label "Sales Play"@en .
+ex:ChannelPartner rdf:type owl:Class ; rdfs:label "Channel Partner"@en .
+ex:Budget rdf:type owl:Class ; rdfs:label "Budget"@en .
+
+# Domain: Multi-Channel Marketing
+ex:Channel rdf:type owl:Class ; rdfs:label "Channel"@en .
+ex:Campaign rdf:type owl:Class ; rdfs:label "Campaign"@en .
+ex:Touchpoint rdf:type owl:Class ; rdfs:label "Touchpoint"@en .
+ex:CreativeAsset rdf:type owl:Class ; rdfs:label "Creative Asset"@en .
+ex:AttributionModel rdf:type owl:Class ; rdfs:label "Attribution Model"@en .
+
+# Domain: Research
+ex:Geography rdf:type owl:Class ; rdfs:label "Geography"@en .
+ex:Industry rdf:type owl:Class ; rdfs:label "Industry"@en .
+ex:CompanyProfile rdf:type owl:Class ; rdfs:label "Company Profile"@en .
+ex:PersonProfile rdf:type owl:Class ; rdfs:label "Person Profile"@en .
+ex:Survey rdf:type owl:Class ; rdfs:label "Survey"@en .
+ex:Dataset rdf:type owl:Class ; rdfs:label "Dataset"@en .
+ex:DataSource rdf:type owl:Class ; rdfs:label "Data Source"@en .
+
+# Domain: Product & PMF
+ex:Product rdf:type owl:Class ; rdfs:label "Product"@en .
+ex:ProductVersion rdf:type owl:Class ; rdfs:subClassOf ex:Artifact ; rdfs:label "Product Version"@en .
+ex:Feature rdf:type owl:Class ; rdfs:label "Feature"@en .
+ex:UserStory rdf:type owl:Class ; rdfs:label "User Story"@en .
+ex:PainPoint rdf:type owl:Class ; rdfs:label "Pain Point"@en .
+ex:Benefit rdf:type owl:Class ; rdfs:label "Benefit"@en .
+ex:Experiment rdf:type owl:Class ; rdfs:label "Experiment / A-B Test"@en .
+ex:UsabilityTest rdf:type owl:Class ; rdfs:label "Usability Test"@en .
+ex:Prototype rdf:type owl:Class ; rdfs:label "Prototype"@en .
+
+# Central PMF classes: dominant nodes
+ex:ProductMarketFit rdf:type owl:Class ; rdfs:label "ProductMarketFit"@en ;
+    rdfs:comment "Central concept: an evidence-backed relationship showing product meets market needs."@en .
+ex:PMFEvidence rdf:type owl:Class ; rdfs:label "PMF Evidence"@en ;
+    rdfs:comment "Any artifact (survey results, retention curve, usage signal) that supports PMF claims."@en .
+ex:PMFScore rdf:type owl:Class ; rdfs:label "PMF Score"@en ;
+    rdfs:comment "Quantified measurement indicating level of PMF for a (Product/Feature/Segment)"@en .
+
+##### Object properties
+ex:playsRole rdf:type owl:ObjectProperty ; rdfs:domain ex:Actor ; rdfs:range ex:Role ; rdfs:label "plays role"@en .
+ex:reportsTo rdf:type owl:ObjectProperty ; rdfs:domain ex:Person ; rdfs:range ex:Person ; rdfs:label "reports to"@en .
+ex:worksAt rdf:type owl:ObjectProperty ; rdfs:domain ex:Contact ; rdfs:range ex:Account ; rdfs:label "works at"@en .
+ex:ownsOpportunity rdf:type owl:ObjectProperty ; rdfs:domain ex:Account ; rdfs:range ex:Opportunity ; rdfs:label "owns opportunity"@en .
+ex:assignedTo rdf:type owl:ObjectProperty ; rdfs:domain ex:Opportunity ; rdfs:range ex:SalesRep ; rdfs:label "assigned to"@en .
+ex:hasInteraction rdf:type owl:ObjectProperty ; rdfs:domain ex:Account ; rdfs:range ex:Interaction ; rdfs:label "has interaction"@en .
+ex:definesPlay rdf:type owl:ObjectProperty ; rdfs:domain ex:GTMStrategy ; rdfs:range ex:SalesPlay ; rdfs:label "defines play"@en .
+ex:ownedBy rdf:type owl:ObjectProperty ; rdfs:domain ex:SalesPlay ; rdfs:range ex:Role ; rdfs:label "owned by"@en .
+ex:allocatesBudget rdf:type owl:ObjectProperty ; rdfs:domain ex:GTMStrategy ; rdfs:range ex:Budget ; rdfs:label "allocates budget"@en .
+ex:runsCampaign rdf:type owl:ObjectProperty ; rdfs:domain ex:Channel ; rdfs:range ex:Campaign ; rdfs:label "runs campaign"@en .
+ex:occursOn rdf:type owl:ObjectProperty ; rdfs:domain ex:Touchpoint ; rdfs:range ex:Channel ; rdfs:label "occurs on"@en .
+ex:usedIn rdf:type owl:ObjectProperty ; rdfs:domain ex:CreativeAsset ; rdfs:range ex:Campaign ; rdfs:label "used in"@en .
+ex:locatedIn rdf:type owl:ObjectProperty ; rdfs:domain ex:CompanyProfile ; rdfs:range ex:Geography ; rdfs:label "located in"@en .
+ex:operatesIn rdf:type owl:ObjectProperty ; rdfs:domain ex:CompanyProfile ; rdfs:range ex:Industry ; rdfs:label "operates in"@en .
+ex:hasRespondent rdf:type owl:ObjectProperty ; rdfs:domain ex:Survey ; rdfs:range ex:PersonProfile ; rdfs:label "has respondent"@en .
+ex:providedBy rdf:type owl:ObjectProperty ; rdfs:domain ex:Dataset ; rdfs:range ex:DataSource ; rdfs:label "provided by"@en .
+ex:addresses rdf:type owl:ObjectProperty ; rdfs:domain ex:Feature ; rdfs:range ex:PainPoint ; rdfs:label "addresses"@en .
+ex:testedBy rdf:type owl:ObjectProperty ; rdfs:domain ex:Feature ; rdfs:range ex:Experiment ; rdfs:label "tested by"@en .
+ex:hasEvidence rdf:type owl:ObjectProperty ; rdfs:domain ex:ProductMarketFit ; rdfs:range ex:PMFEvidence ; rdfs:label "has evidence"@en .
+ex:evidenceSupports rdf:type owl:ObjectProperty ; rdfs:domain ex:PMFEvidence ; rdfs:range ex:ProductMarketFit ; rdfs:label "evidence supports"@en .
+ex:contributesToPMF rdf:type owl:ObjectProperty ; rdfs:range ex:ProductMarketFit ; rdfs:label "contributes to PMF"@en .
+ex:hasPMFScore rdf:type owl:ObjectProperty ; rdfs:range ex:PMFScore ; rdfs:label "has PMF score"@en .
+ex:measuredBy rdf:type owl:ObjectProperty ; rdfs:domain ex:PMFScore ; rdfs:range ex:Metric ; rdfs:label "measured by"@en .
+ex:elicitedFrom rdf:type owl:ObjectProperty ; rdfs:domain ex:PMFEvidence ; rdfs:label "elicited from"@en .
+ex:performedBy rdf:type owl:ObjectProperty ; rdfs:domain ex:Activity ; rdfs:range ex:Actor ; rdfs:label "performed by"@en .
+ex:hasOutcome rdf:type owl:ObjectProperty ; rdfs:domain ex:Activity ; rdfs:range ex:Event ; rdfs:label "has outcome"@en .
+ex:records rdf:type owl:ObjectProperty ; rdfs:domain ex:Artifact ; rdfs:range ex:Dataset ; rdfs:label "records"@en .
+
+##### Datatype properties
+ex:hasValue rdf:type owl:DatatypeProperty ; rdfs:domain ex:Metric ; rdfs:range xsd:decimal ; rdfs:label "has value"@en .
+ex:asOfDate rdf:type owl:DatatypeProperty ; rdfs:domain ex:Metric ; rdfs:range xsd:dateTime ; rdfs:label "as of date"@en .
+ex:confidenceScore rdf:type owl:DatatypeProperty ; rdfs:domain ex:PMFEvidence ; rdfs:range xsd:decimal ; rdfs:label "confidence score"@en .
+ex:pmfScoreValue rdf:type owl:DatatypeProperty ; rdfs:domain ex:PMFScore ; rdfs:range xsd:decimal ; rdfs:label "PMF score value"@en .`;
     await storage.upsertOntology({
-      title: "NeuralPrinciples Ontology — Full Cascade",
-      sourceFilename:
-        "Pasted--NeuralPrinciples-Ontology-Full-Cascade-A-complete-casc_1770270244159.txt",
+      title: "PMF-centered Marketing & GTM Ontology",
+      sourceFilename: "PMF_ontology_1770354110141.docx",
       rawText,
     });
   }
@@ -51,20 +151,18 @@ async function seedIfEmpty() {
   const graph = await storage.getGraphSnapshot();
   if (graph.nodes.length === 0) {
     const top: Array<{ label: string; type: OwlType; description: string }> = [
-      {
-        label: "Agent",
-        type: "Agent",
-        description: "Cognitive agent (automated or human-in-the-loop).",
-      },
-      { label: "Sensing", type: "Sensing", description: "Raw input events." },
-      { label: "Perceiving", type: "Perceiving", description: "Structured extractions." },
-      { label: "Feeling", type: "Feeling", description: "Appraisals (salience/valence/risk)." },
-      { label: "Thinking", type: "Thinking", description: "Beliefs, plans, hypotheses." },
-      { label: "Actions", type: "Actions", description: "Executed/planned outputs." },
-      { label: "Plasticity", type: "Plasticity", description: "Learning events/model updates." },
-      { label: "Entity", type: "Entity", description: "Superclass for domain entities." },
-      { label: "Signal", type: "Signal", description: "External informational artifact." },
-      { label: "Artifact", type: "Artifact", description: "Raw or processed documents." },
+      { label: "ProductMarketFit", type: "ProductMarketFit", description: "Central nexus: evidence-backed relationship showing product meets market needs." },
+      { label: "PMF Evidence", type: "PMFEvidence", description: "Any artifact (survey results, retention curve, usage signal) that supports PMF claims." },
+      { label: "PMF Score", type: "PMFScore", description: "Quantified measurement indicating level of PMF for a Product/Feature/Segment." },
+      { label: "Product", type: "Product", description: "A product or service offering." },
+      { label: "Feature", type: "Feature", description: "A specific capability or characteristic of a product." },
+      { label: "Actor", type: "Actor", description: "Any intentional agent: Person, Organization, System." },
+      { label: "Campaign", type: "Campaign", description: "A marketing or sales campaign." },
+      { label: "GTM Strategy", type: "GTMStrategy", description: "Go-to-market strategy and planning." },
+      { label: "Channel", type: "Channel", description: "A marketing or distribution channel." },
+      { label: "Metric", type: "Metric", description: "A KPI or measurement artifact." },
+      { label: "PainPoint", type: "PainPoint", description: "A customer pain point or unmet need." },
+      { label: "Experiment", type: "Experiment", description: "An experiment or A/B test to validate assumptions." },
     ];
 
     for (const n of top) {
@@ -81,12 +179,15 @@ async function seedIfEmpty() {
     const byLabel = new Map(nodesNow.map((n) => [n.label ?? n.iri, n]));
 
     const edgePairs: Array<[string, string, string]> = [
-      ["Agent", "senses", "Sensing"],
-      ["Sensing", "producesPerception", "Perceiving"],
-      ["Perceiving", "appraises", "Feeling"],
-      ["Feeling", "inspiresThinking", "Thinking"],
-      ["Thinking", "generatesAction", "Actions"],
-      ["Actions", "triggersLearning", "Plasticity"],
+      ["Feature", "contributesToPMF", "ProductMarketFit"],
+      ["Product", "contributesToPMF", "ProductMarketFit"],
+      ["Campaign", "contributesToPMF", "ProductMarketFit"],
+      ["ProductMarketFit", "hasEvidence", "PMF Evidence"],
+      ["ProductMarketFit", "hasPMFScore", "PMF Score"],
+      ["PMF Score", "measuredBy", "Metric"],
+      ["Feature", "addresses", "PainPoint"],
+      ["Experiment", "contributesToPMF", "ProductMarketFit"],
+      ["GTM Strategy", "definesPlay", "Channel"],
     ];
 
     for (const [from, pred, to] of edgePairs) {
@@ -98,11 +199,10 @@ async function seedIfEmpty() {
         predicate: pred,
         toNodeIri: t.iri,
         confidence: 100,
-        evidence: "Seeded from NeuralPrinciples cascade.",
+        evidence: "Seeded from PMF ontology structure.",
       });
     }
 
-    // Create default conversations for both modes
     const convoList = await storage.listConversations();
     if (convoList.length === 0) {
       const queryConvo = await storage.createConversation({ title: "Query Session", type: "query" });
@@ -110,7 +210,7 @@ async function seedIfEmpty() {
         conversationId: queryConvo.id,
         role: "assistant",
         content:
-          "Ask me questions about the NeuralPrinciples knowledge graph. I can help you explore entities, relationships, and patterns in the ontology.",
+          "Ask me questions about the PMF (Product-Market Fit) knowledge graph. I can help you explore products, features, campaigns, metrics, evidence, and relationships in the ontology.",
       });
 
       const analyzeConvo = await storage.createConversation({ title: "Embed Session", type: "analyze" });
@@ -118,7 +218,7 @@ async function seedIfEmpty() {
         conversationId: analyzeConvo.id,
         role: "assistant",
         content:
-          "Paste text, upload files, images, or voice recordings. I will analyze the content, extract OWL-aligned nodes/edges (Sensing/Perceiving/Feeling/Thinking/Actions/Plasticity), and update the knowledge graph.",
+          "Paste text, upload files, images, or voice recordings. I will analyze the content, extract PMF-aligned nodes/edges (Products, Features, PainPoints, Experiments, Metrics, Evidence, Campaigns, etc.), and update the knowledge graph.",
       });
     }
   }
@@ -126,7 +226,20 @@ async function seedIfEmpty() {
 
 async function llmExtractTriples(text: string, ontologyText: string) {
   const system =
-    "You extract a small, useful OWL-aligned graph from text. Output STRICT JSON only.";
+    "You extract a small, useful OWL-aligned graph from text using a PMF (Product-Market Fit) centered ontology. Output STRICT JSON only.";
+
+  const pmfTypes = [
+    "ProductMarketFit", "PMFEvidence", "PMFScore",
+    "Product", "ProductVersion", "Feature", "UserStory", "PainPoint", "Benefit",
+    "Experiment", "UsabilityTest", "Prototype",
+    "Actor", "Person", "Organization", "Role",
+    "Process", "Activity", "Artifact", "Metric", "State", "Event",
+    "Lead", "Contact", "Account", "Opportunity", "SalesRep", "Interaction",
+    "GTMStrategy", "SalesPlay", "ChannelPartner", "Budget",
+    "Channel", "Campaign", "Touchpoint", "CreativeAsset", "AttributionModel",
+    "Geography", "Industry", "CompanyProfile", "PersonProfile",
+    "Survey", "Dataset", "DataSource",
+  ];
 
   const schema = {
     type: "object",
@@ -142,22 +255,7 @@ async function llmExtractTriples(text: string, ontologyText: string) {
             label: { type: "string" },
             type: {
               type: "string",
-              enum: [
-                "Agent",
-                "Sensing",
-                "Perceiving",
-                "Feeling",
-                "Thinking",
-                "Actions",
-                "Plasticity",
-                "Entity",
-                "Artifact",
-                "Signal",
-                "BeliefState",
-                "Hypothesis",
-                "LearningEvent",
-                "ModelVersion",
-              ],
+              enum: pmfTypes,
             },
             description: { type: "string" },
             data: { 
@@ -189,7 +287,7 @@ async function llmExtractTriples(text: string, ontologyText: string) {
     required: ["nodes", "edges", "summary"],
   } as const;
 
-  const prompt = `NeuralPrinciples ontology context (do not output it):\n\n${ontologyText}\n\nINPUT TEXT:\n${text}\n\nTask:\n- Create a small set of graph nodes/edges aligned to the ontology.\n- Prefer the six principle types when applicable: Sensing, Perceiving, Feeling, Thinking, Actions, Plasticity.\n- Use stable IRIs. If none given, create urn:np:<kind>:<hash> style IRIs derived from label.\n- Add edges using ontology-like predicates such as producesPerception, appraises, inspiresThinking, generatesAction, triggersLearning, aboutEntity, mentionsEntity, derivedFromSignal, hasSupportingSignal.\n- Keep it concise: under ~25 nodes unless the text truly requires more.\n- In "summary", provide a brief analysis of what was extracted and key relationships discovered.\n\nReturn JSON only.`;
+  const prompt = `PMF (Product-Market Fit) ontology context (do not output it):\n\n${ontologyText}\n\nINPUT TEXT:\n${text}\n\nTask:\n- Create a small set of graph nodes/edges aligned to the PMF-centered ontology.\n- ProductMarketFit is the central/dominant node type. Use it as a nexus connecting Features, Personas, Metrics, Evidence, and Experiments.\n- Preferred node types by domain:\n  * PMF Central: ProductMarketFit, PMFEvidence, PMFScore\n  * Product: Product, Feature, UserStory, PainPoint, Benefit, Experiment, UsabilityTest, Prototype\n  * CRM: Lead, Contact, Account, Opportunity, SalesRep, Interaction\n  * GTM: GTMStrategy, SalesPlay, ChannelPartner, Budget\n  * Marketing: Channel, Campaign, Touchpoint, CreativeAsset, AttributionModel\n  * Research: Geography, Industry, CompanyProfile, PersonProfile, Survey, Dataset, DataSource\n  * Core: Actor, Person, Organization, Role, Process, Activity, Artifact, Metric, State, Event\n- Use stable IRIs. If none given, create urn:pmf:<kind>:<hash> style IRIs derived from label.\n- Use ontology predicates: contributesToPMF, hasEvidence, evidenceSupports, hasPMFScore, measuredBy, addresses, satisfies, testedBy, elicitedFrom, playsRole, worksAt, ownsOpportunity, assignedTo, hasInteraction, definesPlay, allocatesBudget, runsCampaign, occursOn, usedIn, locatedIn, operatesIn, hasRespondent, providedBy, performedBy, hasOutcome, records.\n- Keep it concise: under ~25 nodes unless the text truly requires more.\n- In "summary", provide a brief analysis of what was extracted and key PMF relationships discovered.\n\nReturn JSON only.`;
 
   const resp = await openai.chat.completions.create({
     model: "gpt-5.2",
@@ -434,7 +532,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       const graphSnapshot = await storage.getGraphSnapshot();
       const graphContext = `Current graph has ${graphSnapshot.nodes.length} nodes and ${graphSnapshot.edges.length} edges.\nNode types: ${[...new Set(graphSnapshot.nodes.map((n) => n.type))].join(", ")}\nSample nodes: ${graphSnapshot.nodes.slice(0, 10).map((n) => `${n.label} (${n.type})`).join(", ")}`;
 
-      const system = `You are an AI assistant helping users explore and query a NeuralPrinciples knowledge graph. The graph follows an OWL ontology with six core principles: Sensing, Perceiving, Feeling, Thinking, Actions, and Plasticity. Answer questions about the graph structure, relationships, and content. Be helpful and informative.\n\n${graphContext}`;
+      const system = `You are an AI assistant helping users explore and query a PMF (Product-Market Fit) knowledge graph. The graph follows an OWL ontology centered on ProductMarketFit as the dominant node, with domains covering CRM & Sales, GTM & Ops, Multi-Channel Marketing, Research, and Product. Key node types include ProductMarketFit, PMFEvidence, PMFScore, Product, Feature, PainPoint, Campaign, GTMStrategy, Metric, Experiment, and more. Answer questions about the graph structure, relationships, and content. Be helpful and informative.\n\n${graphContext}`;
 
       const messagesForModel = [
         { role: "system" as const, content: system },

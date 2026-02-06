@@ -98,7 +98,7 @@ export default function GraphToolbox({
             <Input
               value={nodeIri}
               onChange={(e) => setNodeIri(e.target.value)}
-              placeholder="https://neuralprinciples.org#SomeNode"
+              placeholder="urn:pmf:class:SomeNode"
               className="h-11 rounded-xl bg-background/40 border-2 border-border/80 focus:border-primary focus:ring-4 focus:ring-primary/10"
               data-testid="input-create-node-iri"
             />

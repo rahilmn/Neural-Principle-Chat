@@ -15,8 +15,8 @@ export default function OntologyPage() {
   const ontology = useOntology();
   const upsert = useUpsertOntology();
 
-  const [title, setTitle] = useState("NeuralPrinciples Ontology");
-  const [sourceFilename, setSourceFilename] = useState<string>("NeuralPrinciples-Ontology.txt");
+  const [title, setTitle] = useState("PMF Ontology");
+  const [sourceFilename, setSourceFilename] = useState<string>("PMF-Ontology.ttl");
   const [rawText, setRawText] = useState<string>("");
 
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -39,7 +39,7 @@ export default function OntologyPage() {
                 <span className="text-grad">Ontology</span>
               </h1>
               <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                This document anchors parsing into the NeuralPrinciples OWL structure. Load it once; then ingest becomes much smarter.
+                This document anchors parsing into the PMF OWL structure. Load it once; then ingest becomes much smarter.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -182,7 +182,7 @@ export default function OntologyPage() {
               <EmptyState
                 icon={ShieldCheck}
                 title="No ontology document yet"
-                description="Upload or paste the NeuralPrinciples ontology text, then save it. The agent will use it for structured parsing."
+                description="Upload or paste the PMF ontology text, then save it. The agent will use it for structured parsing."
                 actions={
                   <Button
                     className="rounded-xl bg-gradient-to-r from-primary/95 to-primary/70 text-primary-foreground shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5 active:translate-y-0 transition-all"
@@ -218,7 +218,7 @@ export default function OntologyPage() {
                     value={rawText}
                     onChange={(e) => setRawText(e.target.value)}
                     className="min-h-[320px] rounded-xl bg-background/40 border-2 border-border/80 focus-visible:ring-4 focus-visible:ring-primary/10 focus-visible:border-primary/60 font-mono text-xs"
-                    placeholder="Paste NeuralPrinciples ontology raw text…"
+                    placeholder="Paste PMF ontology raw text…"
                     data-testid="input-ontology-raw-empty"
                   />
                 </div>

@@ -72,7 +72,7 @@ export default function Workbench() {
             <Network style={{ width: "14px", height: "14px", color: "hsl(188 92% 52%)" }} />
           </div>
           <div>
-            <div style={{ fontSize: "10px", color: "hsl(215 20% 70%)", lineHeight: 1 }}>NeuralPrinciples</div>
+            <div style={{ fontSize: "10px", color: "hsl(215 20% 70%)", lineHeight: 1 }}>PMF Ontology</div>
             <div style={{ fontSize: "12px", color: "hsl(210 40% 98%)", lineHeight: 1 }}>OWL Workbench</div>
           </div>
         </div>

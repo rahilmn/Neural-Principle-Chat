@@ -45,7 +45,7 @@ export default function ChatComposer({
           <Textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Ask: map this knowledge into NeuralPrinciples OWL…"
+            placeholder="Ask: map this knowledge into PMF OWL ontology…"
             className={cn(
               "min-h-[96px] resize-none rounded-xl bg-background/40 border-2 border-border/80",
               "focus-visible:ring-4 focus-visible:ring-primary/10 focus-visible:border-primary/60",

@@ -29,7 +29,7 @@ export default function AppTopBar() {
             <Network className="h-3.5 w-3.5 text-primary" />
           </div>
           <div className="min-w-0 hidden sm:block">
-            <div className="text-[10px] text-muted-foreground leading-none">NeuralPrinciples</div>
+            <div className="text-[10px] text-muted-foreground leading-none">PMF Ontology</div>
             <div className="text-xs leading-none text-grad">OWL Workbench</div>
           </div>
         </div>

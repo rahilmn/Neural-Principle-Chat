@@ -1,10 +1,10 @@
-# NeuralPrinciples Ontology Workbench
+# PMF Ontology Workbench
 
 ## Overview
 
-A knowledge graph and ontology management application built for AI-assisted sense-making. The system models cognitive processes through the NeuralPrinciples OWL ontology, enabling users to ingest unstructured text, parse it into structured graph nodes/edges, and query the knowledge base through conversational AI.
+A knowledge graph and ontology management application built for AI-assisted Product-Market Fit analysis. The system models PMF concepts through an OWL ontology centered on ProductMarketFit as the dominant node, enabling users to ingest unstructured text, parse it into structured graph nodes/edges, and query the knowledge base through conversational AI.
 
-The application serves as a workbench for building and exploring semantic knowledge graphs, with support for ontology-driven parsing, SSE-streaming chat responses, and interactive graph visualization.
+The application serves as a workbench for building and exploring semantic knowledge graphs covering CRM, GTM, Multi-Channel Marketing, Research, and Product domains — all connected to a central PMF nexus.
 
 ## User Preferences
 
@@ -34,11 +34,18 @@ Preferred communication style: Simple, everyday language.
 - Tables: `users`, `conversations`, `messages`, `ontologyDocuments`, `graphNodes`, `graphEdges`
 - Storage abstraction in `server/storage.ts` implementing `IStorage` interface
 
-### Graph & Ontology Model
-- OWL-inspired type system with 14 node types: Agent, Sensing, Perceiving, Feeling, Thinking, Actions, Plasticity, Entity, Artifact, Signal, BeliefState, Hypothesis, LearningEvent, ModelVersion
-- Nodes have IRI identifiers (URN format), labels, descriptions, and JSON data blobs
-- Edges connect nodes via predicates with confidence scores and evidence tracking
-- Parse endpoint (`POST /api/graph/parse`) uses OpenAI to extract structured triples from text
+### Graph & Ontology Model (PMF-Centered)
+- OWL-inspired type system with 44 node types organized by domain:
+  - **PMF Central** (dominant): ProductMarketFit, PMFEvidence, PMFScore
+  - **Product**: Product, ProductVersion, Feature, UserStory, PainPoint, Benefit, Experiment, UsabilityTest, Prototype
+  - **Core**: Actor, Person, Organization, Role, Process, Activity, Artifact, Metric, State, Event
+  - **CRM & Sales**: Lead, Contact, Account, Opportunity, SalesRep, Interaction
+  - **GTM & Ops**: GTMStrategy, SalesPlay, ChannelPartner, Budget
+  - **Multi-Channel Marketing**: Channel, Campaign, Touchpoint, CreativeAsset, AttributionModel
+  - **Research**: Geography, Industry, CompanyProfile, PersonProfile, Survey, Dataset, DataSource
+- Nodes have IRI identifiers (URN format: `urn:pmf:<kind>:<hash>`), labels, descriptions, and JSON data blobs
+- Edges connect nodes via PMF ontology predicates (contributesToPMF, hasEvidence, hasPMFScore, measuredBy, addresses, testedBy, etc.)
+- Parse endpoint (`POST /api/graph/parse`) uses OpenAI to extract structured triples aligned to PMF ontology
 
 ### AI Integration
 - OpenAI API via Replit AI Integrations (`AI_INTEGRATIONS_OPENAI_API_KEY`, `AI_INTEGRATIONS_OPENAI_BASE_URL`)
@@ -56,7 +63,7 @@ Preferred communication style: Simple, everyday language.
 ### AI Services
 - **OpenAI API** (or compatible endpoint) for:
   - Chat completions (streaming SSE responses)
-  - Text parsing into OWL triples
+  - Text parsing into PMF-aligned OWL triples
   - Image generation via `gpt-image-1` model
   - Speech-to-text and text-to-speech capabilities
 - Environment variables: `AI_INTEGRATIONS_OPENAI_API_KEY`, `AI_INTEGRATIONS_OPENAI_BASE_URL`
@@ -91,18 +98,24 @@ Preferred communication style: Simple, everyday language.
 - **Technology**: Three.js via react-three-fiber with drei helpers
 - **Used in**: Both Workbench (/) and Graph Explorer (/graph) pages
 - **Node Display**: Spherical nodes with size based on degree centrality (sqrt normalization, 0.7-1.4 scale)
-- **VIBGYOR Coloring**: Nodes colored by type using rainbow spectrum:
-  - Agent: Violet (#8B5CF6), Sensing: Indigo (#6366F1), Perceiving: Blue (#3B82F6)
-  - Feeling: Green (#22C55E), Thinking: Yellow (#EAB308), Actions: Orange (#F97316)
-  - Plasticity: Red (#EF4444), Entity: Purple (#A855F7), Signal: Sky Blue (#0EA5E9)
-- **Layout**: Ring-based positioning by node type with height layers + force-repulsion collision avoidance (20 iterations, 2.0 unit min distance)
-- **Semantic Zoom**: Superclass types (Agent, Entity, Artifact, Signal, Actions) always show labels; all labels visible when camera < 18 units away
+- **VIBGYOR Coloring**: Nodes colored by type using domain-based rainbow spectrum:
+  - PMF Central: Violet/Purple (#8B5CF6, #A78BFA, #7C3AED)
+  - Product: Indigo/Blue (#6366F1, #3B82F6, #60A5FA)
+  - Pain/Benefit: Red (#EF4444) / Green (#22C55E)
+  - Core Actors: Orange/Amber (#F97316, #FB923C, #F59E0B)
+  - CRM: Sky Blue (#0EA5E9, #38BDF8)
+  - GTM: Pink (#EC4899, #F472B6)
+  - Marketing: Emerald/Green (#34D399, #4ADE80)
+  - Research: Teal/Cyan (#0891B2, #0E7490)
+- **Layout**: Ring-based positioning by node type with height layers + force-repulsion collision avoidance
+- **Semantic Zoom**: Superclass types (ProductMarketFit, Product, Actor, Organization, Artifact, GTMStrategy, Channel) always show labels; all labels visible when camera < 18 units away
 - **Interactions**:
   - Drag: Rotate view (OrbitControls)
   - Scroll: Zoom in/out
   - Right-click drag: Pan
   - Hover: Shows tooltip with node name
-  - Click: Opens modal with node details, IRI, connections, and embedded data
+  - Click: Opens modal (z-index 9999) with node details, IRI, connections, and embedded data
 - **Selection/Highlight**: Selected nodes show cyan glow, highlighted show white glow while keeping VIBGYOR base color
 - **WebGL Fallback**: Pre-checks WebGL support; shows clickable VIBGYOR-colored node buttons when WebGL unavailable
 - **Error Handling**: WebGLErrorBoundary catches runtime errors and shows fallback UI
+- **Label Z-Index**: Html labels use zIndexRange [10, 0] to stay below modal overlay
