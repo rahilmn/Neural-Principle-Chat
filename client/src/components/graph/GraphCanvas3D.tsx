@@ -647,13 +647,59 @@ export default function GraphCanvas3D({
                   </div>
                 </div>
 
-                {modalNode.data && Object.keys(modalNode.data).length > 0 && (
+                {modalNode.data && (modalNode.data as any).sourceChunk && (
+                  <div data-testid="section-source-chunk">
+                    <h3 className="text-sm font-medium text-muted-foreground mb-2">Source Text</h3>
+                    <div className="relative">
+                      <div className="absolute left-0 top-0 bottom-0 w-0.5 rounded-full bg-primary/40" />
+                      <blockquote className="pl-3 text-xs leading-relaxed text-foreground/80 italic" data-testid="text-source-chunk">
+                        {(modalNode.data as any).sourceChunk}
+                      </blockquote>
+                    </div>
+                  </div>
+                )}
+
+                {modalNode.data && ((modalNode.data as any).abstractionLevel || (modalNode.data as any).conceptualRole) && (
+                  <div data-testid="section-classification">
+                    <h3 className="text-sm font-medium text-muted-foreground mb-2">Classification</h3>
+                    <div className="flex flex-wrap gap-2">
+                      {(modalNode.data as any).abstractionLevel && (
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium",
+                            (modalNode.data as any).abstractionLevel === "high"
+                              ? "bg-violet-500/15 text-violet-400 border border-violet-500/25"
+                              : (modalNode.data as any).abstractionLevel === "mid"
+                                ? "bg-blue-500/15 text-blue-400 border border-blue-500/25"
+                                : "bg-emerald-500/15 text-emerald-400 border border-emerald-500/25"
+                          )}
+                          data-testid="badge-abstraction-level"
+                        >
+                          {(modalNode.data as any).abstractionLevel === "high" ? "High-level" : (modalNode.data as any).abstractionLevel === "mid" ? "Mid-level" : "Detail"}
+                        </span>
+                      )}
+                      {(modalNode.data as any).conceptualRole && (
+                        <span
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-500/15 text-amber-400 border border-amber-500/25"
+                          data-testid="badge-conceptual-role"
+                        >
+                          {(modalNode.data as any).conceptualRole}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {modalNode.data && Object.keys(modalNode.data).filter(k => !["sourceChunk", "abstractionLevel", "conceptualRole"].includes(k)).length > 0 && (
                   <div>
                     <h3 className="text-sm font-medium text-muted-foreground mb-2">
-                      Embedded Data
+                      Additional Data
                     </h3>
                     <pre className="text-xs bg-muted p-3 rounded-lg overflow-x-auto">
-                      {JSON.stringify(modalNode.data, null, 2)}
+                      {JSON.stringify(
+                        Object.fromEntries(Object.entries(modalNode.data).filter(([k]) => !["sourceChunk", "abstractionLevel", "conceptualRole"].includes(k))),
+                        null, 2
+                      )}
                     </pre>
                   </div>
                 )}
