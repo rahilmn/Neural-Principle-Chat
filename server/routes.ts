@@ -32,6 +32,84 @@ function stableIri(kind: string, label: string) {
   return `urn:pmf:${kind}:${h}`;
 }
 
+const DOMAIN_GROUPS: Record<string, string[]> = {
+  "PMF Central": ["ProductMarketFit", "PMFEvidence", "PMFScore"],
+  "Product": ["Product", "ProductVersion", "Feature", "UserStory", "PainPoint", "Benefit", "Experiment", "UsabilityTest", "Prototype"],
+  "Core": ["Actor", "Person", "Organization", "Role", "Process", "Activity", "Artifact", "Metric", "State", "Event"],
+  "CRM & Sales": ["Lead", "Contact", "Account", "Opportunity", "SalesRep", "Interaction"],
+  "GTM & Ops": ["GTMStrategy", "SalesPlay", "ChannelPartner", "Budget"],
+  "Multi-Channel Marketing": ["Channel", "Campaign", "Touchpoint", "CreativeAsset", "AttributionModel"],
+  "Research": ["Geography", "Industry", "CompanyProfile", "PersonProfile", "Survey", "Dataset", "DataSource"],
+};
+
+function buildGraphContext(
+  nodes: { iri: string; label: string | null; type: string; description: string | null; data: Record<string, unknown> }[],
+  edges: { fromNodeIri: string; predicate: string; toNodeIri: string; confidence: number | null; evidence: string | null }[],
+): string {
+  const iriToLabel = new Map<string, string>();
+  nodes.forEach((n) => iriToLabel.set(n.iri, n.label || n.iri.split(":").pop() || n.iri));
+
+  const nodesByType = new Map<string, typeof nodes>();
+  nodes.forEach((n) => {
+    const list = nodesByType.get(n.type) || [];
+    list.push(n);
+    nodesByType.set(n.type, list);
+  });
+
+  const degreeMap = new Map<string, number>();
+  nodes.forEach((n) => degreeMap.set(n.iri, 0));
+  edges.forEach((e) => {
+    degreeMap.set(e.fromNodeIri, (degreeMap.get(e.fromNodeIri) || 0) + 1);
+    degreeMap.set(e.toNodeIri, (degreeMap.get(e.toNodeIri) || 0) + 1);
+  });
+
+  const parts: string[] = [];
+  parts.push(`=== KNOWLEDGE GRAPH DATA ===`);
+  parts.push(`Total: ${nodes.length} nodes, ${edges.length} edges\n`);
+
+  for (const [domain, types] of Object.entries(DOMAIN_GROUPS)) {
+    const domainNodes = types.flatMap((t) => nodesByType.get(t) || []);
+    if (domainNodes.length === 0) continue;
+    parts.push(`--- ${domain} (${domainNodes.length} nodes) ---`);
+    for (const t of types) {
+      const typed = nodesByType.get(t);
+      if (!typed || typed.length === 0) continue;
+      const sorted = [...typed].sort((a, b) => (degreeMap.get(b.iri) || 0) - (degreeMap.get(a.iri) || 0));
+      parts.push(`[${t}] (${sorted.length})`);
+      for (const n of sorted) {
+        const degree = degreeMap.get(n.iri) || 0;
+        const meta: string[] = [];
+        if (n.data?.abstractionLevel) meta.push(`level:${n.data.abstractionLevel}`);
+        if (n.data?.conceptualRole) meta.push(`role:${n.data.conceptualRole}`);
+        if (degree > 0) meta.push(`connections:${degree}`);
+        const desc = n.description ? ` — ${n.description.slice(0, 120)}` : "";
+        const metaStr = meta.length ? ` (${meta.join(", ")})` : "";
+        parts.push(`  • ${n.label || n.iri}${metaStr}${desc}`);
+      }
+    }
+    parts.push("");
+  }
+
+  parts.push(`--- RELATIONSHIPS (${edges.length} total) ---`);
+  const edgesByPredicate = new Map<string, typeof edges>();
+  edges.forEach((e) => {
+    const list = edgesByPredicate.get(e.predicate) || [];
+    list.push(e);
+    edgesByPredicate.set(e.predicate, list);
+  });
+  for (const [pred, pedges] of Array.from(edgesByPredicate.entries())) {
+    parts.push(`[${pred}] (${pedges.length})`);
+    for (const e of pedges) {
+      const from = iriToLabel.get(e.fromNodeIri) || e.fromNodeIri.split(":").pop() || "";
+      const to = iriToLabel.get(e.toNodeIri) || e.toNodeIri.split(":").pop() || "";
+      const conf = e.confidence ? ` conf:${e.confidence}` : "";
+      parts.push(`  ${from} → ${to}${conf}`);
+    }
+  }
+
+  return parts.join("\n");
+}
+
 async function seedIfEmpty() {
   const existingOntology = await storage.getOntology();
   if (!existingOntology) {
@@ -559,18 +637,22 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         res.write(`data: ${JSON.stringify({ type: "error", message: err?.message || "Analysis failed" })}\n\n`);
       }
     } else {
-      // Query mode: answer questions about the graph
+      // Query mode: answer questions using full graph data
       const graphSnapshot = await storage.getGraphSnapshot();
-      const graphContext = `Current graph has ${graphSnapshot.nodes.length} nodes and ${graphSnapshot.edges.length} edges.\nNode types: ${[...new Set(graphSnapshot.nodes.map((n) => n.type))].join(", ")}\nSample nodes: ${graphSnapshot.nodes.slice(0, 10).map((n) => `${n.label} (${n.type})`).join(", ")}`;
+      const graphContext = buildGraphContext(graphSnapshot.nodes, graphSnapshot.edges);
 
-      const system = `You are an AI assistant helping users explore and query a PMF (Product-Market Fit) knowledge graph. The graph follows an OWL ontology centered on ProductMarketFit as the dominant node, with domains covering CRM & Sales, GTM & Ops, Multi-Channel Marketing, Research, and Product. Key node types include ProductMarketFit, PMFEvidence, PMFScore, Product, Feature, PainPoint, Campaign, GTMStrategy, Metric, Experiment, and more. Answer questions about the graph structure, relationships, and content. Be helpful and informative.\n\n${graphContext}`;
+      const system = `You are an AI analyst with direct access to a PMF (Product-Market Fit) knowledge graph. The complete graph data is provided below. You can fetch, filter, analyze, summarize, and cross-reference any data in the graph. When the user asks you to list, count, fetch, or analyze anything, use the graph data below to give precise, data-driven answers with specific node names, relationships, and evidence. Always cite exact node labels and relationship predicates from the data. Be thorough, specific, and analytical.`;
 
       const messagesForModel = [
         { role: "system" as const, content: system },
         {
           role: "system" as const,
-          content: `Ontology reference:\n${ontologyText.slice(0, 8000)}`,
+          content: graphContext,
         },
+        ...(ontologyText ? [{
+          role: "system" as const,
+          content: `Ontology reference:\n${ontologyText.slice(0, 4000)}`,
+        }] : []),
         ...history.map((m) => ({
           role: (m.role === "assistant" ? "assistant" : "user") as "user" | "assistant",
           content: m.content,
@@ -581,7 +663,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         model: "gpt-5.2",
         messages: messagesForModel,
         stream: true,
-        max_completion_tokens: 1500,
+        max_completion_tokens: 4000,
       });
 
       let full = "";
