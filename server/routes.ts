@@ -226,7 +226,7 @@ ex:pmfScoreValue rdf:type owl:DatatypeProperty ; rdfs:domain ex:PMFScore ; rdfs:
 
 async function llmExtractTriples(text: string, ontologyText: string) {
   const system =
-    "You extract a small, useful OWL-aligned graph from text using a PMF (Product-Market Fit) centered ontology. Output STRICT JSON only.";
+    "You are a two-phase knowledge extraction agent. Phase 1: Segment the input text into coherent semantic chunks (paragraphs, concepts, claims). Phase 2: Map each chunk to PMF ontology nodes/edges. For each node, include the exact source text excerpt (sourceChunk) it was derived from, enabling traceability. Output STRICT JSON only.";
 
   const pmfTypes = [
     "ProductMarketFit", "PMFEvidence", "PMFScore",
@@ -258,13 +258,11 @@ async function llmExtractTriples(text: string, ontologyText: string) {
               enum: pmfTypes,
             },
             description: { type: "string" },
-            data: { 
-              type: "object",
-              properties: {},
-              additionalProperties: false
-            },
+            sourceChunk: { type: "string" },
+            abstractionLevel: { type: "string", enum: ["high", "mid", "detail"] },
+            conceptualRole: { type: "string", enum: ["definition", "claim", "process", "example", "constraint", "evidence", "metric", "strategy"] },
           },
-          required: ["iri", "label", "type", "description", "data"],
+          required: ["iri", "label", "type", "description", "sourceChunk", "abstractionLevel", "conceptualRole"],
         },
       },
       edges: {
@@ -287,7 +285,7 @@ async function llmExtractTriples(text: string, ontologyText: string) {
     required: ["nodes", "edges", "summary"],
   } as const;
 
-  const prompt = `PMF (Product-Market Fit) ontology context (do not output it):\n\n${ontologyText}\n\nINPUT TEXT:\n${text}\n\nTask:\n- Create a small set of graph nodes/edges aligned to the PMF-centered ontology.\n- ProductMarketFit is the central/dominant node type. Use it as a nexus connecting Features, Personas, Metrics, Evidence, and Experiments.\n- Preferred node types by domain:\n  * PMF Central: ProductMarketFit, PMFEvidence, PMFScore\n  * Product: Product, Feature, UserStory, PainPoint, Benefit, Experiment, UsabilityTest, Prototype\n  * CRM: Lead, Contact, Account, Opportunity, SalesRep, Interaction\n  * GTM: GTMStrategy, SalesPlay, ChannelPartner, Budget\n  * Marketing: Channel, Campaign, Touchpoint, CreativeAsset, AttributionModel\n  * Research: Geography, Industry, CompanyProfile, PersonProfile, Survey, Dataset, DataSource\n  * Core: Actor, Person, Organization, Role, Process, Activity, Artifact, Metric, State, Event\n- Use stable IRIs. If none given, create urn:pmf:<kind>:<hash> style IRIs derived from label.\n- Use ontology predicates: contributesToPMF, hasEvidence, evidenceSupports, hasPMFScore, measuredBy, addresses, satisfies, testedBy, elicitedFrom, playsRole, worksAt, ownsOpportunity, assignedTo, hasInteraction, definesPlay, allocatesBudget, runsCampaign, occursOn, usedIn, locatedIn, operatesIn, hasRespondent, providedBy, performedBy, hasOutcome, records.\n- Keep it concise: under ~25 nodes unless the text truly requires more.\n- In "summary", provide a brief analysis of what was extracted and key PMF relationships discovered.\n\nReturn JSON only.`;
+  const prompt = `PMF (Product-Market Fit) ontology context (do not output it):\n\n${ontologyText}\n\nINPUT TEXT:\n${text}\n\nTask — Two-Phase Extraction:\n\nPHASE 1 — Text Segmentation & Classification (internal, do not output separately):\n- Segment the input text into coherent semantic chunks (headings, paragraphs, concepts, claims, lists).\n- For each chunk, determine:\n  * Conceptual role: definition, claim, process, example, constraint, evidence, metric, or strategy\n  * Abstraction level: high (parent concept), mid (supporting idea), detail (specific point or implication)\n  * Topical gravity: does other text depend on this chunk?\n- Arrange chunks into a discourse hierarchy based on semantic containment, aboutness, and explanation flow.\n\nPHASE 2 — PMF Ontology Mapping (this is what you output):\n- Map each chunk to a PMF ontology node. For each node you MUST include:\n  * sourceChunk: the EXACT original text excerpt (verbatim quote) from the input that this node was derived from. This is critical for traceability.\n  * abstractionLevel: "high", "mid", or "detail"\n  * conceptualRole: the role identified in Phase 1\n- ProductMarketFit is the central/dominant node type. Use it as a nexus connecting Features, Personas, Metrics, Evidence, and Experiments.\n- Preferred node types by domain:\n  * PMF Central: ProductMarketFit, PMFEvidence, PMFScore\n  * Product: Product, Feature, UserStory, PainPoint, Benefit, Experiment, UsabilityTest, Prototype\n  * CRM: Lead, Contact, Account, Opportunity, SalesRep, Interaction\n  * GTM: GTMStrategy, SalesPlay, ChannelPartner, Budget\n  * Marketing: Channel, Campaign, Touchpoint, CreativeAsset, AttributionModel\n  * Research: Geography, Industry, CompanyProfile, PersonProfile, Survey, Dataset, DataSource\n  * Core: Actor, Person, Organization, Role, Process, Activity, Artifact, Metric, State, Event\n- Use stable IRIs: urn:pmf:<kind>:<hash> style derived from label.\n- Use ontology predicates: contributesToPMF, hasEvidence, evidenceSupports, hasPMFScore, measuredBy, addresses, satisfies, testedBy, elicitedFrom, playsRole, worksAt, ownsOpportunity, assignedTo, hasInteraction, definesPlay, allocatesBudget, runsCampaign, occursOn, usedIn, locatedIn, operatesIn, hasRespondent, providedBy, performedBy, hasOutcome, records.\n- Keep it concise: under ~25 nodes unless the text truly requires more.\n- In "summary", describe the discourse structure discovered (hierarchy of concepts) and key PMF relationships.\n\nReturn JSON only.`;
 
   const resp = await openai.chat.completions.create({
     model: "gpt-5.2",
@@ -303,7 +301,7 @@ async function llmExtractTriples(text: string, ontologyText: string) {
         strict: true,
       },
     },
-    max_completion_tokens: 2500,
+    max_completion_tokens: 4000,
   });
 
   const content = resp.choices[0]?.message?.content ?? "{}";
@@ -313,7 +311,9 @@ async function llmExtractTriples(text: string, ontologyText: string) {
       label: string;
       type: OwlType;
       description?: string;
-      data?: Record<string, unknown>;
+      sourceChunk?: string;
+      abstractionLevel?: string;
+      conceptualRole?: string;
     }>;
     edges: Array<{
       fromNodeIri: string;
@@ -467,12 +467,16 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         for (const n of extracted.nodes) {
           try {
             owlTypeSchema.parse(n.type);
+            const nodeData: Record<string, unknown> = {};
+            if (n.sourceChunk) nodeData.sourceChunk = n.sourceChunk;
+            if (n.abstractionLevel) nodeData.abstractionLevel = n.abstractionLevel;
+            if (n.conceptualRole) nodeData.conceptualRole = n.conceptualRole;
             await storage.createNode({
               iri: n.iri || stableIri("node", n.label),
               label: n.label,
               type: n.type,
               description: n.description ?? null,
-              data: n.data ?? {},
+              data: nodeData,
             });
             createdNodes++;
           } catch {
@@ -631,12 +635,16 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     for (const n of extracted.nodes) {
       try {
         owlTypeSchema.parse(n.type);
+        const nodeData: Record<string, unknown> = {};
+        if (n.sourceChunk) nodeData.sourceChunk = n.sourceChunk;
+        if (n.abstractionLevel) nodeData.abstractionLevel = n.abstractionLevel;
+        if (n.conceptualRole) nodeData.conceptualRole = n.conceptualRole;
         await storage.createNode({
           iri: n.iri || stableIri("node", n.label),
           label: n.label,
           type: n.type,
           description: n.description ?? null,
-          data: n.data ?? {},
+          data: nodeData,
         });
         createdNodes++;
       } catch {
