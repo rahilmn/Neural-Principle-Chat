@@ -197,11 +197,9 @@ function Node3D({
             )}
           >
             <div className="font-medium">{node.label || node.iri}</div>
-            {showLabel && (
-              <div className="text-[10px] text-gray-400 mt-0.5">
-                {node.type} · {degree} links
-              </div>
-            )}
+            <div className="text-[10px] text-gray-400 mt-0.5">
+              {node.type} · {degree} links
+            </div>
           </div>
         </Html>
       )}
@@ -385,7 +383,7 @@ function Scene({
         const isHighlighted = highlightedIris?.has(node.iri) ?? false;
         const degree = nodeDegrees.get(node.iri) ?? 0;
 
-        const shouldShowLabel = showAllLabels || isSuperclass || isSelected || node.iri === hoveredIri;
+        const shouldShowLabel = isSelected || node.iri === hoveredIri;
 
         return (
           <Node3D

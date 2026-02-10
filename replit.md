@@ -108,7 +108,7 @@ Preferred communication style: Simple, everyday language.
   - Marketing: Emerald/Green (#34D399, #4ADE80)
   - Research: Teal/Cyan (#0891B2, #0E7490)
 - **Layout**: Ring-based positioning by node type with height layers + force-repulsion collision avoidance
-- **Semantic Zoom**: Superclass types (ProductMarketFit, Product, Actor, Organization, Artifact, GTMStrategy, Channel) always show labels; all labels visible when camera < 18 units away
+- **Labels**: Hidden by default to keep the view clean; labels appear on hover (showing node name, type, and link count) or when a node is selected
 - **Interactions**:
   - Drag: Rotate view (OrbitControls)
   - Scroll: Zoom in/out
