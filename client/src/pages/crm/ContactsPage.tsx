@@ -8,6 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Form, FormField, FormItem, FormControl } from "@/components/ui/form";
 import {
   Dialog,
   DialogContent,
@@ -24,43 +28,55 @@ import {
 } from "@/components/ui/select";
 import { Users, Plus, Mail, Briefcase, Search } from "lucide-react";
 
+const contactFormSchema = z.object({
+  name: z.string().min(1),
+  email: z.string().email().optional().or(z.literal("")),
+  designation: z.string().optional(),
+  department: z.string().optional(),
+  personaType: z.string().optional(),
+  companyId: z.coerce.number().optional(),
+  phone: z.string().optional(),
+});
+
+type ContactFormValues = z.infer<typeof contactFormSchema>;
+
 function CreateContactDialog({ onCreated }: { onCreated: () => void }) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [designation, setDesignation] = useState("");
-  const [department, setDepartment] = useState("");
-  const [personaType, setPersonaType] = useState("");
-  const [companyId, setCompanyId] = useState("");
-  const [phone, setPhone] = useState("");
+
+  const form = useForm<ContactFormValues>({
+    resolver: zodResolver(contactFormSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      designation: "",
+      department: "",
+      personaType: "",
+      companyId: undefined,
+      phone: "",
+    },
+  });
 
   const { data: companies = [] } = useQuery<Company[]>({
     queryKey: ["/api/companies"],
   });
 
   const mutation = useMutation({
-    mutationFn: async () => {
-      const body: Record<string, unknown> = { name };
-      if (email) body.email = email;
-      if (designation) body.designation = designation;
-      if (department) body.department = department;
-      if (personaType) body.personaType = personaType;
-      if (companyId) body.companyId = parseInt(companyId);
-      if (phone) body.phone = phone;
+    mutationFn: async (values: ContactFormValues) => {
+      const body: Record<string, unknown> = { name: values.name };
+      if (values.email) body.email = values.email;
+      if (values.designation) body.designation = values.designation;
+      if (values.department) body.department = values.department;
+      if (values.personaType) body.personaType = values.personaType;
+      if (values.companyId) body.companyId = values.companyId;
+      if (values.phone) body.phone = values.phone;
       await apiRequest("POST", "/api/contacts", body);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
       toast({ title: "Contact created" });
       setOpen(false);
-      setName("");
-      setEmail("");
-      setDesignation("");
-      setDepartment("");
-      setPersonaType("");
-      setCompanyId("");
-      setPhone("");
+      form.reset();
       onCreated();
     },
     onError: (err: Error) => {
@@ -69,7 +85,7 @@ function CreateContactDialog({ onCreated }: { onCreated: () => void }) {
   });
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) form.reset(); }}>
       <DialogTrigger asChild>
         <Button data-testid="button-create-contact">
           <Plus className="h-4 w-4 mr-1" />
@@ -80,69 +96,115 @@ function CreateContactDialog({ onCreated }: { onCreated: () => void }) {
         <DialogHeader>
           <DialogTitle>Add Contact</DialogTitle>
         </DialogHeader>
-        <div className="space-y-3">
-          <Input
-            placeholder="Full name *"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            data-testid="input-contact-name"
-          />
-          <Input
-            placeholder="Email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            data-testid="input-contact-email"
-          />
-          <div className="flex gap-2">
-            <Input
-              placeholder="Designation/Title"
-              value={designation}
-              onChange={(e) => setDesignation(e.target.value)}
-              data-testid="input-contact-designation"
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit((values) => mutation.mutate(values))} className="space-y-3">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input placeholder="Full name *" {...field} data-testid="input-contact-name" />
+                  </FormControl>
+                </FormItem>
+              )}
             />
-            <Input
-              placeholder="Department"
-              value={department}
-              onChange={(e) => setDepartment(e.target.value)}
-              data-testid="input-contact-department"
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input placeholder="Email" type="email" {...field} data-testid="input-contact-email" />
+                  </FormControl>
+                </FormItem>
+              )}
             />
-          </div>
-          <Select value={personaType} onValueChange={setPersonaType}>
-            <SelectTrigger data-testid="select-contact-persona">
-              <SelectValue placeholder="Persona type" />
-            </SelectTrigger>
-            <SelectContent>
-              {PERSONA_TYPES.map((p) => (
-                <SelectItem key={p} value={p}>{p}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={companyId} onValueChange={setCompanyId}>
-            <SelectTrigger data-testid="select-contact-company">
-              <SelectValue placeholder="Company (optional)" />
-            </SelectTrigger>
-            <SelectContent>
-              {companies.map((c) => (
-                <SelectItem key={c.id} value={String(c.id)}>{c.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Input
-            placeholder="Phone"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            data-testid="input-contact-phone"
-          />
-          <Button
-            className="w-full"
-            onClick={() => mutation.mutate()}
-            disabled={!name.trim() || mutation.isPending}
-            data-testid="button-submit-contact"
-          >
-            {mutation.isPending ? "Creating..." : "Create Contact"}
-          </Button>
-        </div>
+            <div className="flex gap-2 flex-wrap">
+              <FormField
+                control={form.control}
+                name="designation"
+                render={({ field }) => (
+                  <FormItem className="flex-1">
+                    <FormControl>
+                      <Input placeholder="Designation/Title" {...field} data-testid="input-contact-designation" />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="department"
+                render={({ field }) => (
+                  <FormItem className="flex-1">
+                    <FormControl>
+                      <Input placeholder="Department" {...field} data-testid="input-contact-department" />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </div>
+            <FormField
+              control={form.control}
+              name="personaType"
+              render={({ field }) => (
+                <FormItem>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger data-testid="select-contact-persona">
+                        <SelectValue placeholder="Persona type" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {PERSONA_TYPES.map((p) => (
+                        <SelectItem key={p} value={p}>{p}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="companyId"
+              render={({ field }) => (
+                <FormItem>
+                  <Select value={field.value ? String(field.value) : ""} onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}>
+                    <FormControl>
+                      <SelectTrigger data-testid="select-contact-company">
+                        <SelectValue placeholder="Company (optional)" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {companies.map((c) => (
+                        <SelectItem key={c.id} value={String(c.id)}>{c.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="phone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input placeholder="Phone" {...field} data-testid="input-contact-phone" />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={mutation.isPending}
+              data-testid="button-submit-contact"
+            >
+              {mutation.isPending ? "Creating..." : "Create Contact"}
+            </Button>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );
@@ -170,7 +232,7 @@ export default function ContactsPage() {
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div>
           <h1 className="text-lg font-semibold" data-testid="text-page-title">Contacts</h1>
-          <p className="text-sm text-muted-foreground">{contacts.length} total</p>
+          <p className="text-sm text-muted-foreground" data-testid="text-contact-count">{contacts.length} total</p>
         </div>
         <CreateContactDialog onCreated={() => {}} />
       </div>
@@ -192,7 +254,7 @@ export default function ContactsPage() {
         <Card>
           <CardContent className="py-8 text-center text-muted-foreground">
             <Users className="h-8 w-8 mx-auto mb-2 opacity-40" />
-            <p>No contacts found</p>
+            <p data-testid="text-empty-state">No contacts found</p>
           </CardContent>
         </Card>
       ) : (

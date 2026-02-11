@@ -8,6 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Form, FormField, FormItem, FormControl } from "@/components/ui/form";
 import {
   Dialog,
   DialogContent,
@@ -32,32 +36,44 @@ const STATUS_COLORS: Record<string, string> = {
   completed: "bg-purple-500/15 text-purple-700 dark:text-purple-300",
 };
 
+const campaignFormSchema = z.object({
+  name: z.string().min(1),
+  brand: z.string().optional(),
+  channel: z.string().optional(),
+  status: z.string().default("draft"),
+  audience: z.string().optional(),
+});
+
+type CampaignFormValues = z.infer<typeof campaignFormSchema>;
+
 function CreateCampaignDialog({ onCreated }: { onCreated: () => void }) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [brand, setBrand] = useState("");
-  const [channel, setChannel] = useState("");
-  const [status, setStatus] = useState("draft");
-  const [audience, setAudience] = useState("");
+
+  const form = useForm<CampaignFormValues>({
+    resolver: zodResolver(campaignFormSchema),
+    defaultValues: {
+      name: "",
+      brand: "",
+      channel: "",
+      status: "draft",
+      audience: "",
+    },
+  });
 
   const mutation = useMutation({
-    mutationFn: async () => {
-      const body: Record<string, unknown> = { name, status };
-      if (brand) body.brand = brand;
-      if (channel) body.channel = channel;
-      if (audience) body.audience = audience;
+    mutationFn: async (values: CampaignFormValues) => {
+      const body: Record<string, unknown> = { name: values.name, status: values.status };
+      if (values.brand) body.brand = values.brand;
+      if (values.channel) body.channel = values.channel;
+      if (values.audience) body.audience = values.audience;
       await apiRequest("POST", "/api/campaigns", body);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/campaigns"] });
       toast({ title: "Campaign created" });
       setOpen(false);
-      setName("");
-      setBrand("");
-      setChannel("");
-      setStatus("draft");
-      setAudience("");
+      form.reset();
       onCreated();
     },
     onError: (err: Error) => {
@@ -66,7 +82,7 @@ function CreateCampaignDialog({ onCreated }: { onCreated: () => void }) {
   });
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) form.reset(); }}>
       <DialogTrigger asChild>
         <Button data-testid="button-create-campaign">
           <Plus className="h-4 w-4 mr-1" />
@@ -77,56 +93,93 @@ function CreateCampaignDialog({ onCreated }: { onCreated: () => void }) {
         <DialogHeader>
           <DialogTitle>Add Campaign</DialogTitle>
         </DialogHeader>
-        <div className="space-y-3">
-          <Input
-            placeholder="Campaign name *"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            data-testid="input-campaign-name"
-          />
-          <div className="flex gap-2">
-            <Select value={brand} onValueChange={setBrand}>
-              <SelectTrigger data-testid="select-campaign-brand">
-                <SelectValue placeholder="Brand" />
-              </SelectTrigger>
-              <SelectContent>
-                {BRANDS.map((b) => (
-                  <SelectItem key={b} value={b}>{b}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger data-testid="select-campaign-status">
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                {CAMPAIGN_STATUSES.map((s) => (
-                  <SelectItem key={s} value={s}>{s}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <Input
-            placeholder="Channel (e.g. email, linkedin, web)"
-            value={channel}
-            onChange={(e) => setChannel(e.target.value)}
-            data-testid="input-campaign-channel"
-          />
-          <Input
-            placeholder="Target audience"
-            value={audience}
-            onChange={(e) => setAudience(e.target.value)}
-            data-testid="input-campaign-audience"
-          />
-          <Button
-            className="w-full"
-            onClick={() => mutation.mutate()}
-            disabled={!name.trim() || mutation.isPending}
-            data-testid="button-submit-campaign"
-          >
-            {mutation.isPending ? "Creating..." : "Create Campaign"}
-          </Button>
-        </div>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit((values) => mutation.mutate(values))} className="space-y-3">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input placeholder="Campaign name *" {...field} data-testid="input-campaign-name" />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            <div className="flex gap-2 flex-wrap">
+              <FormField
+                control={form.control}
+                name="brand"
+                render={({ field }) => (
+                  <FormItem className="flex-1">
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-campaign-brand">
+                          <SelectValue placeholder="Brand" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {BRANDS.map((b) => (
+                          <SelectItem key={b} value={b}>{b}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem className="flex-1">
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-campaign-status">
+                          <SelectValue placeholder="Status" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {CAMPAIGN_STATUSES.map((s) => (
+                          <SelectItem key={s} value={s}>{s}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
+            </div>
+            <FormField
+              control={form.control}
+              name="channel"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input placeholder="Channel (e.g. email, linkedin, web)" {...field} data-testid="input-campaign-channel" />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="audience"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input placeholder="Target audience" {...field} data-testid="input-campaign-audience" />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={mutation.isPending}
+              data-testid="button-submit-campaign"
+            >
+              {mutation.isPending ? "Creating..." : "Create Campaign"}
+            </Button>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );
@@ -149,7 +202,7 @@ export default function CampaignsPage() {
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div>
           <h1 className="text-lg font-semibold" data-testid="text-page-title">Campaigns</h1>
-          <p className="text-sm text-muted-foreground">{campaigns.length} total</p>
+          <p className="text-sm text-muted-foreground" data-testid="text-campaign-count">{campaigns.length} total</p>
         </div>
         <CreateCampaignDialog onCreated={() => {}} />
       </div>
@@ -171,7 +224,7 @@ export default function CampaignsPage() {
         <Card>
           <CardContent className="py-8 text-center text-muted-foreground">
             <Megaphone className="h-8 w-8 mx-auto mb-2 opacity-40" />
-            <p>No campaigns found</p>
+            <p data-testid="text-empty-state">No campaigns found</p>
           </CardContent>
         </Card>
       ) : (

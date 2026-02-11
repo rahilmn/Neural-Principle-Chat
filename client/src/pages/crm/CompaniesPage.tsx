@@ -2,12 +2,15 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { Company } from "@shared/schema";
-import { BRANDS } from "@shared/schema";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Form, FormField, FormItem, FormControl } from "@/components/ui/form";
 import {
   Dialog,
   DialogContent,
@@ -15,48 +18,53 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Building2, Plus, Globe, MapPin, Users as UsersIcon, Search } from "lucide-react";
+
+const companyFormSchema = z.object({
+  name: z.string().min(1),
+  domain: z.string().optional(),
+  industry: z.string().optional(),
+  hqCountry: z.string().optional(),
+  hqCity: z.string().optional(),
+  revenue: z.string().optional(),
+  employeeCount: z.coerce.number().optional(),
+});
+
+type CompanyFormValues = z.infer<typeof companyFormSchema>;
 
 function CreateCompanyDialog({ onCreated }: { onCreated: () => void }) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [domain, setDomain] = useState("");
-  const [industry, setIndustry] = useState("");
-  const [hqCountry, setHqCountry] = useState("");
-  const [hqCity, setHqCity] = useState("");
-  const [revenue, setRevenue] = useState("");
-  const [employeeCount, setEmployeeCount] = useState("");
+
+  const form = useForm<CompanyFormValues>({
+    resolver: zodResolver(companyFormSchema),
+    defaultValues: {
+      name: "",
+      domain: "",
+      industry: "",
+      hqCountry: "",
+      hqCity: "",
+      revenue: "",
+      employeeCount: undefined,
+    },
+  });
 
   const mutation = useMutation({
-    mutationFn: async () => {
-      const body: Record<string, unknown> = { name };
-      if (domain) body.domain = domain;
-      if (industry) body.industry = industry;
-      if (hqCountry) body.hqCountry = hqCountry;
-      if (hqCity) body.hqCity = hqCity;
-      if (revenue) body.revenue = revenue;
-      if (employeeCount) body.employeeCount = parseInt(employeeCount);
+    mutationFn: async (values: CompanyFormValues) => {
+      const body: Record<string, unknown> = { name: values.name };
+      if (values.domain) body.domain = values.domain;
+      if (values.industry) body.industry = values.industry;
+      if (values.hqCountry) body.hqCountry = values.hqCountry;
+      if (values.hqCity) body.hqCity = values.hqCity;
+      if (values.revenue) body.revenue = values.revenue;
+      if (values.employeeCount) body.employeeCount = values.employeeCount;
       await apiRequest("POST", "/api/companies", body);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
       toast({ title: "Company created" });
       setOpen(false);
-      setName("");
-      setDomain("");
-      setIndustry("");
-      setHqCountry("");
-      setHqCity("");
-      setRevenue("");
-      setEmployeeCount("");
+      form.reset();
       onCreated();
     },
     onError: (err: Error) => {
@@ -65,7 +73,7 @@ function CreateCompanyDialog({ onCreated }: { onCreated: () => void }) {
   });
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) form.reset(); }}>
       <DialogTrigger asChild>
         <Button data-testid="button-create-company">
           <Plus className="h-4 w-4 mr-1" />
@@ -76,63 +84,106 @@ function CreateCompanyDialog({ onCreated }: { onCreated: () => void }) {
         <DialogHeader>
           <DialogTitle>Add Company</DialogTitle>
         </DialogHeader>
-        <div className="space-y-3">
-          <Input
-            placeholder="Company name *"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            data-testid="input-company-name"
-          />
-          <Input
-            placeholder="Domain (e.g. example.com)"
-            value={domain}
-            onChange={(e) => setDomain(e.target.value)}
-            data-testid="input-company-domain"
-          />
-          <Input
-            placeholder="Industry"
-            value={industry}
-            onChange={(e) => setIndustry(e.target.value)}
-            data-testid="input-company-industry"
-          />
-          <div className="flex gap-2">
-            <Input
-              placeholder="HQ Country"
-              value={hqCountry}
-              onChange={(e) => setHqCountry(e.target.value)}
-              data-testid="input-company-country"
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit((values) => mutation.mutate(values))} className="space-y-3">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input placeholder="Company name *" {...field} data-testid="input-company-name" />
+                  </FormControl>
+                </FormItem>
+              )}
             />
-            <Input
-              placeholder="HQ City"
-              value={hqCity}
-              onChange={(e) => setHqCity(e.target.value)}
-              data-testid="input-company-city"
+            <FormField
+              control={form.control}
+              name="domain"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input placeholder="Domain (e.g. example.com)" {...field} data-testid="input-company-domain" />
+                  </FormControl>
+                </FormItem>
+              )}
             />
-          </div>
-          <div className="flex gap-2">
-            <Input
-              placeholder="Revenue"
-              value={revenue}
-              onChange={(e) => setRevenue(e.target.value)}
-              data-testid="input-company-revenue"
+            <FormField
+              control={form.control}
+              name="industry"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input placeholder="Industry" {...field} data-testid="input-company-industry" />
+                  </FormControl>
+                </FormItem>
+              )}
             />
-            <Input
-              placeholder="Employees"
-              type="number"
-              value={employeeCount}
-              onChange={(e) => setEmployeeCount(e.target.value)}
-              data-testid="input-company-employees"
-            />
-          </div>
-          <Button
-            className="w-full"
-            onClick={() => mutation.mutate()}
-            disabled={!name.trim() || mutation.isPending}
-            data-testid="button-submit-company"
-          >
-            {mutation.isPending ? "Creating..." : "Create Company"}
-          </Button>
-        </div>
+            <div className="flex gap-2 flex-wrap">
+              <FormField
+                control={form.control}
+                name="hqCountry"
+                render={({ field }) => (
+                  <FormItem className="flex-1">
+                    <FormControl>
+                      <Input placeholder="HQ Country" {...field} data-testid="input-company-country" />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="hqCity"
+                render={({ field }) => (
+                  <FormItem className="flex-1">
+                    <FormControl>
+                      <Input placeholder="HQ City" {...field} data-testid="input-company-city" />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </div>
+            <div className="flex gap-2 flex-wrap">
+              <FormField
+                control={form.control}
+                name="revenue"
+                render={({ field }) => (
+                  <FormItem className="flex-1">
+                    <FormControl>
+                      <Input placeholder="Revenue" {...field} data-testid="input-company-revenue" />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="employeeCount"
+                render={({ field }) => (
+                  <FormItem className="flex-1">
+                    <FormControl>
+                      <Input
+                        placeholder="Employees"
+                        type="number"
+                        {...field}
+                        value={field.value ?? ""}
+                        onChange={(e) => field.onChange(e.target.value === "" ? undefined : Number(e.target.value))}
+                        data-testid="input-company-employees"
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </div>
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={mutation.isPending}
+              data-testid="button-submit-company"
+            >
+              {mutation.isPending ? "Creating..." : "Create Company"}
+            </Button>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );
@@ -155,7 +206,7 @@ export default function CompaniesPage() {
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div>
           <h1 className="text-lg font-semibold" data-testid="text-page-title">Companies</h1>
-          <p className="text-sm text-muted-foreground">{companies.length} total</p>
+          <p className="text-sm text-muted-foreground" data-testid="text-company-count">{companies.length} total</p>
         </div>
         <CreateCompanyDialog onCreated={() => {}} />
       </div>
@@ -177,7 +228,7 @@ export default function CompaniesPage() {
         <Card>
           <CardContent className="py-8 text-center text-muted-foreground">
             <Building2 className="h-8 w-8 mx-auto mb-2 opacity-40" />
-            <p>No companies found</p>
+            <p data-testid="text-empty-state">No companies found</p>
           </CardContent>
         </Card>
       ) : (
