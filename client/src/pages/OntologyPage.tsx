@@ -15,7 +15,7 @@ import { useOntology, useUpsertOntology } from "@/hooks/use-ontology";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { ONTOLOGY_PREDICATES, PHASE0_CONSTRAINTS, CASCADING_INVALIDATION_CHAINS, SOURCE_SYSTEM_PRIORITY } from "@shared/schema";
-import { PHASE1_CONSTRAINTS, PHASE2_CONSTRAINTS, SERIALIZATION_STATISTICS, CROSS_LAYER_RELATIONSHIP_MATRIX, FUNCTIONAL_PROPERTIES_SUMMARY, EXACT_CARDINALITY_CONSTRAINTS, LAYER_STATISTICS, LAYER_STATISTICS_TOTALS, AGENT_TRAVERSAL_PATHS, PHASE2_CONSTRAINT_SUMMARY, PHASE3_CONSTRAINTS, PHASE3_CONSTRAINT_SUMMARY, PHASE3_ENUMERATION_COUNTS, PHASE3_FUNCTIONAL_PROPERTIES, PHASE3_SUBCLASS_HIERARCHIES, PHASE3_SERIALIZATION_STATISTICS, PHASE4_CLASS_HIERARCHY, PHASE4_DISJOINTNESS_GROUPS, PHASE4_COVERING_AXIOMS, PHASE4_RESTRICTION_AXIOMS, PHASE4_HASVALUE_RESTRICTIONS, PHASE4_DEFINED_CLASSES, PHASE4_AXIOM_STATISTICS, PHASE4_PHASE_SUMMARY, PHASE4_CONSTRAINTS, PHASE4_CONSTRAINT_SUMMARY, PHASE5_PROPERTY_CHARACTERISTICS, PHASE5_INVERSE_PROPERTIES, PHASE5_PROPERTY_CHAINS, PHASE5_TRANSITIVE_PROPERTIES, PHASE5_DOMAIN_RANGE_REFINEMENTS, PHASE5_AGENT_TRAVERSAL_EXAMPLES, PHASE5_AXIOM_STATISTICS, PHASE5_PHASE_SUMMARY, PHASE5_CONSTRAINTS, PHASE5_CONSTRAINT_SUMMARY, PHASE6_DATA_PROPERTIES, PHASE6_FACET_SUMMARY, PHASE6_AXIOM_STATISTICS, PHASE6_PHASE_SUMMARY, PHASE6_CONSTRAINTS, PHASE6_CONSTRAINT_SUMMARY } from "@shared/ontology";
+import { PHASE1_CONSTRAINTS, PHASE2_CONSTRAINTS, SERIALIZATION_STATISTICS, CROSS_LAYER_RELATIONSHIP_MATRIX, FUNCTIONAL_PROPERTIES_SUMMARY, EXACT_CARDINALITY_CONSTRAINTS, LAYER_STATISTICS, LAYER_STATISTICS_TOTALS, AGENT_TRAVERSAL_PATHS, PHASE2_CONSTRAINT_SUMMARY, PHASE3_CONSTRAINTS, PHASE3_CONSTRAINT_SUMMARY, PHASE3_ENUMERATION_COUNTS, PHASE3_FUNCTIONAL_PROPERTIES, PHASE3_SUBCLASS_HIERARCHIES, PHASE3_SERIALIZATION_STATISTICS, PHASE4_CLASS_HIERARCHY, PHASE4_DISJOINTNESS_GROUPS, PHASE4_COVERING_AXIOMS, PHASE4_RESTRICTION_AXIOMS, PHASE4_HASVALUE_RESTRICTIONS, PHASE4_DEFINED_CLASSES, PHASE4_AXIOM_STATISTICS, PHASE4_PHASE_SUMMARY, PHASE4_CONSTRAINTS, PHASE4_CONSTRAINT_SUMMARY, PHASE5_PROPERTY_CHARACTERISTICS, PHASE5_INVERSE_PROPERTIES, PHASE5_PROPERTY_CHAINS, PHASE5_TRANSITIVE_PROPERTIES, PHASE5_DOMAIN_RANGE_REFINEMENTS, PHASE5_AGENT_TRAVERSAL_EXAMPLES, PHASE5_AXIOM_STATISTICS, PHASE5_PHASE_SUMMARY, PHASE5_CONSTRAINTS, PHASE5_CONSTRAINT_SUMMARY, PHASE6_DATA_PROPERTIES, PHASE6_FACET_SUMMARY, PHASE6_AXIOM_STATISTICS, PHASE6_PHASE_SUMMARY, PHASE6_CONSTRAINTS, PHASE6_CONSTRAINT_SUMMARY, PHASE7_NAMED_INDIVIDUALS, PHASE7_LINK_ASSERTIONS, PHASE7_REASONER_INFERENCES, PHASE7_ABOX_STATISTICS, PHASE7_PHASE_SUMMARY, PHASE7_CONSTRAINTS, PHASE7_CONSTRAINT_SUMMARY } from "@shared/ontology";
 
 const LAYERS = [
   {
@@ -512,6 +512,7 @@ export default function OntologyPage() {
   const [phase4Open, setPhase4Open] = useState(false);
   const [phase5Open, setPhase5Open] = useState(false);
   const [phase6Open, setPhase6Open] = useState(false);
+  const [phase7Open, setPhase7Open] = useState(false);
 
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -1978,6 +1979,281 @@ export default function OntologyPage() {
                       <div className="divide-y divide-border/30">
                         {constraints.map((c) => (
                           <div key={c.id} className="flex items-start gap-3 px-3 py-2 text-xs" data-testid={`phase6-constraint-${c.id}`}>
+                            <span className="font-mono text-primary/80 whitespace-nowrap min-w-[110px]">{c.id}</span>
+                            <span className="flex-1 text-muted-foreground">{c.description}</span>
+                            <span className="font-mono text-[10px] text-muted-foreground/60 whitespace-nowrap">{c.constraintType}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          )}
+        </div>
+
+        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-phase7-constraints">
+          <div className="flex items-center gap-2 mb-1 cursor-pointer" onClick={() => setPhase7Open(!phase7Open)} data-testid="btn-toggle-phase7">
+            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+              <Users className="h-4 w-4 text-primary" />
+            </div>
+            <h2 className="text-lg font-semibold">Phase 7: Named Individuals & ABox Assertions</h2>
+            <span className="ml-1 text-xs text-muted-foreground">
+              {PHASE7_CONSTRAINTS.length} constraints, {PHASE7_PHASE_SUMMARY.totalNamedIndividuals} individuals
+            </span>
+            <span className="ml-auto">{phase7Open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</span>
+          </div>
+
+          {phase7Open && (
+            <div className="mt-3 space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs text-muted-foreground mb-4">
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <Users className="h-3.5 w-3.5" />
+                    Named Individuals
+                  </div>
+                  <p className="leading-relaxed">
+                    {PHASE7_PHASE_SUMMARY.totalNamedIndividuals} individuals ({PHASE7_PHASE_SUMMARY.coreNamedIndividuals} core + {PHASE7_PHASE_SUMMARY.versioningNamedIndividuals} versioning + {PHASE7_PHASE_SUMMARY.temporalNamedIndividuals} temporal)
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <Link2 className="h-3.5 w-3.5" />
+                    ABox Assertions
+                  </div>
+                  <p className="leading-relaxed">
+                    ~{PHASE7_PHASE_SUMMARY.totalABoxAssertions} assertions ({PHASE7_PHASE_SUMMARY.coreABoxAssertions} core + {PHASE7_PHASE_SUMMARY.versioningABoxAssertions} versioning + {PHASE7_PHASE_SUMMARY.temporalABoxAssertions} temporal)
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <GitBranch className="h-3.5 w-3.5" />
+                    Reasoner Inferred
+                  </div>
+                  <p className="leading-relaxed">
+                    ~{PHASE7_PHASE_SUMMARY.reasonerInferredTriples} inferred triples ({PHASE7_PHASE_SUMMARY.coreReasonerInferred} core + {PHASE7_PHASE_SUMMARY.versioningReasonerInferred} ver + {PHASE7_PHASE_SUMMARY.temporalReasonerInferred} tmp)
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <Scale className="h-3.5 w-3.5" />
+                    Cumulative
+                  </div>
+                  <p className="leading-relaxed">
+                    Phase 0-6: 313 + Phase 7: {PHASE7_PHASE_SUMMARY.phase7Constraints} = {PHASE7_PHASE_SUMMARY.cumulativeConstraints} total
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase7-axiom-stats">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <BarChart3 className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Phase Summary Statistics</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-5 md:grid-cols-10 gap-2 p-3">
+                  {[
+                    { label: "Individuals", value: PHASE7_PHASE_SUMMARY.totalNamedIndividuals },
+                    { label: "Core", value: PHASE7_PHASE_SUMMARY.coreNamedIndividuals },
+                    { label: "Versioning", value: PHASE7_PHASE_SUMMARY.versioningNamedIndividuals },
+                    { label: "Temporal", value: PHASE7_PHASE_SUMMARY.temporalNamedIndividuals },
+                    { label: "ABox Total", value: PHASE7_PHASE_SUMMARY.totalABoxAssertions },
+                    { label: "Inferred", value: PHASE7_PHASE_SUMMARY.reasonerInferredTriples },
+                    { label: "ESG", value: PHASE7_PHASE_SUMMARY.esgIndividuals },
+                    { label: "Phase 7 Cnstr", value: PHASE7_PHASE_SUMMARY.phase7Constraints },
+                    { label: "Cumulative", value: PHASE7_PHASE_SUMMARY.cumulativeConstraints },
+                    { label: "Axiom Total", value: PHASE7_PHASE_SUMMARY.runningAxiomTotal },
+                  ].map((stat) => (
+                    <div key={stat.label} className="p-2 rounded-lg bg-background/30 border border-border/30 text-center" data-testid={`phase7-stat-${stat.label.replace(/\s+/g, "-").toLowerCase()}`}>
+                      <div className="text-lg font-bold text-foreground">{stat.value}</div>
+                      <div className="text-[10px] text-muted-foreground">{stat.label}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase7-individuals-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Named Individuals ({PHASE7_NAMED_INDIVIDUALS.length})</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">IRI</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Class</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Label</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Section</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Data Properties</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Object Links</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE7_NAMED_INDIVIDUALS.map((ind) => {
+                        const sectionColors: Record<string, string> = {
+                          "Brands": "bg-amber-500/10 text-amber-400",
+                          "Products & Modules": "bg-blue-500/10 text-blue-400",
+                          "Industries": "bg-cyan-500/10 text-cyan-400",
+                          "Companies": "bg-emerald-500/10 text-emerald-400",
+                          "Contacts & Profiles": "bg-pink-500/10 text-pink-400",
+                          "ICP, Segments & Personas": "bg-violet-500/10 text-violet-400",
+                          "Demo Tracks": "bg-orange-500/10 text-orange-400",
+                          "Deals & Interactions": "bg-red-500/10 text-red-400",
+                          "Campaigns & Sequences": "bg-indigo-500/10 text-indigo-400",
+                          "Engagement & Scores": "bg-teal-500/10 text-teal-400",
+                          "ESG": "bg-emerald-500/10 text-emerald-400",
+                          "Versioning": "bg-purple-500/10 text-purple-400",
+                          "Temporal": "bg-amber-500/10 text-amber-400",
+                        };
+                        return (
+                          <tr key={ind.iri} data-testid={`phase7-ind-${ind.iri.replace(/[:.]/g, "-")}`}>
+                            <td className="px-3 py-1.5 font-mono text-primary/80 text-[11px]">{ind.iri}</td>
+                            <td className="px-3 py-1.5 font-mono text-muted-foreground text-[11px]">{ind.classType}</td>
+                            <td className="px-3 py-1.5 text-foreground/90">{ind.label}</td>
+                            <td className="px-3 py-1.5">
+                              <span className={`text-[10px] px-1.5 py-0.5 rounded ${sectionColors[ind.section] ?? "bg-gray-500/10 text-gray-400"}`}>
+                                {ind.section}
+                              </span>
+                            </td>
+                            <td className="px-3 py-1.5 text-muted-foreground text-[10px] max-w-[200px] truncate">{ind.properties || "-"}</td>
+                            <td className="px-3 py-1.5 text-muted-foreground text-[10px] max-w-[180px] truncate">{ind.links || "-"}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase7-link-assertions-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Link2 className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Link Assertions ({PHASE7_LINK_ASSERTIONS.length})</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Subject</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Predicate</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Object</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Section</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE7_LINK_ASSERTIONS.map((la, i) => (
+                        <tr key={`${la.subject}-${la.predicate}-${i}`} data-testid={`phase7-link-${i}`}>
+                          <td className="px-3 py-1.5 font-mono text-primary/80 text-[11px]">{la.subject}</td>
+                          <td className="px-3 py-1.5 font-mono text-foreground/80 text-[11px]">{la.predicate}</td>
+                          <td className="px-3 py-1.5 font-mono text-muted-foreground text-[11px]">{la.object}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground text-[10px]">{la.section}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase7-reasoner-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <GitBranch className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Reasoner Inference Verification ({PHASE7_REASONER_INFERENCES.length})</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Inferred Triple</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Via Chain / Axiom</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Phase</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE7_REASONER_INFERENCES.map((ri, i) => (
+                        <tr key={i} data-testid={`phase7-inference-${i}`}>
+                          <td className="px-3 py-1.5 font-mono text-primary/80 text-[11px]">{ri.inferredTriple}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground text-[11px]">{ri.viaChainAxiom}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground text-[10px]">{ri.phase}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase7-abox-stats-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <BarChart3 className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">ABox Statistics ({PHASE7_ABOX_STATISTICS.length})</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Category</th>
+                        <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Count</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Section</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE7_ABOX_STATISTICS.map((stat) => (
+                        <tr key={stat.category} data-testid={`phase7-abox-${stat.category.replace(/\s+/g, "-").toLowerCase().slice(0, 30)}`}>
+                          <td className="px-3 py-1.5 text-foreground/90">{stat.category}</td>
+                          <td className="px-3 py-1.5 text-right font-bold text-foreground">{stat.count}</td>
+                          <td className="px-3 py-1.5">
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded ${
+                              stat.section === "Core" ? "bg-blue-500/10 text-blue-400" :
+                              stat.section === "ESG" ? "bg-emerald-500/10 text-emerald-400" :
+                              stat.section === "Versioning" ? "bg-purple-500/10 text-purple-400" :
+                              stat.section === "Temporal" ? "bg-amber-500/10 text-amber-400" :
+                              "bg-primary/10 text-primary"
+                            }`}>
+                              {stat.section}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {(() => {
+                const grouped = PHASE7_CONSTRAINTS.reduce((acc, c) => {
+                  if (!acc[c.perspective]) acc[c.perspective] = [];
+                  acc[c.perspective].push(c);
+                  return acc;
+                }, {} as Record<string, typeof PHASE7_CONSTRAINTS>);
+
+                const icons: Record<string, typeof Database> = {
+                  "Internet Research": Globe,
+                  "PMF Qualification": Target,
+                  "Segmentation": Users,
+                  "Campaigns": Megaphone,
+                  "CRM Activity": Building2,
+                  "Statement Versioning": GitBranch,
+                  "Temporal Reasoning": Clock,
+                };
+
+                return Object.entries(grouped).map(([perspective, constraints]) => {
+                  const Icon = icons[perspective] ?? Database;
+                  const summary = PHASE7_CONSTRAINT_SUMMARY[perspective];
+                  return (
+                    <div key={perspective} className="rounded-xl border border-border/50 overflow-hidden" data-testid={`phase7-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
+                      <div className="flex items-center gap-2 p-3 bg-background/40">
+                        <Icon className="h-4 w-4 text-muted-foreground" />
+                        <span className="font-semibold text-sm">{perspective}</span>
+                        <span className="ml-auto text-xs text-muted-foreground">{constraints.length} constraints</span>
+                      </div>
+                      {summary && (
+                        <div className="px-3 py-1.5 text-[10px] text-muted-foreground/70 bg-background/20 border-b border-border/20">
+                          {summary.enforcement}
+                        </div>
+                      )}
+                      <div className="divide-y divide-border/30">
+                        {constraints.map((c) => (
+                          <div key={c.id} className="flex items-start gap-3 px-3 py-2 text-xs" data-testid={`phase7-constraint-${c.id}`}>
                             <span className="font-mono text-primary/80 whitespace-nowrap min-w-[110px]">{c.id}</span>
                             <span className="flex-1 text-muted-foreground">{c.description}</span>
                             <span className="font-mono text-[10px] text-muted-foreground/60 whitespace-nowrap">{c.constraintType}</span>
