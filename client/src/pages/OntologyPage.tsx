@@ -3,7 +3,7 @@ import {
   FileUp, ShieldCheck, TriangleAlert, Loader2, RefreshCw, FileText,
   ChevronDown, ChevronRight, ArrowRight, BarChart3, Network, Target,
   Users, Megaphone, FlaskConical, Globe, Building2, Phone, Leaf,
-  GitBranch, Clock, Layers,
+  GitBranch, Clock, Layers, Download,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,6 +12,7 @@ import LoadingScreen from "@/components/LoadingScreen";
 import EmptyState from "@/components/EmptyState";
 import { useOntology, useUpsertOntology } from "@/hooks/use-ontology";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 import { ONTOLOGY_PREDICATES } from "@shared/schema";
 
 const LAYERS = [
@@ -130,10 +131,13 @@ const LAYERS = [
       { name: "ICP", color: "#8B5CF6", desc: "Ideal Customer Profile definition." },
       { name: "ICPSegment", color: "#A78BFA", desc: "A specific segment within an ICP." },
       { name: "Persona", color: "#7C3AED", desc: "A buyer persona (Economic Buyer, Champion, Power User, etc.)." },
+      { name: "BuyerRole", color: "#9333EA", desc: "Role a buyer plays in the purchasing decision (champion, blocker, etc.)." },
       { name: "PMFMatrixCell", color: "#6D28D9", desc: "A cell in the Product x Segment x Persona PMF matrix." },
       { name: "TargetingRule", color: "#5B21B6", desc: "A rule that triggers campaigns based on segment + signals." },
       { name: "SegmentationLogic", color: "#C4B5FD", desc: "Logic defining how companies are assigned to segments." },
       { name: "MessagingPillar", color: "#DDD6FE", desc: "A core messaging theme for a segment (segment-level personalization)." },
+      { name: "AiAgentGuideline", color: "#7E22CE", desc: "AI agent behavioral guideline for persona-specific outreach." },
+      { name: "IntentTrigger", color: "#6B21A8", desc: "An intent signal that triggers targeting actions." },
     ],
   },
   {
@@ -156,6 +160,10 @@ const LAYERS = [
       { name: "DealStage", color: "#F472B6", desc: "A stage in the deal pipeline." },
       { name: "Qualification", color: "#DB2777", desc: "A lead/deal qualification assessment." },
       { name: "DomainDeliverability", color: "#A855F7", desc: "Deliverability metrics for a sending domain." },
+      { name: "Newsletter", color: "#E879F9", desc: "A newsletter publication sent to subscribers." },
+      { name: "Collateral", color: "#F0ABFC", desc: "Sales/marketing collateral (case study, whitepaper, one-pager)." },
+      { name: "Task", color: "#D946EF", desc: "A CRM task assigned to a user or agent." },
+      { name: "Agent", color: "#C026D3", desc: "An AI or human agent executing CRM actions." },
     ],
   },
   {
@@ -199,6 +207,10 @@ const LAYERS = [
       { name: "Statement", color: "#6B7280", desc: "A versioned fact assertion with validFrom/validTo, confidence, and source system." },
       { name: "ContradictionLog", color: "#EF4444", desc: "Records conflicting assertions about the same entity+property across sources." },
       { name: "TermVersionLog", color: "#9CA3AF", desc: "Tracks term lifecycle (created, renamed, deprecated, removed)." },
+      { name: "SynonymRedirect", color: "#D1D5DB", desc: "Maps synonym terms to canonical ontology terms." },
+      { name: "StatementStatus", color: "#4B5563", desc: "Lifecycle status of a statement (active, superseded, retracted)." },
+      { name: "ResolutionStrategy", color: "#374151", desc: "Strategy for resolving conflicting statements." },
+      { name: "TermAction", color: "#1F2937", desc: "An action taken on a term (create, rename, deprecate, remove)." },
     ],
   },
   {
@@ -474,12 +486,23 @@ export default function OntologyPage() {
   const { toast } = useToast();
   const ontology = useOntology();
   const upsert = useUpsertOntology();
+  const statsQuery = useQuery<{
+    namespaces: number;
+    classes: number;
+    objectProperties: number;
+    dataProperties: number;
+    namedIndividuals: number;
+    snowkapBridgeMappings: number;
+    snowkapPredicateAlignments: number;
+    version: string;
+  }>({ queryKey: ["/api/ontology/stats"] });
 
   const [title, setTitle] = useState("PMF Ontology");
   const [sourceFilename, setSourceFilename] = useState<string>("PMF-Ontology.ttl");
   const [rawText, setRawText] = useState<string>("");
   const [showEditor, setShowEditor] = useState(false);
   const [showPredicates, setShowPredicates] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -489,6 +512,26 @@ export default function OntologyPage() {
 
   const totalTypes = LAYERS.reduce((sum, l) => sum + l.types.length, 0);
 
+  const handleTurtleExport = async () => {
+    setDownloading(true);
+    try {
+      const res = await fetch("/api/ontology/turtle");
+      if (!res.ok) throw new Error("Export failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "powerweave-ontology-v0.3.0.ttl";
+      a.click();
+      URL.revokeObjectURL(url);
+      toast({ title: "Exported", description: "OWL/RDF Turtle file downloaded." });
+    } catch (e: any) {
+      toast({ title: "Export failed", description: e?.message ?? "Unknown error", variant: "destructive" });
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   return (
     <div className="h-full overflow-auto">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-4">
@@ -497,7 +540,7 @@ export default function OntologyPage() {
           <div>
             <h1 className="text-lg font-semibold" data-testid="text-page-title">Powerweave Ontology</h1>
             <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
-              6-layer information architecture with 115+ classes, 130+ property axioms, and cross-cutting versioning and temporal reasoning.
+              Phase 3 OWL 2 QL ontology with {statsQuery.data?.classes ?? "118"} classes, {statsQuery.data?.objectProperties ?? "113"} object properties, {statsQuery.data?.dataProperties ?? "67"} data properties, and {statsQuery.data?.namedIndividuals ?? "105"} named individuals.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -509,6 +552,15 @@ export default function OntologyPage() {
             )}
             <Button
               variant="secondary"
+              onClick={handleTurtleExport}
+              disabled={downloading}
+              data-testid="btn-export-turtle"
+            >
+              {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              Export Turtle
+            </Button>
+            <Button
+              variant="secondary"
               onClick={() => setShowEditor(!showEditor)}
               data-testid="btn-toggle-editor"
             >
@@ -517,6 +569,35 @@ export default function OntologyPage() {
             </Button>
           </div>
         </div>
+
+        {/* Phase 3 Serialization Statistics */}
+        {statsQuery.data && (
+          <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-turtle-stats">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+                <BarChart3 className="h-4 w-4 text-primary" />
+              </div>
+              <h2 className="text-lg font-semibold">OWL/RDF Turtle Serialization</h2>
+              <span className="ml-auto text-xs text-muted-foreground font-mono">v{statsQuery.data.version}</span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
+              {[
+                { label: "Namespaces", value: statsQuery.data.namespaces },
+                { label: "Classes", value: statsQuery.data.classes },
+                { label: "Object Props", value: statsQuery.data.objectProperties },
+                { label: "Data Props", value: statsQuery.data.dataProperties },
+                { label: "Individuals", value: statsQuery.data.namedIndividuals },
+                { label: "Bridge Maps", value: statsQuery.data.snowkapBridgeMappings },
+                { label: "Predicate Aligns", value: statsQuery.data.snowkapPredicateAlignments },
+              ].map((stat) => (
+                <div key={stat.label} className="p-3 rounded-xl bg-background/40 border border-border/50 text-center" data-testid={`stat-${stat.label.replace(/\s+/g, "-").toLowerCase()}`}>
+                  <div className="text-xl font-bold text-foreground">{stat.value}</div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5">{stat.label}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Section 2: How the Ontology Works */}
         <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-how-it-works">
@@ -535,15 +616,15 @@ export default function OntologyPage() {
               </p>
             </div>
             <div className="p-3 rounded-xl bg-background/40 border border-border/50">
-              <div className="font-semibold text-foreground/90 mb-1">115+ Node Types</div>
+              <div className="font-semibold text-foreground/90 mb-1">118 OWL Classes</div>
               <p className="leading-relaxed">
                 Classes span market analysis, company firmographics, person profiling, product hierarchy, sales interactions, PMF targeting, CRM execution, and ESG sustainability.
               </p>
             </div>
             <div className="p-3 rounded-xl bg-background/40 border border-border/50">
-              <div className="font-semibold text-foreground/90 mb-1">130+ Property Axioms</div>
+              <div className="font-semibold text-foreground/90 mb-1">180 Property Axioms</div>
               <p className="leading-relaxed">
-                Named predicates with formal domain, range, and cardinality define how nodes connect within and across layers.
+                113 object properties and 67 data properties with formal domain, range, and XSD type constraints define how nodes connect within and across layers.
               </p>
             </div>
           </div>

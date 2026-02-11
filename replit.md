@@ -8,7 +8,7 @@ The application serves three brands: **Onesource**, **Snowkap**, and **Procure**
 1. **Knowledge Graph Workbench** - AI query chat and 3D visualization for ontology exploration
 2. **CRM Execution Space** - Managing companies, contacts, deals, and campaigns
 
-The ontology follows a 6-layer information architecture (Phase 2) with 115+ node types, 130+ property axioms, cross-cutting versioning with temporal bounds, and temporal reasoning with decay profiles. Intelligence flows: L1 (Market) → L2 (Company/Product/Sales) → L3 (Person) → L4 (PMF Convergence) → L5 (CRM Action), with L6 (ESG) enriching L2 and L4.
+The ontology follows a 6-layer information architecture (Phase 3) with 136 OWL classes, 123 object properties, 65 data properties, 102 named individuals, full OWL 2 QL Turtle serialization, cross-cutting versioning with temporal bounds, and temporal reasoning with decay profiles. Intelligence flows: L1 (Market) → L2 (Company/Product/Sales) → L3 (Person) → L4 (PMF Convergence) → L5 (CRM Action), with L6 (ESG) enriching L2 and L4.
 
 ## User Preferences
 
@@ -16,6 +16,10 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (Feb 2026)
 
+- **Phase 3 OWL/RDF Turtle Serialization**: Created `shared/ontology.ts` with complete Phase 3 metadata (136 classes, 123 object properties, 65 data properties, 102 named individuals, 20 namespaces, 24 Snowkap bridge mappings), `server/turtle.ts` Turtle generator, and API endpoints (`GET /api/ontology/turtle`, `GET /api/ontology/stats`)
+- Updated OntologyPage with Turtle export button, serialization statistics panel, and Phase 3 types
+- Expanded OWL_TYPES with Phase 3 classes: Signal, BacklogItem, PersonalityConstruct, BuyerRole, Newsletter, Collateral, Task, Agent, AiAgentGuideline, IntentTrigger, SynonymRedirect, StatementStatus, ResolutionStrategy, TermAction
+- Added Phase 3 object properties to ONTOLOGY_PREDICATES: belongsToBrand, hasUserJourney, belongsToEpic, hasDeliverable, hasIssue, hasUiScreen, relatedToCompany, hasDemoTrack, hasCampaignSequence, nextStepOnCondition, allocatedToFunnelStage, belongsToCampaign, hasDeal, hasCollateral
 - Integrated Phase 2 specification: expanded OWL_TYPES to 115+ node types, added LAYER_GROUPS mapping for 6-layer architecture, expanded ONTOLOGY_PREDICATES to 130+ property axioms
 - Updated graph visualization: added VIBGYOR color mappings for all Phase 2 node types, added superclass types (PortersFiveForces, PestelAnalysis, SwotAnalysis, IndustryGeography)
 - Enhanced AI integration: updated parse and chat system prompts with 6-layer architecture awareness and layer-aware traversal guidance

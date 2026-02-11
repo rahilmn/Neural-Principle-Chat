@@ -751,5 +751,19 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     });
   });
 
+  // ==================== Turtle Export ====================
+  app.get("/api/ontology/turtle", async (_req, res) => {
+    const { generateTurtle } = await import("./turtle");
+    const turtle = generateTurtle();
+    res.set("Content-Type", "text/turtle; charset=utf-8");
+    res.set("Content-Disposition", 'attachment; filename="powerweave-ontology-v0.3.0.ttl"');
+    res.send(turtle);
+  });
+
+  app.get("/api/ontology/stats", async (_req, res) => {
+    const { getSerializationStats } = await import("./turtle");
+    res.json(getSerializationStats());
+  });
+
   return httpServer;
 }

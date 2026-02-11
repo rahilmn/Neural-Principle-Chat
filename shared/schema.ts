@@ -411,6 +411,7 @@ export const OWL_TYPES = [
   "BusinessModelCanvas",
   "BmcBlock",
   "SasbClassification",
+  "Signal",
   "BusinessSignal",
   "SustainabilitySignal",
   "SupplyChainSignal",
@@ -427,6 +428,7 @@ export const OWL_TYPES = [
   "ProofPoint",
   "ProductNarrative",
   "UserJourney",
+  "BacklogItem",
   "UserStory",
   "Epic",
   "Deliverable",
@@ -460,6 +462,7 @@ export const OWL_TYPES = [
   "PersonaMapping",
   "BigFiveProfile",
   "BigFiveTrait",
+  "PersonalityConstruct",
   "CommunicationStyle",
   "DomainExpertise",
   "DecisionPattern",
@@ -467,13 +470,17 @@ export const OWL_TYPES = [
   "ICP",
   "ICPSegment",
   "Persona",
+  "BuyerRole",
   "PMFMatrixCell",
   "TargetingRule",
   "SegmentationLogic",
   "MessagingPillar",
+  "AiAgentGuideline",
+  "IntentTrigger",
   // Layer 5: Action & Feedback (CRM)
   "FunnelStage",
   "Campaign",
+  "Newsletter",
   "CampaignSequence",
   "SequenceStep",
   "PersonalizationContext",
@@ -485,6 +492,9 @@ export const OWL_TYPES = [
   "Qualification",
   "DomainDeliverability",
   "FollowUpRule",
+  "Collateral",
+  "Task",
+  "Agent",
   // Layer 6: ESG & Sustainability Intelligence
   "ESGDomain",
   "EsgCategoryGroup",
@@ -514,6 +524,10 @@ export const OWL_TYPES = [
   "Statement",
   "ContradictionLog",
   "TermVersionLog",
+  "SynonymRedirect",
+  "StatementStatus",
+  "ResolutionStrategy",
+  "TermAction",
   // Cross-cutting: Temporal
   "TemporalInstant",
   "TemporalInterval",
@@ -541,10 +555,10 @@ export const DOMAIN_GROUPS: Record<string, string[]> = {
   "Person Intelligence": ["PersonProfile", "WorkHistory", "WorkHistoryEntry", "PersonaMapping", "BigFiveProfile", "BigFiveTrait", "CommunicationStyle", "DomainExpertise", "DecisionPattern"],
   "Product Intelligence": ["Brand", "Product", "Module", "Feature", "PainPoint", "ValueClaim", "ProofPoint", "ProductNarrative", "UserJourney", "UserStory", "Epic", "Deliverable", "Issue", "FeatureDiscovery", "BusinessAnalysis", "BRD", "FSD", "InformationArchitecture", "UIScreen"],
   "Sales Intelligence": ["Interaction", "DiscoveryCall", "DemoCall", "Meeting", "CallLog", "Email", "Transcript", "Objection", "Rebuttal", "CompetitorMention", "DemoTrack", "DemoCliffMoment", "SalesMotion", "DiscoveryQuestion", "FeatureRequest"],
-  "PMF Layer": ["ICP", "ICPSegment", "Persona", "PMFMatrixCell", "TargetingRule", "SegmentationLogic", "MessagingPillar"],
-  "CRM Execution": ["FunnelStage", "Campaign", "CampaignSequence", "SequenceStep", "PersonalizationContext", "ChannelExecution", "SendingDomain", "Email", "CallLog", "Deal", "DealStage", "EngagementEvent", "Qualification", "DomainDeliverability", "Contact", "FollowUpRule", "ContactScore"],
+  "PMF Layer": ["ICP", "ICPSegment", "Persona", "BuyerRole", "PMFMatrixCell", "TargetingRule", "SegmentationLogic", "MessagingPillar", "AiAgentGuideline", "IntentTrigger"],
+  "CRM Execution": ["FunnelStage", "Campaign", "Newsletter", "CampaignSequence", "SequenceStep", "PersonalizationContext", "ChannelExecution", "SendingDomain", "Email", "CallLog", "Deal", "DealStage", "EngagementEvent", "Qualification", "DomainDeliverability", "Contact", "FollowUpRule", "ContactScore", "Collateral", "Task", "Agent"],
   "ESG Intelligence": ["ESGDomain", "EsgCategoryGroup", "ESGCategory", "SDGTarget", "AssessmentNode", "AssessmentScore", "CalculatedValue", "ReportingValue", "EsgPerformanceIndicator", "DisclosureStandard", "CategoryMaturity", "DomainMaturity", "MaturityLevel", "MaturityScore", "MaturityIndicator", "ResourceUnit", "WaterUsage", "WasteOutput", "EsgOperationalUnit", "EsgAction", "CausalRelationship", "EsgWeight", "EsgReadinessScore", "PerformanceIndicator"],
-  "Cross-cutting": ["Organization", "Person", "Role", "Process", "Activity", "Metric", "Event", "Statement", "ContradictionLog", "TermVersionLog", "TemporalInstant", "TemporalInterval", "AllenRelation", "DecayProfile", "StateTransitionRule", "StateLog", "FunnelStageTenure"],
+  "Cross-cutting": ["Organization", "Person", "Role", "Process", "Activity", "Metric", "Event", "Signal", "BacklogItem", "PersonalityConstruct", "Statement", "ContradictionLog", "TermVersionLog", "SynonymRedirect", "StatementStatus", "ResolutionStrategy", "TermAction", "TemporalInstant", "TemporalInterval", "AllenRelation", "DecayProfile", "StateTransitionRule", "StateLog", "FunnelStageTenure"],
 };
 
 export const LAYER_GROUPS: Record<string, { description: string; sublayers?: Record<string, string[]>; types: string[] }> = {
@@ -567,11 +581,11 @@ export const LAYER_GROUPS: Record<string, { description: string; sublayers?: Rec
   },
   "L4: Convergence & Targeting (PMF)": {
     description: "The convergence layer where market intelligence, company signals, person profiles, and product value claims feed into targeting decisions.",
-    types: ["ICP", "ICPSegment", "Persona", "PMFMatrixCell", "TargetingRule", "SegmentationLogic", "MessagingPillar"]
+    types: ["ICP", "ICPSegment", "Persona", "BuyerRole", "PMFMatrixCell", "TargetingRule", "SegmentationLogic", "MessagingPillar", "AiAgentGuideline", "IntentTrigger"]
   },
   "L5: Action & Feedback": {
     description: "CRM execution layer — campaigns, sequences, emails, deals, engagement analytics, and feedback loops back to PMF.",
-    types: ["FunnelStage", "Campaign", "CampaignSequence", "SequenceStep", "PersonalizationContext", "ChannelExecution", "SendingDomain", "Deal", "DealStage", "EngagementEvent", "Qualification", "DomainDeliverability", "FollowUpRule", "ContactScore"]
+    types: ["FunnelStage", "Campaign", "Newsletter", "CampaignSequence", "SequenceStep", "PersonalizationContext", "ChannelExecution", "SendingDomain", "Deal", "DealStage", "EngagementEvent", "Qualification", "DomainDeliverability", "FollowUpRule", "ContactScore", "Collateral", "Task", "Agent"]
   },
   "L6: ESG & Sustainability Intelligence": {
     description: "Cross-cutting ESG intelligence — taxonomy, SDG targets, maturity assessment, and resource data.",
@@ -579,7 +593,7 @@ export const LAYER_GROUPS: Record<string, { description: string; sublayers?: Rec
   },
   "Cross-cutting: Versioning": {
     description: "Statement versioning with temporal bounds, confidence scoring, multi-source conflict resolution, and term lifecycle tracking.",
-    types: ["Statement", "ContradictionLog", "TermVersionLog"]
+    types: ["Statement", "ContradictionLog", "TermVersionLog", "SynonymRedirect", "StatementStatus", "ResolutionStrategy", "TermAction"]
   },
   "Cross-cutting: Temporal": {
     description: "Time-aware intelligence — decay profiles, state transitions, funnel stage tenure, and temporal interval reasoning.",
@@ -733,6 +747,24 @@ export const ONTOLOGY_PREDICATES = [
   "tenureInStage",
   "hasStateLog",
   "hasStateTransitionRule",
+  // Phase 3 — Additional Product chain
+  "belongsToBrand",
+  "hasUserJourney",
+  "belongsToEpic",
+  "hasDeliverable",
+  "hasIssue",
+  "hasUiScreen",
+  // Phase 3 — Additional Company & Market
+  "relatedToCompany",
+  // Phase 3 — Additional Sales
+  "hasDemoTrack",
+  // Phase 3 — Additional CRM Execution
+  "hasCampaignSequence",
+  "nextStepOnCondition",
+  "allocatedToFunnelStage",
+  "belongsToCampaign",
+  "hasDeal",
+  "hasCollateral",
 ] as const;
 
 export type OntologyPredicate = (typeof ONTOLOGY_PREDICATES)[number];
