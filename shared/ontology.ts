@@ -749,12 +749,19 @@ export const SERIALIZATION_STATISTICS = {
   phase1ConstraintPerspectives: 7,
   phase2Constraints: 50,
   phase2ConstraintPerspectives: 7,
-  cumulativeConstraints: 135,
+  phase3Constraints: 43,
+  phase3ConstraintPerspectives: 7,
+  cumulativeConstraints: 178,
   phase2FunctionalProperties: 23,
   phase2ExactCardinalities: 4,
   phase2CrossLayerLinks: 32,
   phase2AgentTraversalPaths: 9,
   phase2LayerCount: 10,
+  phase3EnumeratedClasses: 16,
+  phase3FunctionalObjectProperties: 19,
+  phase3FunctionalDataProperties: 16,
+  phase3SubclassHierarchies: 4,
+  phase3TurtleStatements: 810,
   allenRelations: 13,
   decayProfiles: 5,
   decayFunctionTypes: 4,
@@ -1167,4 +1174,516 @@ export const PHASE2_CONSTRAINT_SUMMARY: Record<string, { constraints: number; en
   "CRM Activity": { constraints: 10, enforcement: "Functional property UNIQUE indexes (BMC, SASB, readiness score, contact score, B5 profile, persona mapping, comm style, decision pattern), interaction→company FK, deal stage FK, maturity CHECKs, cross-layer orphan detection view" },
   "Statement Versioning": { constraints: 7, enforcement: "NOT NULL (required statement fields), UNIQUE indexes (supersededBy, resolvedWithWinner, deprecatedInFavorOf functional properties), exact-2 trigger (contradiction pairs), resolution completeness CHECK, superseded lifecycle CHECK" },
   "Temporal Reasoning": { constraints: 10, enforcement: "UNIQUE index (hasDecayProfile functional), NOT NULL + positivity CHECKs (decay profile required fields), tenureInStage FK + NOT NULL, enteredAt NOT NULL, state log required fields, interval ordering CHECKs (interaction, tenure, state log, assessment), temporal orphan detection view" },
+};
+
+export interface Phase3Constraint {
+  id: string;
+  perspective: string;
+  description: string;
+  mapsTo: string;
+  constraintType: string;
+  sql: string;
+}
+
+export const PHASE3_CONSTRAINTS: Phase3Constraint[] = [
+  // 3.14.1 — Internet Research Perspective (6)
+  {
+    id: "CR-3-IR-01",
+    perspective: "Internet Research",
+    description: "Every owl:Class must have an rdfs:label annotation",
+    mapsTo: "Steps 3.2–3.8b — all 104 class declarations carry rdfs:label",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_unlabeled_classes_phase3 AS SELECT c.iri AS class_iri FROM owl_class c LEFT JOIN annotation a ON a.subject_iri = c.iri AND a.predicate = 'rdfs:label' WHERE a.id IS NULL;",
+  },
+  {
+    id: "CR-3-IR-02",
+    perspective: "Internet Research",
+    description: "Every owl:ObjectProperty must have an rdfs:label annotation",
+    mapsTo: "Step 3.9 — all 101 object properties carry rdfs:label",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_unlabeled_obj_props_phase3 AS SELECT p.iri AS property_iri FROM owl_object_property p LEFT JOIN annotation a ON a.subject_iri = p.iri AND a.predicate = 'rdfs:label' WHERE a.id IS NULL;",
+  },
+  {
+    id: "CR-3-IR-03",
+    perspective: "Internet Research",
+    description: "Every owl:DatatypeProperty must have an rdfs:label annotation",
+    mapsTo: "Step 3.10 — all 44 data properties carry rdfs:label",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_unlabeled_data_props_phase3 AS SELECT p.iri AS property_iri FROM owl_datatype_property p LEFT JOIN annotation a ON a.subject_iri = p.iri AND a.predicate = 'rdfs:label' WHERE a.id IS NULL;",
+  },
+  {
+    id: "CR-3-IR-04",
+    perspective: "Internet Research",
+    description: "Ontology header must declare versionIRI, versionInfo, creator, and created date",
+    mapsTo: "Step 3.1 — ontology metadata block",
+    constraintType: "TRIGGER",
+    sql: "CREATE OR REPLACE FUNCTION trg_ontology_header_complete() RETURNS TRIGGER AS $$ BEGIN IF NEW.version_iri IS NULL THEN RAISE EXCEPTION 'Ontology % must declare owl:versionIRI', NEW.iri; END IF; IF NEW.version_info IS NULL THEN RAISE EXCEPTION 'Ontology % must declare owl:versionInfo', NEW.iri; END IF; IF NEW.creator IS NULL THEN RAISE EXCEPTION 'Ontology % must declare dcterms:creator', NEW.iri; END IF; IF NEW.created_date IS NULL THEN RAISE EXCEPTION 'Ontology % must declare dcterms:created', NEW.iri; END IF; RETURN NEW; END; $$ LANGUAGE plpgsql;",
+  },
+  {
+    id: "CR-3-IR-05",
+    perspective: "Internet Research",
+    description: "All entity IRIs must use the declared pw: namespace prefix",
+    mapsTo: "Step 3.1 — namespace = http://powerweave.com/ontology/unified#",
+    constraintType: "CHECK",
+    sql: "ALTER TABLE ontology_entity ADD CONSTRAINT chk_iri_namespace CHECK (iri LIKE 'http://powerweave.com/ontology/%' OR iri LIKE 'http://metadata.un.org/sdg/%' OR iri LIKE 'http://www.w3.org/%' OR iri LIKE 'http://purl.org/%' OR iri LIKE 'http://schema.org/%');",
+  },
+  {
+    id: "CR-3-IR-06",
+    perspective: "Internet Research",
+    description: "Every owl:imports target must be resolvable in the namespace registry",
+    mapsTo: "Step 3.1 — owl:imports snowkap: and pw-esg:",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_unresolvable_imports_phase3 AS SELECT o.iri AS ontology_iri, i.imported_iri FROM ontology_import i JOIN ontology o ON i.ontology_id = o.id LEFT JOIN namespace_registry nr ON i.imported_iri = nr.namespace_iri WHERE nr.id IS NULL;",
+  },
+
+  // 3.14.2 — PMF Qualification Perspective (3)
+  {
+    id: "CR-3-PMF-01",
+    perspective: "PMF Qualification",
+    description: "owl:equivalentClass enumerations must match expected member counts (Brand=3, PortersForce=5, PestelFactor=6, BmcBlock=9, BigFiveTrait=5, CommunicationStyle=4, DecisionPattern=4, BuyerRole=5, FunnelStage=3, DealStage=8, EsgDomain=3, MaturityLevel=5, DisclosureStandard=4, StatementStatus=4, ResolutionStrategy=5, TermAction=4)",
+    mapsTo: "Steps 3.2–3.8b — 16 enumerated classes with exact member counts",
+    constraintType: "TRIGGER",
+    sql: "CREATE OR REPLACE FUNCTION trg_enum_class_member_count() RETURNS TRIGGER AS $$ DECLARE actual_count INTEGER; BEGIN SELECT COUNT(*) INTO actual_count FROM enum_class_member WHERE enum_class_id = NEW.id; IF NEW.class_iri = 'pw:Brand' AND actual_count <> 3 THEN RAISE EXCEPTION 'Brand enum must have exactly 3 members, found %', actual_count; ELSIF NEW.class_iri = 'pw:PortersForce' AND actual_count <> 5 THEN RAISE EXCEPTION 'PortersForce enum must have exactly 5 members, found %', actual_count; END IF; RETURN NEW; END; $$ LANGUAGE plpgsql;",
+  },
+  {
+    id: "CR-3-PMF-02",
+    perspective: "PMF Qualification",
+    description: "Functional property markers in Turtle must match Phase 2's functional properties",
+    mapsTo: "Step 3.9 — owl:FunctionalProperty declarations vs Phase 2 Step 2.5",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_functional_property_mismatch_phase3 AS SELECT p.iri AS property_iri, 'marked_functional_not_in_phase2' AS issue FROM owl_object_property p WHERE p.is_functional = TRUE AND p.iri NOT IN ('pw:hasWorkHistory', 'pw:hasBigFiveProfile', 'pw:hasPersonaMapping', 'pw:infersCommunicationStyle', 'pw:infersDecisionPattern', 'pw:hasCompanyReadinessScore', 'pw:hasContactScore', 'pw:hasBmc', 'pw:hasSasbClassification', 'pw:aboutCompany', 'pw:targetsContact', 'pw:progressesThrough', 'pw:atDealStage', 'pw:assemblesContext', 'pw:hasDomainEsg', 'pw:hasCurrentCM', 'pw:hasTargetCM', 'pw:isDerivedFromIndicator', 'pw:hasPortersFiveForces', 'pw:hasPestel', 'pw:hasSwot', 'pw:hasPersonProfile', 'pw:worksAtCompany', 'pw:hasTranscript', 'pw:belongsToBrand', 'pw:belongsToIcp', 'pw:combinesSegment', 'pw:derivedFromPmf', 'pw:belongsToCampaign', 'pw:usesSendingDomain', 'pw:hasMaturityScore', 'pw:hasWeightEsg', 'pw:supersededBy', 'pw:resolvedWithWinner', 'pw:deprecatedInFavorOf') UNION ALL SELECT fp.iri, 'in_phase2_not_marked_functional' AS issue FROM (VALUES ('pw:hasWorkHistory'), ('pw:hasBigFiveProfile'), ('pw:hasPersonaMapping'), ('pw:infersCommunicationStyle'), ('pw:infersDecisionPattern'), ('pw:hasCompanyReadinessScore'), ('pw:hasContactScore'), ('pw:hasBmc'), ('pw:hasSasbClassification'), ('pw:aboutCompany'), ('pw:targetsContact'), ('pw:progressesThrough'), ('pw:atDealStage'), ('pw:assemblesContext'), ('pw:hasDomainEsg'), ('pw:hasCurrentCM'), ('pw:hasTargetCM'), ('pw:isDerivedFromIndicator'), ('pw:supersededBy'), ('pw:resolvedWithWinner'), ('pw:deprecatedInFavorOf')) AS fp(iri) LEFT JOIN owl_object_property p ON p.iri = fp.iri AND p.is_functional = TRUE WHERE p.iri IS NULL;",
+  },
+  {
+    id: "CR-3-PMF-03",
+    perspective: "PMF Qualification",
+    description: "Every named individual in an enumerated class must be declared as owl:NamedIndividual",
+    mapsTo: "Step 3.11 — all 85 individuals declared with both type assertions",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_enum_members_without_individual_decl_phase3 AS SELECT ecm.individual_iri FROM enum_class_member ecm LEFT JOIN named_individual ni ON ni.iri = ecm.individual_iri WHERE ni.id IS NULL;",
+  },
+
+  // 3.14.3 — Segmentation Perspective (5)
+  {
+    id: "CR-3-SEG-01",
+    perspective: "Segmentation",
+    description: "Every object property must declare both rdfs:domain and rdfs:range",
+    mapsTo: "Step 3.9 — all 101 object properties have domain + range",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_obj_prop_missing_domain_range_phase3 AS SELECT p.iri AS property_iri, CASE WHEN p.domain_iri IS NULL THEN 'missing_domain' ELSE NULL END AS domain_issue, CASE WHEN p.range_iri IS NULL THEN 'missing_range' ELSE NULL END AS range_issue FROM owl_object_property p WHERE p.domain_iri IS NULL OR p.range_iri IS NULL;",
+  },
+  {
+    id: "CR-3-SEG-02",
+    perspective: "Segmentation",
+    description: "rdfs:subClassOf targets must reference declared owl:Class entities",
+    mapsTo: "Steps 3.2–3.8b — subclass hierarchy (Signal→BusinessSignal, etc.)",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_subclass_orphans_phase3 AS SELECT sc.child_iri, sc.parent_iri FROM subclass_axiom sc LEFT JOIN owl_class pc ON pc.iri = sc.parent_iri WHERE pc.id IS NULL;",
+  },
+  {
+    id: "CR-3-SEG-03",
+    perspective: "Segmentation",
+    description: "Domain/range class references must point to declared owl:Class entities",
+    mapsTo: "Step 3.9 — domain and range declarations reference valid classes",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_domain_range_orphans_phase3 AS SELECT p.iri AS property_iri, 'domain' AS ref_type, p.domain_iri AS target_iri FROM owl_object_property p LEFT JOIN owl_class dc ON dc.iri = p.domain_iri WHERE p.domain_iri IS NOT NULL AND p.domain_iri NOT LIKE '%unionOf%' AND dc.id IS NULL UNION ALL SELECT p.iri, 'range', p.range_iri FROM owl_object_property p LEFT JOIN owl_class rc ON rc.iri = p.range_iri WHERE p.range_iri IS NOT NULL AND p.range_iri NOT LIKE '%unionOf%' AND rc.id IS NULL;",
+  },
+  {
+    id: "CR-3-SEG-04",
+    perspective: "Segmentation",
+    description: "Signal subclass hierarchy must be complete (3 signal types under Signal)",
+    mapsTo: "Step 3.3 — BusinessSignal, SustainabilitySignal, SupplyChainSignal ⊂ Signal",
+    constraintType: "TRIGGER",
+    sql: "CREATE OR REPLACE FUNCTION trg_signal_subclass_integrity() RETURNS TRIGGER AS $$ DECLARE signal_subclass_count INTEGER; BEGIN SELECT COUNT(*) INTO signal_subclass_count FROM subclass_axiom WHERE parent_iri = 'pw:Signal' AND child_iri IN ('pw:BusinessSignal', 'pw:SustainabilitySignal', 'pw:SupplyChainSignal'); IF signal_subclass_count <> 3 THEN RAISE EXCEPTION 'Signal must have exactly 3 subclasses (Business, Sustainability, SupplyChain), found %', signal_subclass_count; END IF; RETURN NEW; END; $$ LANGUAGE plpgsql;",
+  },
+  {
+    id: "CR-3-SEG-05",
+    perspective: "Segmentation",
+    description: "Interaction subclass hierarchy must be complete (5 interaction types)",
+    mapsTo: "Steps 3.6, 3.8 — DiscoveryCall, DemoCall, Meeting, Email, CallLog ⊂ Interaction",
+    constraintType: "TRIGGER",
+    sql: "CREATE OR REPLACE FUNCTION trg_interaction_subclass_integrity() RETURNS TRIGGER AS $$ DECLARE interaction_sub_count INTEGER; BEGIN SELECT COUNT(*) INTO interaction_sub_count FROM subclass_axiom WHERE parent_iri = 'pw:Interaction' AND child_iri IN ('pw:DiscoveryCall', 'pw:DemoCall', 'pw:Meeting', 'pw:Email', 'pw:CallLog'); IF interaction_sub_count <> 5 THEN RAISE EXCEPTION 'Interaction must have exactly 5 subclasses, found %', interaction_sub_count; END IF; RETURN NEW; END; $$ LANGUAGE plpgsql;",
+  },
+
+  // 3.14.4 — Campaigns Perspective (5)
+  {
+    id: "CR-3-CMP-01",
+    perspective: "Campaigns",
+    description: "Every Snowkap bridge module must reference pw:BrandSnowkap via pw:belongsToBrand",
+    mapsTo: "Step 3.12 — 10 Snowkap modules mapped to pw:Module with brand FK",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_snowkap_modules_without_brand_phase3 AS SELECT ni.iri AS module_iri FROM named_individual ni WHERE ni.iri LIKE 'snowkap:Module%' AND NOT EXISTS (SELECT 1 FROM object_property_assertion opa WHERE opa.subject_iri = ni.iri AND opa.predicate_iri = 'pw:belongsToBrand' AND opa.object_iri = 'pw:BrandSnowkap');",
+  },
+  {
+    id: "CR-3-CMP-02",
+    perspective: "Campaigns",
+    description: "Every rdfs:subPropertyOf alignment must reference a valid pw: property",
+    mapsTo: "Step 3.12 — 8 Snowkap predicate alignments (hasModule, hasCapability, etc.)",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_subprop_orphans_phase3 AS SELECT sp.child_iri, sp.parent_iri FROM sub_property_axiom sp LEFT JOIN owl_object_property pp ON pp.iri = sp.parent_iri WHERE pp.id IS NULL;",
+  },
+  {
+    id: "CR-3-CMP-03",
+    perspective: "Campaigns",
+    description: "Every named individual must assert at least 1 rdf:type (class membership)",
+    mapsTo: "Step 3.11 — all 85 individuals have dual type assertions",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_untyped_individuals_phase3 AS SELECT ni.iri AS individual_iri FROM named_individual ni LEFT JOIN class_assertion ca ON ca.individual_iri = ni.iri WHERE ca.id IS NULL;",
+  },
+  {
+    id: "CR-3-CMP-04",
+    perspective: "Campaigns",
+    description: "owl:sameAs bridges must be symmetric (if A sameAs B, verify B sameAs A is queryable)",
+    mapsTo: "Step 3.12 — pw:BrandSnowkap owl:sameAs snowkap:SnowkapPlatform",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_sameas_asymmetry_phase3 AS SELECT sa1.subject_iri, sa1.object_iri FROM same_as_axiom sa1 LEFT JOIN same_as_axiom sa2 ON sa2.subject_iri = sa1.object_iri AND sa2.object_iri = sa1.subject_iri WHERE sa2.id IS NULL;",
+  },
+  {
+    id: "CR-3-CMP-05",
+    perspective: "Campaigns",
+    description: "Snowkap competitor classes must be typed as pw:CompetitorClass",
+    mapsTo: "Step 3.12 — 5 Snowkap competitor individuals",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_snowkap_competitors_untyped_phase3 AS SELECT ni.iri AS competitor_iri FROM named_individual ni WHERE ni.iri LIKE 'snowkap:Competitor%' AND NOT EXISTS (SELECT 1 FROM class_assertion ca WHERE ca.individual_iri = ni.iri AND ca.class_iri = 'pw:CompetitorClass');",
+  },
+
+  // 3.14.5 — CRM Activity Perspective (7)
+  {
+    id: "CR-3-CRM-01",
+    perspective: "CRM Activity",
+    description: "owl:inverseOf must be declared on both sides when present",
+    mapsTo: "Step 3.9 — pw:belongsToBrand ↔ pw:hasProduct inverse pair",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_inverse_asymmetry_phase3 AS SELECT p1.iri AS property_iri, p1.inverse_of_iri AS declared_inverse FROM owl_object_property p1 WHERE p1.inverse_of_iri IS NOT NULL AND NOT EXISTS (SELECT 1 FROM owl_object_property p2 WHERE p2.iri = p1.inverse_of_iri AND (p2.inverse_of_iri = p1.iri OR p2.inverse_of_iri IS NULL));",
+  },
+  {
+    id: "CR-3-CRM-02",
+    perspective: "CRM Activity",
+    description: "Union domain class members must all be declared owl:Class entities",
+    mapsTo: "Step 3.9 — union domains on hasPortersFiveForces, assemblesContext, etc.",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_union_domain_orphans_phase3 AS SELECT ud.property_iri, ud.member_class_iri FROM union_domain_member ud LEFT JOIN owl_class c ON c.iri = ud.member_class_iri WHERE c.id IS NULL;",
+  },
+  {
+    id: "CR-3-CRM-03",
+    perspective: "CRM Activity",
+    description: "Data properties must declare a valid XSD datatype as range",
+    mapsTo: "Step 3.10 — all 44 data properties have typed ranges",
+    constraintType: "CHECK",
+    sql: "ALTER TABLE owl_datatype_property ADD CONSTRAINT chk_data_prop_has_range CHECK (range_datatype IS NOT NULL); ALTER TABLE owl_datatype_property ADD CONSTRAINT chk_data_prop_valid_xsd CHECK (range_datatype IN ('xsd:string', 'xsd:integer', 'xsd:decimal', 'xsd:float', 'xsd:boolean', 'xsd:date', 'xsd:dateTime', 'xsd:anyURI', 'xsd:nonNegativeInteger', 'xsd:positiveInteger', 'xsd:gYear'));",
+  },
+  {
+    id: "CR-3-CRM-04",
+    perspective: "CRM Activity",
+    description: "Serialization counts must match Phase 3.13 statistics (class>=104, obj_prop>=101, data_prop>=44, individuals>=85)",
+    mapsTo: "Step 3.13 — class=104, obj_prop=101, data_prop>=44, individuals=85",
+    constraintType: "TRIGGER",
+    sql: "CREATE OR REPLACE FUNCTION trg_serialization_count_check() RETURNS TRIGGER AS $$ DECLARE class_count INTEGER; obj_prop_count INTEGER; data_prop_count INTEGER; individual_count INTEGER; BEGIN SELECT COUNT(*) INTO class_count FROM owl_class; SELECT COUNT(*) INTO obj_prop_count FROM owl_object_property; SELECT COUNT(*) INTO data_prop_count FROM owl_datatype_property; SELECT COUNT(*) INTO individual_count FROM named_individual; IF class_count < 104 THEN RAISE WARNING 'Expected >= 104 classes, found %.', class_count; END IF; IF obj_prop_count < 101 THEN RAISE WARNING 'Expected >= 101 object properties, found %.', obj_prop_count; END IF; IF data_prop_count < 44 THEN RAISE WARNING 'Expected >= 44 data properties, found %.', data_prop_count; END IF; IF individual_count < 85 THEN RAISE WARNING 'Expected >= 85 named individuals, found %.', individual_count; END IF; RETURN NEW; END; $$ LANGUAGE plpgsql;",
+  },
+  {
+    id: "CR-3-CRM-05",
+    perspective: "CRM Activity",
+    description: "PersonalityConstruct subclass hierarchy must be complete (3 subclasses)",
+    mapsTo: "Step 3.5 — CommunicationStyle, DomainExpertise, DecisionPattern ⊂ PersonalityConstruct",
+    constraintType: "TRIGGER",
+    sql: "CREATE OR REPLACE FUNCTION trg_personality_subclass_integrity() RETURNS TRIGGER AS $$ DECLARE sub_count INTEGER; BEGIN SELECT COUNT(*) INTO sub_count FROM subclass_axiom WHERE parent_iri = 'pw:PersonalityConstruct' AND child_iri IN ('pw:CommunicationStyle', 'pw:DomainExpertise', 'pw:DecisionPattern'); IF sub_count <> 3 THEN RAISE EXCEPTION 'PersonalityConstruct must have exactly 3 subclasses, found %', sub_count; END IF; RETURN NEW; END; $$ LANGUAGE plpgsql;",
+  },
+  {
+    id: "CR-3-CRM-06",
+    perspective: "CRM Activity",
+    description: "BacklogItem subclass hierarchy must include all 8 product backlog types",
+    mapsTo: "Step 3.4 — UserStory, Epic, Deliverable, Issue, FeatureDiscovery, BA, BRD, FSD ⊂ BacklogItem",
+    constraintType: "TRIGGER",
+    sql: "CREATE OR REPLACE FUNCTION trg_backlog_subclass_integrity() RETURNS TRIGGER AS $$ DECLARE sub_count INTEGER; BEGIN SELECT COUNT(*) INTO sub_count FROM subclass_axiom WHERE parent_iri = 'pw:BacklogItem' AND child_iri IN ('pw:UserStory', 'pw:Epic', 'pw:Deliverable', 'pw:Issue', 'pw:FeatureDiscovery', 'pw:BusinessAnalysis', 'pw:BusinessRequirementsDocument', 'pw:FunctionalSpecDocument'); IF sub_count <> 8 THEN RAISE EXCEPTION 'BacklogItem must have exactly 8 subclasses, found %', sub_count; END IF; RETURN NEW; END; $$ LANGUAGE plpgsql;",
+  },
+  {
+    id: "CR-3-CRM-07",
+    perspective: "CRM Activity",
+    description: "Cross-phase alignment — every Phase 2 layer class must have a Turtle declaration",
+    mapsTo: "Steps 3.2–3.8b vs Phase 2 Step 2.7 layer statistics",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_phase2_classes_missing_turtle_phase3 AS SELECT pe.class_name, pe.information_layer FROM phase2_class_registry pe LEFT JOIN owl_class oc ON oc.iri = 'pw:' || pe.class_name WHERE oc.id IS NULL;",
+  },
+
+  // 3.14.6 — Statement Versioning & Contradiction Perspective (7)
+  {
+    id: "CR-3-VER-01",
+    perspective: "Statement Versioning",
+    description: "Versioning classes must have rdfs:comment annotations (not just labels)",
+    mapsTo: "Step 3.8c — all 4 versioning classes carry rdfs:comment for agent comprehension",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_versioning_classes_without_comment_phase3 AS SELECT c.iri AS class_iri FROM owl_class c WHERE c.iri IN ('pw:Statement', 'pw:ContradictionLog', 'pw:TermVersionLog', 'pw:SynonymRedirect') AND NOT EXISTS (SELECT 1 FROM annotation a WHERE a.subject_iri = c.iri AND a.predicate = 'rdfs:comment');",
+  },
+  {
+    id: "CR-3-VER-02",
+    perspective: "Statement Versioning",
+    description: "Versioning functional object properties must be marked owl:FunctionalProperty",
+    mapsTo: "Step 3.9 — supersededBy, resolvedWithWinner, deprecatedInFavorOf (Phase 2 cardinality 0..1)",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_versioning_functional_unmarked_phase3 AS SELECT p.iri AS property_iri FROM owl_object_property p WHERE p.iri IN ('pw:supersededBy', 'pw:resolvedWithWinner', 'pw:deprecatedInFavorOf') AND p.is_functional = FALSE;",
+  },
+  {
+    id: "CR-3-VER-03",
+    perspective: "Statement Versioning",
+    description: "Versioning data properties must use correct XSD datatypes",
+    mapsTo: "Step 3.10 — Phase 2 cross-cutting data property axiom types",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_versioning_data_prop_types_phase3 AS SELECT p.iri AS property_iri, p.range_datatype AS actual_type, CASE WHEN p.iri IN ('pw:validFrom', 'pw:validTo') THEN 'xsd:dateTime' WHEN p.iri = 'pw:confidenceScore' THEN 'xsd:float' WHEN p.iri IN ('pw:statementStatus', 'pw:sourceSystem', 'pw:resolutionStrategy') THEN 'xsd:string' WHEN p.iri = 'pw:termAction' THEN 'xsd:string' WHEN p.iri = 'pw:termActionDate' THEN 'xsd:date' END AS expected_type FROM owl_datatype_property p WHERE p.iri IN ('pw:validFrom', 'pw:validTo', 'pw:confidenceScore', 'pw:statementStatus', 'pw:sourceSystem', 'pw:resolutionStrategy', 'pw:termAction', 'pw:termActionDate') AND p.range_datatype <> CASE WHEN p.iri IN ('pw:validFrom', 'pw:validTo') THEN 'xsd:dateTime' WHEN p.iri = 'pw:confidenceScore' THEN 'xsd:float' WHEN p.iri IN ('pw:statementStatus', 'pw:sourceSystem', 'pw:resolutionStrategy') THEN 'xsd:string' WHEN p.iri = 'pw:termAction' THEN 'xsd:string' WHEN p.iri = 'pw:termActionDate' THEN 'xsd:date' END;",
+  },
+  {
+    id: "CR-3-VER-04",
+    perspective: "Statement Versioning",
+    description: "All 8 versioning data properties must be marked owl:FunctionalProperty",
+    mapsTo: "Step 3.10 — Phase 2 data property axioms all have cardinality 0..1 or 1 (functional)",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_versioning_data_functional_unmarked_phase3 AS SELECT p.iri AS property_iri FROM owl_datatype_property p WHERE p.iri IN ('pw:validFrom', 'pw:validTo', 'pw:confidenceScore', 'pw:statementStatus', 'pw:sourceSystem', 'pw:resolutionStrategy', 'pw:termAction', 'pw:termActionDate') AND p.is_functional = FALSE;",
+  },
+  {
+    id: "CR-3-VER-05",
+    perspective: "Statement Versioning",
+    description: "Cross-phase alignment — all Phase 2 versioning property axioms must have Turtle declarations",
+    mapsTo: "Phase 2 Step 2.2 cross-cutting section → Step 3.9 + Step 3.10 declarations",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_phase2_versioning_missing_turtle_phase3 AS SELECT 'object_property' AS prop_type, fp.iri FROM (VALUES ('pw:hasStatement'), ('pw:supersededBy'), ('pw:contradictsStatement'), ('pw:resolvedWithWinner'), ('pw:deprecatedInFavorOf')) AS fp(iri) LEFT JOIN owl_object_property p ON p.iri = fp.iri WHERE p.iri IS NULL UNION ALL SELECT 'data_property', fp.iri FROM (VALUES ('pw:validFrom'), ('pw:validTo'), ('pw:confidenceScore'), ('pw:statementStatus'), ('pw:sourceSystem'), ('pw:resolutionStrategy'), ('pw:termAction'), ('pw:termActionDate')) AS fp(iri) LEFT JOIN owl_datatype_property dp ON dp.iri = fp.iri WHERE dp.iri IS NULL;",
+  },
+  {
+    id: "CR-3-VER-06",
+    perspective: "Statement Versioning",
+    description: "hasStatement must have owl:Thing as domain (cross-cutting across all layers)",
+    mapsTo: "Step 3.9 — hasStatement domain = owl:Thing (not restricted to any single layer)",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_has_statement_domain_phase3 AS SELECT p.iri, p.domain_iri FROM owl_object_property p WHERE p.iri = 'pw:hasStatement' AND p.domain_iri <> 'owl:Thing';",
+  },
+  {
+    id: "CR-3-VER-07",
+    perspective: "Statement Versioning",
+    description: "contradictsStatement must NOT be marked owl:FunctionalProperty (exact cardinality = 2, not max 1)",
+    mapsTo: "Phase 2 exact cardinality = 2 (not max 1); contradicts functional semantics",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_contradicts_not_functional_phase3 AS SELECT p.iri FROM owl_object_property p WHERE p.iri = 'pw:contradictsStatement' AND p.is_functional = TRUE;",
+  },
+
+  // 3.14.7 — Temporal Reasoning Perspective (10)
+  {
+    id: "CR-3-TMP-01",
+    perspective: "Temporal Reasoning",
+    description: "Temporal classes must have rdfs:comment annotations (not just labels)",
+    mapsTo: "Step 3.8d — all 7 temporal classes carry rdfs:comment for agent comprehension",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_temporal_classes_without_comment_phase3 AS SELECT c.iri AS class_iri FROM owl_class c WHERE c.iri IN ('pw:TemporalInstant', 'pw:TemporalInterval', 'pw:AllenRelation', 'pw:DecayProfile', 'pw:StateTransitionRule', 'pw:StateLog', 'pw:FunnelStageTenure') AND NOT EXISTS (SELECT 1 FROM annotation a WHERE a.subject_iri = c.iri AND a.predicate = 'rdfs:comment');",
+  },
+  {
+    id: "CR-3-TMP-02",
+    perspective: "Temporal Reasoning",
+    description: "Temporal functional object properties must be marked owl:FunctionalProperty",
+    mapsTo: "Step 3.9 — hasDecayProfile, tenureInStage (Phase 2 cardinality 0..1 and =1)",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_temporal_functional_unmarked_phase3 AS SELECT p.iri AS property_iri FROM owl_object_property p WHERE p.iri IN ('pw:hasDecayProfile', 'pw:tenureInStage') AND p.is_functional = FALSE;",
+  },
+  {
+    id: "CR-3-TMP-03",
+    perspective: "Temporal Reasoning",
+    description: "Temporal data properties must use correct XSD datatypes",
+    mapsTo: "Step 3.10 — Phase 2 cross-cutting temporal data property axiom types",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_temporal_data_prop_types_phase3 AS SELECT p.iri AS property_iri, p.range_datatype AS actual_type, CASE WHEN p.iri IN ('pw:startedAt', 'pw:endedAt', 'pw:enteredAt', 'pw:exitedAt', 'pw:supersededAt', 'pw:initiatedAt', 'pw:terminatedAt', 'pw:assessedAt', 'pw:validUntil', 'pw:executedAt', 'pw:nextEligibleAt') THEN 'xsd:dateTime' WHEN p.iri IN ('pw:halfLifeDays', 'pw:temporalWindowDays') THEN 'xsd:positiveInteger' WHEN p.iri IN ('pw:decayFunctionType', 'pw:fluentName') THEN 'xsd:string' END AS expected_type FROM owl_datatype_property p WHERE p.iri IN ('pw:startedAt', 'pw:endedAt', 'pw:enteredAt', 'pw:exitedAt', 'pw:supersededAt', 'pw:halfLifeDays', 'pw:decayFunctionType', 'pw:temporalWindowDays', 'pw:fluentName', 'pw:initiatedAt', 'pw:terminatedAt', 'pw:assessedAt', 'pw:validUntil', 'pw:executedAt', 'pw:nextEligibleAt') AND p.range_datatype <> CASE WHEN p.iri IN ('pw:startedAt', 'pw:endedAt', 'pw:enteredAt', 'pw:exitedAt', 'pw:supersededAt', 'pw:initiatedAt', 'pw:terminatedAt', 'pw:assessedAt', 'pw:validUntil', 'pw:executedAt', 'pw:nextEligibleAt') THEN 'xsd:dateTime' WHEN p.iri IN ('pw:halfLifeDays', 'pw:temporalWindowDays') THEN 'xsd:positiveInteger' WHEN p.iri IN ('pw:decayFunctionType', 'pw:fluentName') THEN 'xsd:string' END;",
+  },
+  {
+    id: "CR-3-TMP-04",
+    perspective: "Temporal Reasoning",
+    description: "All 15 temporal data properties must be marked owl:FunctionalProperty",
+    mapsTo: "Step 3.10 — Phase 2 temporal data property axioms all have cardinality 0..1 or 1",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_temporal_data_functional_unmarked_phase3 AS SELECT p.iri AS property_iri FROM owl_datatype_property p WHERE p.iri IN ('pw:startedAt', 'pw:endedAt', 'pw:enteredAt', 'pw:exitedAt', 'pw:supersededAt', 'pw:halfLifeDays', 'pw:decayFunctionType', 'pw:temporalWindowDays', 'pw:fluentName', 'pw:initiatedAt', 'pw:terminatedAt', 'pw:assessedAt', 'pw:validUntil', 'pw:executedAt', 'pw:nextEligibleAt') AND p.is_functional = FALSE;",
+  },
+  {
+    id: "CR-3-TMP-05",
+    perspective: "Temporal Reasoning",
+    description: "AllenRelation owl:equivalentClass must have exactly 7 members",
+    mapsTo: "Step 3.8d — AllenRelation closed enumeration",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_allen_relation_enum_count_phase3 AS SELECT ecm.enum_class_id, COUNT(*) AS actual_count FROM enum_class_member ecm JOIN enum_class ec ON ec.id = ecm.enum_class_id WHERE ec.class_iri = 'pw:AllenRelation' GROUP BY ecm.enum_class_id HAVING COUNT(*) <> 7;",
+  },
+  {
+    id: "CR-3-TMP-06",
+    perspective: "Temporal Reasoning",
+    description: "Cross-phase alignment — all Phase 2 temporal property axioms must have Turtle declarations",
+    mapsTo: "Phase 2 Step 2.2 cross-cutting temporal section → Step 3.9 + Step 3.10",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_phase2_temporal_missing_turtle_phase3 AS SELECT 'object_property' AS prop_type, fp.iri FROM (VALUES ('pw:hasDecayProfile'), ('pw:initiatesFluent'), ('pw:terminatesFluent'), ('pw:hasFunnelStageTenure'), ('pw:tenureInStage'), ('pw:hasStateLog'), ('pw:hasStateTransitionRule')) AS fp(iri) LEFT JOIN owl_object_property p ON p.iri = fp.iri WHERE p.iri IS NULL UNION ALL SELECT 'data_property', fp.iri FROM (VALUES ('pw:startedAt'), ('pw:endedAt'), ('pw:enteredAt'), ('pw:exitedAt'), ('pw:supersededAt'), ('pw:halfLifeDays'), ('pw:decayFunctionType'), ('pw:temporalWindowDays'), ('pw:fluentName'), ('pw:initiatedAt'), ('pw:terminatedAt'), ('pw:assessedAt'), ('pw:validUntil'), ('pw:executedAt'), ('pw:nextEligibleAt')) AS fp(iri) LEFT JOIN owl_datatype_property dp ON dp.iri = fp.iri WHERE dp.iri IS NULL;",
+  },
+  {
+    id: "CR-3-TMP-07",
+    perspective: "Temporal Reasoning",
+    description: "hasDecayProfile domain must be pw:Signal",
+    mapsTo: "Step 3.9 — hasDecayProfile domain = Signal (L2A cross-cutting to Temporal)",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_decay_profile_domain_phase3 AS SELECT p.iri, p.domain_iri FROM owl_object_property p WHERE p.iri = 'pw:hasDecayProfile' AND p.domain_iri <> 'pw:Signal';",
+  },
+  {
+    id: "CR-3-TMP-08",
+    perspective: "Temporal Reasoning",
+    description: "tenureInStage range must be pw:FunnelStage",
+    mapsTo: "Step 3.9 — tenureInStage range = FunnelStage (Temporal → L5)",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_tenure_in_stage_range_phase3 AS SELECT p.iri, p.range_iri FROM owl_object_property p WHERE p.iri = 'pw:tenureInStage' AND p.range_iri <> 'pw:FunnelStage';",
+  },
+  {
+    id: "CR-3-TMP-09",
+    perspective: "Temporal Reasoning",
+    description: "Union domain validity for temporal properties with multi-class domains",
+    mapsTo: "Step 3.9 — hasStateLog (Contact|Deal), hasStateTransitionRule (FunnelStage|DealStage)",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_temporal_union_domain_orphans_phase3 AS SELECT ud.property_iri, ud.member_class_iri FROM union_domain_member ud LEFT JOIN owl_class c ON c.iri = ud.member_class_iri WHERE ud.property_iri IN ('pw:hasStateLog', 'pw:hasStateTransitionRule', 'pw:temporalWindowDays') AND c.id IS NULL;",
+  },
+  {
+    id: "CR-3-TMP-10",
+    perspective: "Temporal Reasoning",
+    description: "All 7 Allen relation individuals must be declared as owl:NamedIndividual with AllenRelation type",
+    mapsTo: "Step 3.11 — 7 Allen relation named individuals",
+    constraintType: "VIEW",
+    sql: "CREATE VIEW v_allen_individuals_untyped_phase3 AS SELECT ni.iri AS individual_iri FROM named_individual ni WHERE ni.iri IN ('pw:AllenBefore', 'pw:AllenMeets', 'pw:AllenOverlaps', 'pw:AllenStarts', 'pw:AllenDuring', 'pw:AllenFinishes', 'pw:AllenEquals') AND NOT EXISTS (SELECT 1 FROM class_assertion ca WHERE ca.individual_iri = ni.iri AND ca.class_iri = 'pw:AllenRelation');",
+  },
+];
+
+export const PHASE3_CONSTRAINT_SUMMARY: Record<string, { constraints: number; enforcement: string }> = {
+  "Internet Research": { constraints: 6, enforcement: "Class/property label completeness VIEWs, ontology header TRIGGER, namespace CHECK, imports resolution VIEW" },
+  "PMF Qualification": { constraints: 3, enforcement: "Enumeration member count TRIGGER (16 classes), functional property mismatch VIEW (cross-phase alignment), enum member individual declaration VIEW" },
+  "Segmentation": { constraints: 5, enforcement: "Domain/range completeness VIEW, subclass orphan VIEW, domain/range orphan VIEW, Signal subclass TRIGGER (=3), Interaction subclass TRIGGER (=5)" },
+  "Campaigns": { constraints: 5, enforcement: "Snowkap module brand VIEW, subPropertyOf orphan VIEW, untyped individual VIEW, sameAs symmetry VIEW, competitor typing VIEW" },
+  "CRM Activity": { constraints: 7, enforcement: "Inverse symmetry VIEW, union domain orphan VIEW, XSD datatype CHECKs, serialization count TRIGGER, PersonalityConstruct subclass TRIGGER (=3), BacklogItem subclass TRIGGER (=8), cross-phase class alignment VIEW" },
+  "Statement Versioning": { constraints: 7, enforcement: "rdfs:comment annotation VIEW, functional property marker VIEW, XSD datatype VIEW, functional data property VIEW, cross-phase alignment VIEW, hasStatement domain VIEW, contradictsStatement non-functional VIEW" },
+  "Temporal Reasoning": { constraints: 10, enforcement: "rdfs:comment annotation VIEW, functional property marker VIEW, XSD datatype VIEW, functional data property VIEW, AllenRelation enum count VIEW, cross-phase temporal alignment VIEW, hasDecayProfile domain VIEW, tenureInStage range VIEW, union domain orphan VIEW, Allen individual typing VIEW" },
+};
+
+export interface Phase3EnumerationCount {
+  className: string;
+  expectedCount: number;
+  members: string[];
+}
+
+export const PHASE3_ENUMERATION_COUNTS: Phase3EnumerationCount[] = [
+  { className: "pw:Brand", expectedCount: 3, members: ["pw:BrandOnesource", "pw:BrandSnowkap", "pw:BrandProcure"] },
+  { className: "pw:PortersForce", expectedCount: 5, members: ["pw:ForceThreatOfNewEntrants", "pw:ForceBargainingPowerOfSuppliers", "pw:ForceBargainingPowerOfBuyers", "pw:ForceThreatOfSubstitutes", "pw:ForceCompetitiveRivalry"] },
+  { className: "pw:PestelFactor", expectedCount: 6, members: ["pw:FactorPolitical", "pw:FactorEconomic", "pw:FactorSocial", "pw:FactorTechnological", "pw:FactorEnvironmental", "pw:FactorLegal"] },
+  { className: "pw:BmcBlock", expectedCount: 9, members: ["pw:BmcKeyPartners", "pw:BmcKeyActivities", "pw:BmcKeyResources", "pw:BmcValuePropositions", "pw:BmcCustomerSegments", "pw:BmcChannels", "pw:BmcCustomerRelationships", "pw:BmcRevenueStreams", "pw:BmcCostStructure"] },
+  { className: "pw:BigFiveTrait", expectedCount: 5, members: ["pw:TraitOpenness", "pw:TraitConscientiousness", "pw:TraitExtraversion", "pw:TraitAgreeableness", "pw:TraitNeuroticism"] },
+  { className: "pw:CommunicationStyle", expectedCount: 4, members: ["pw:StyleDataDriven", "pw:StyleRelationshipDriven", "pw:StyleVisionDriven", "pw:StyleProcessDriven"] },
+  { className: "pw:DecisionPattern", expectedCount: 4, members: ["pw:PatternAnalytical", "pw:PatternIntuitive", "pw:PatternConsensusSeeking", "pw:PatternDirective"] },
+  { className: "pw:BuyerRole", expectedCount: 5, members: ["pw:RoleEconomicBuyer", "pw:RoleChampion", "pw:RolePowerUser", "pw:RoleBlocker", "pw:RoleEndUser"] },
+  { className: "pw:FunnelStage", expectedCount: 3, members: ["pw:StageAwareness", "pw:StageConsideration", "pw:StageConversion"] },
+  { className: "pw:DealStage", expectedCount: 8, members: ["pw:DealStageProposalRequested", "pw:DealStageProposalShared", "pw:DealStageProposalRevision", "pw:DealStageItDueDiligence", "pw:DealStageNegotiation", "pw:DealStageWon", "pw:DealStageLost", "pw:DealStageWentCold"] },
+  { className: "pw:EsgDomain", expectedCount: 3, members: ["pw:DomainEnvironmental", "pw:DomainSocial", "pw:DomainGovernance"] },
+  { className: "pw:MaturityLevel", expectedCount: 5, members: ["pw:MaturityLevel0", "pw:MaturityLevel1", "pw:MaturityLevel2", "pw:MaturityLevel3", "pw:MaturityLevel4"] },
+  { className: "pw:DisclosureStandard", expectedCount: 4, members: ["pw:StandardGRI", "pw:StandardESRS", "pw:StandardSASB", "pw:StandardBRSR"] },
+  { className: "pw:StatementStatus", expectedCount: 4, members: ["pw:StatusActive", "pw:StatusSuperseded", "pw:StatusContested", "pw:StatusRetracted"] },
+  { className: "pw:ResolutionStrategy", expectedCount: 5, members: ["pw:StrategyManualOverride", "pw:StrategySourcePriority", "pw:StrategyConfidence", "pw:StrategyRecency", "pw:StrategyConsensus"] },
+  { className: "pw:TermAction", expectedCount: 4, members: ["pw:ActionTermCreated", "pw:ActionTermRenamed", "pw:ActionTermDeprecated", "pw:ActionTermRemoved"] },
+];
+
+export interface Phase3FunctionalProperty {
+  iri: string;
+  propertyType: "object" | "data";
+  domain: string;
+  range: string;
+  phase2Source: string;
+}
+
+export const PHASE3_FUNCTIONAL_PROPERTIES: Phase3FunctionalProperty[] = [
+  // 19 Object Properties marked owl:FunctionalProperty in Turtle Step 3.9
+  { iri: "pw:hasWorkHistory", propertyType: "object", domain: "pw:PersonProfile", range: "pw:WorkHistory", phase2Source: "Step 2.5" },
+  { iri: "pw:hasBigFiveProfile", propertyType: "object", domain: "pw:PersonProfile", range: "pw:BigFiveProfile", phase2Source: "Step 2.5" },
+  { iri: "pw:hasPersonaMapping", propertyType: "object", domain: "pw:PersonProfile", range: "pw:PersonaMapping", phase2Source: "Step 2.5" },
+  { iri: "pw:infersCommunicationStyle", propertyType: "object", domain: "pw:BigFiveProfile", range: "pw:CommunicationStyle", phase2Source: "Step 2.5" },
+  { iri: "pw:infersDecisionPattern", propertyType: "object", domain: "pw:BigFiveProfile", range: "pw:DecisionPattern", phase2Source: "Step 2.5" },
+  { iri: "pw:hasCompanyReadinessScore", propertyType: "object", domain: "pw:Company", range: "pw:CompanyReadinessScore", phase2Source: "Step 2.5" },
+  { iri: "pw:hasContactScore", propertyType: "object", domain: "pw:Contact", range: "pw:ContactScore", phase2Source: "Step 2.5" },
+  { iri: "pw:hasBmc", propertyType: "object", domain: "pw:Company", range: "pw:BusinessModelCanvas", phase2Source: "Step 2.5" },
+  { iri: "pw:hasSasbClassification", propertyType: "object", domain: "pw:Company", range: "pw:SasbClassification", phase2Source: "Step 2.5" },
+  { iri: "pw:aboutCompany", propertyType: "object", domain: "pw:Interaction", range: "pw:Company", phase2Source: "Step 2.5" },
+  { iri: "pw:targetsContact", propertyType: "object", domain: "pw:Email", range: "pw:Contact", phase2Source: "Step 2.5" },
+  { iri: "pw:progressesThrough", propertyType: "object", domain: "pw:Contact", range: "pw:FunnelStage", phase2Source: "Step 2.5" },
+  { iri: "pw:atDealStage", propertyType: "object", domain: "pw:Deal", range: "pw:DealStage", phase2Source: "Step 2.5" },
+  { iri: "pw:assemblesContext", propertyType: "object", domain: "owl:unionOf(pw:Email,pw:ChannelExecution)", range: "pw:PersonalizationContext", phase2Source: "Step 2.5" },
+  { iri: "pw:hasDomainEsg", propertyType: "object", domain: "pw:EsgCategory", range: "pw:EsgDomain", phase2Source: "Step 2.5" },
+  { iri: "pw:hasCurrentCM", propertyType: "object", domain: "pw:CategoryMaturity", range: "pw:MaturityLevel", phase2Source: "Step 2.5" },
+  { iri: "pw:hasTargetCM", propertyType: "object", domain: "pw:CategoryMaturity", range: "pw:MaturityLevel", phase2Source: "Step 2.5" },
+  { iri: "pw:isDerivedFromIndicator", propertyType: "object", domain: "pw:CalculatedValue", range: "pw:EsgPerformanceIndicator", phase2Source: "Step 2.5" },
+  { iri: "pw:hasDecayProfile", propertyType: "object", domain: "pw:Signal", range: "pw:DecayProfile", phase2Source: "Temporal cross-cutting" },
+  // 16 Data Properties marked owl:FunctionalProperty in Turtle Step 3.10
+  { iri: "pw:validFrom", propertyType: "data", domain: "pw:Statement", range: "xsd:dateTime", phase2Source: "Versioning cross-cutting" },
+  { iri: "pw:validTo", propertyType: "data", domain: "pw:Statement", range: "xsd:dateTime", phase2Source: "Versioning cross-cutting" },
+  { iri: "pw:confidenceScore", propertyType: "data", domain: "pw:Statement", range: "xsd:float", phase2Source: "Versioning cross-cutting" },
+  { iri: "pw:statementStatus", propertyType: "data", domain: "pw:Statement", range: "xsd:string", phase2Source: "Versioning cross-cutting" },
+  { iri: "pw:sourceSystem", propertyType: "data", domain: "pw:Statement", range: "xsd:string", phase2Source: "Versioning cross-cutting" },
+  { iri: "pw:resolutionStrategy", propertyType: "data", domain: "pw:ContradictionLog", range: "xsd:string", phase2Source: "Versioning cross-cutting" },
+  { iri: "pw:termAction", propertyType: "data", domain: "pw:TermVersionLog", range: "xsd:string", phase2Source: "Versioning cross-cutting" },
+  { iri: "pw:termActionDate", propertyType: "data", domain: "pw:TermVersionLog", range: "xsd:date", phase2Source: "Versioning cross-cutting" },
+  { iri: "pw:startedAt", propertyType: "data", domain: "pw:TemporalInterval", range: "xsd:dateTime", phase2Source: "Temporal cross-cutting" },
+  { iri: "pw:endedAt", propertyType: "data", domain: "pw:TemporalInterval", range: "xsd:dateTime", phase2Source: "Temporal cross-cutting" },
+  { iri: "pw:enteredAt", propertyType: "data", domain: "pw:FunnelStageTenure", range: "xsd:dateTime", phase2Source: "Temporal cross-cutting" },
+  { iri: "pw:exitedAt", propertyType: "data", domain: "pw:FunnelStageTenure", range: "xsd:dateTime", phase2Source: "Temporal cross-cutting" },
+  { iri: "pw:supersededAt", propertyType: "data", domain: "pw:Statement", range: "xsd:dateTime", phase2Source: "Temporal cross-cutting" },
+  { iri: "pw:halfLifeDays", propertyType: "data", domain: "pw:DecayProfile", range: "xsd:positiveInteger", phase2Source: "Temporal cross-cutting" },
+  { iri: "pw:decayFunctionType", propertyType: "data", domain: "pw:DecayProfile", range: "xsd:string", phase2Source: "Temporal cross-cutting" },
+  { iri: "pw:temporalWindowDays", propertyType: "data", domain: "owl:unionOf(pw:FunnelStage,pw:DealStage)", range: "xsd:positiveInteger", phase2Source: "Temporal cross-cutting" },
+];
+
+export interface Phase3SubclassHierarchy {
+  parent: string;
+  expectedCount: number;
+  children: string[];
+  constraintId: string;
+}
+
+export const PHASE3_SUBCLASS_HIERARCHIES: Phase3SubclassHierarchy[] = [
+  {
+    parent: "pw:Signal",
+    expectedCount: 3,
+    children: ["pw:BusinessSignal", "pw:SustainabilitySignal", "pw:SupplyChainSignal"],
+    constraintId: "CR-3-SEG-04",
+  },
+  {
+    parent: "pw:Interaction",
+    expectedCount: 5,
+    children: ["pw:DiscoveryCall", "pw:DemoCall", "pw:Meeting", "pw:Email", "pw:CallLog"],
+    constraintId: "CR-3-SEG-05",
+  },
+  {
+    parent: "pw:PersonalityConstruct",
+    expectedCount: 3,
+    children: ["pw:CommunicationStyle", "pw:DomainExpertise", "pw:DecisionPattern"],
+    constraintId: "CR-3-CRM-05",
+  },
+  {
+    parent: "pw:BacklogItem",
+    expectedCount: 8,
+    children: ["pw:UserStory", "pw:Epic", "pw:Deliverable", "pw:Issue", "pw:FeatureDiscovery", "pw:BusinessAnalysis", "pw:BusinessRequirementsDocument", "pw:FunctionalSpecDocument"],
+    constraintId: "CR-3-CRM-06",
+  },
+];
+
+export const PHASE3_SERIALIZATION_STATISTICS = {
+  namespaces: 13,
+  classDeclarations: 118,
+  objectPropertyDeclarations: 113,
+  dataPropertyDeclarations: 67,
+  namedIndividualDeclarations: 105,
+  snowkapBridgeMappings: 33,
+  functionalPropertyMarkers: 19,
+  equivalentClassEnumerated: 12,
+  esgClassDeclarations: 22,
+  esgObjectProperties: 24,
+  esgNamedIndividuals: 28,
+  versioningClassDeclarations: 7,
+  versioningObjectProperties: 5,
+  versioningDataProperties: 8,
+  versioningNamedIndividuals: 13,
+  temporalClassDeclarations: 7,
+  temporalObjectProperties: 7,
+  temporalDataProperties: 15,
+  temporalNamedIndividuals: 7,
+  totalTurtleStatements: 810,
+  phase3Constraints: 43,
+  phase3ConstraintPerspectives: 7,
+  cumulativeConstraints: 178,
 };

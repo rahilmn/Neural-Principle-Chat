@@ -15,7 +15,7 @@ import { useOntology, useUpsertOntology } from "@/hooks/use-ontology";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { ONTOLOGY_PREDICATES, PHASE0_CONSTRAINTS, CASCADING_INVALIDATION_CHAINS, SOURCE_SYSTEM_PRIORITY } from "@shared/schema";
-import { PHASE1_CONSTRAINTS, PHASE2_CONSTRAINTS, SERIALIZATION_STATISTICS, CROSS_LAYER_RELATIONSHIP_MATRIX, FUNCTIONAL_PROPERTIES_SUMMARY, EXACT_CARDINALITY_CONSTRAINTS, LAYER_STATISTICS, LAYER_STATISTICS_TOTALS, AGENT_TRAVERSAL_PATHS, PHASE2_CONSTRAINT_SUMMARY } from "@shared/ontology";
+import { PHASE1_CONSTRAINTS, PHASE2_CONSTRAINTS, SERIALIZATION_STATISTICS, CROSS_LAYER_RELATIONSHIP_MATRIX, FUNCTIONAL_PROPERTIES_SUMMARY, EXACT_CARDINALITY_CONSTRAINTS, LAYER_STATISTICS, LAYER_STATISTICS_TOTALS, AGENT_TRAVERSAL_PATHS, PHASE2_CONSTRAINT_SUMMARY, PHASE3_CONSTRAINTS, PHASE3_CONSTRAINT_SUMMARY, PHASE3_ENUMERATION_COUNTS, PHASE3_FUNCTIONAL_PROPERTIES, PHASE3_SUBCLASS_HIERARCHIES, PHASE3_SERIALIZATION_STATISTICS } from "@shared/ontology";
 
 const LAYERS = [
   {
@@ -508,6 +508,7 @@ export default function OntologyPage() {
   const [phase0Open, setPhase0Open] = useState(false);
   const [phase1Open, setPhase1Open] = useState(false);
   const [phase2Open, setPhase2Open] = useState(false);
+  const [phase3Open, setPhase3Open] = useState(false);
 
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -848,7 +849,7 @@ export default function OntologyPage() {
                     Builds on Phase 0 + 1
                   </div>
                   <p className="leading-relaxed">
-                    Cumulative {SERIALIZATION_STATISTICS.cumulativeConstraints} constraints (Phase 0: {SERIALIZATION_STATISTICS.phase0Constraints} + Phase 1: {SERIALIZATION_STATISTICS.phase1Constraints} + Phase 2: {SERIALIZATION_STATISTICS.phase2Constraints}).
+                    Cumulative {SERIALIZATION_STATISTICS.cumulativeConstraints} constraints (Phase 0: {SERIALIZATION_STATISTICS.phase0Constraints} + Phase 1: {SERIALIZATION_STATISTICS.phase1Constraints} + Phase 2: {SERIALIZATION_STATISTICS.phase2Constraints} + Phase 3: {SERIALIZATION_STATISTICS.phase3Constraints}).
                   </p>
                 </div>
               </div>
@@ -934,6 +935,235 @@ export default function OntologyPage() {
                             {c.extendsPhase1 && (
                               <span className="font-mono text-[10px] text-primary/50 whitespace-nowrap">extends {c.extendsPhase1}</span>
                             )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          )}
+        </div>
+
+        {/* Phase 3: OWL 2 QL Turtle Serialization Constraints */}
+        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-phase3-constraints">
+          <div className="flex items-center gap-2 mb-1 cursor-pointer" onClick={() => setPhase3Open(!phase3Open)} data-testid="btn-toggle-phase3">
+            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+              <FileText className="h-4 w-4 text-primary" />
+            </div>
+            <h2 className="text-lg font-semibold">Phase 3: OWL 2 QL Turtle Serialization</h2>
+            <span className="ml-1 text-xs text-muted-foreground">
+              {PHASE3_CONSTRAINTS.length} constraints across {PHASE3_SERIALIZATION_STATISTICS.phase3ConstraintPerspectives} perspectives
+            </span>
+            <span className="ml-auto">{phase3Open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</span>
+          </div>
+
+          {phase3Open && (
+            <div className="mt-3 space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs text-muted-foreground mb-4">
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <FileText className="h-3.5 w-3.5" />
+                    Turtle Serialization
+                  </div>
+                  <p className="leading-relaxed">
+                    {PHASE3_SERIALIZATION_STATISTICS.totalTurtleStatements} Turtle statements serializing {PHASE3_SERIALIZATION_STATISTICS.classDeclarations} classes, {PHASE3_SERIALIZATION_STATISTICS.objectPropertyDeclarations} object properties, {PHASE3_SERIALIZATION_STATISTICS.dataPropertyDeclarations} data properties, {PHASE3_SERIALIZATION_STATISTICS.namedIndividualDeclarations} named individuals.
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <Network className="h-3.5 w-3.5" />
+                    {PHASE3_ENUMERATION_COUNTS.length} Enumerated Classes
+                  </div>
+                  <p className="leading-relaxed">
+                    {PHASE3_ENUMERATION_COUNTS.reduce((s, e) => s + e.expectedCount, 0)} total enum members across {PHASE3_ENUMERATION_COUNTS.length} owl:equivalentClass enumerations with enforced member counts.
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <Link2 className="h-3.5 w-3.5" />
+                    {PHASE3_FUNCTIONAL_PROPERTIES.length} Functional Properties
+                  </div>
+                  <p className="leading-relaxed">
+                    {PHASE3_FUNCTIONAL_PROPERTIES.filter(p => p.propertyType === "object").length} object + {PHASE3_FUNCTIONAL_PROPERTIES.filter(p => p.propertyType === "data").length} data properties marked owl:FunctionalProperty (max cardinality = 1).
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <Scale className="h-3.5 w-3.5" />
+                    Cumulative: {PHASE3_SERIALIZATION_STATISTICS.cumulativeConstraints}
+                  </div>
+                  <p className="leading-relaxed">
+                    Phase 0: {SERIALIZATION_STATISTICS.phase0Constraints} + Phase 1: {SERIALIZATION_STATISTICS.phase1Constraints} + Phase 2: {SERIALIZATION_STATISTICS.phase2Constraints} + Phase 3: {PHASE3_SERIALIZATION_STATISTICS.phase3Constraints} = {PHASE3_SERIALIZATION_STATISTICS.cumulativeConstraints} total.
+                  </p>
+                </div>
+              </div>
+
+              {/* Phase 3 Serialization Statistics Table */}
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase3-serialization-stats">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <BarChart3 className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Serialization Statistics</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2 p-3">
+                  {[
+                    { label: "Namespaces", value: PHASE3_SERIALIZATION_STATISTICS.namespaces },
+                    { label: "Classes", value: PHASE3_SERIALIZATION_STATISTICS.classDeclarations },
+                    { label: "Object Props", value: PHASE3_SERIALIZATION_STATISTICS.objectPropertyDeclarations },
+                    { label: "Data Props", value: PHASE3_SERIALIZATION_STATISTICS.dataPropertyDeclarations },
+                    { label: "Individuals", value: PHASE3_SERIALIZATION_STATISTICS.namedIndividualDeclarations },
+                    { label: "Bridge Maps", value: PHASE3_SERIALIZATION_STATISTICS.snowkapBridgeMappings },
+                    { label: "Functional Props", value: PHASE3_SERIALIZATION_STATISTICS.functionalPropertyMarkers },
+                    { label: "Enum Classes", value: PHASE3_SERIALIZATION_STATISTICS.equivalentClassEnumerated },
+                    { label: "ESG Classes", value: PHASE3_SERIALIZATION_STATISTICS.esgClassDeclarations },
+                    { label: "ESG Obj Props", value: PHASE3_SERIALIZATION_STATISTICS.esgObjectProperties },
+                    { label: "ESG Individuals", value: PHASE3_SERIALIZATION_STATISTICS.esgNamedIndividuals },
+                    { label: "Turtle Stmts", value: PHASE3_SERIALIZATION_STATISTICS.totalTurtleStatements },
+                  ].map((stat) => (
+                    <div key={stat.label} className="p-2 rounded-lg bg-background/30 border border-border/30 text-center" data-testid={`phase3-stat-${stat.label.replace(/\s+/g, "-").toLowerCase()}`}>
+                      <div className="text-lg font-bold text-foreground">{stat.value}</div>
+                      <div className="text-[10px] text-muted-foreground">{stat.label}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Enumeration Counts Table */}
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase3-enumeration-counts">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Target className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Enumerated Classes ({PHASE3_ENUMERATION_COUNTS.length})</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Class</th>
+                        <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Count</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Members</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE3_ENUMERATION_COUNTS.map((ec) => (
+                        <tr key={ec.className} data-testid={`enum-class-${ec.className.replace("pw:", "")}`}>
+                          <td className="px-3 py-1.5 font-mono text-primary/80">{ec.className}</td>
+                          <td className="px-3 py-1.5 text-right font-bold text-foreground">{ec.expectedCount}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground">
+                            <div className="flex flex-wrap gap-1">
+                              {ec.members.map((m) => (
+                                <span key={m} className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-background/50 border border-border/30">{m.replace("pw:", "")}</span>
+                              ))}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Subclass Hierarchies */}
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase3-subclass-hierarchies">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <GitBranch className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Enforced Subclass Hierarchies ({PHASE3_SUBCLASS_HIERARCHIES.length})</span>
+                </div>
+                <div className="divide-y divide-border/30">
+                  {PHASE3_SUBCLASS_HIERARCHIES.map((h) => (
+                    <div key={h.parent} className="px-3 py-2 text-xs" data-testid={`subclass-${h.parent.replace("pw:", "")}`}>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="font-mono font-semibold text-foreground/90">{h.parent}</span>
+                        <span className="text-muted-foreground/60">must have exactly</span>
+                        <span className="font-bold text-foreground">{h.expectedCount}</span>
+                        <span className="text-muted-foreground/60">subclasses</span>
+                        <span className="ml-auto font-mono text-[10px] text-primary/50">{h.constraintId}</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {h.children.map((c) => (
+                          <span key={c} className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-background/50 border border-border/30">{c.replace("pw:", "")}</span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Functional Properties Table */}
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase3-functional-properties">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Link2 className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Functional Properties ({PHASE3_FUNCTIONAL_PROPERTIES.length})</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Property</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Type</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Domain</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Range</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Phase 2 Source</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE3_FUNCTIONAL_PROPERTIES.map((fp) => (
+                        <tr key={fp.iri} data-testid={`func-prop-${fp.iri.replace("pw:", "")}`}>
+                          <td className="px-3 py-1.5 font-mono text-primary/80">{fp.iri}</td>
+                          <td className="px-3 py-1.5">
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded ${fp.propertyType === "object" ? "bg-blue-500/10 text-blue-400" : "bg-amber-500/10 text-amber-400"}`}>
+                              {fp.propertyType}
+                            </span>
+                          </td>
+                          <td className="px-3 py-1.5 font-mono text-muted-foreground text-[11px]">{fp.domain}</td>
+                          <td className="px-3 py-1.5 font-mono text-muted-foreground text-[11px]">{fp.range}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground/60 text-[10px]">{fp.phase2Source}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Phase 3 Constraints by Perspective */}
+              {(() => {
+                const grouped = PHASE3_CONSTRAINTS.reduce((acc, c) => {
+                  if (!acc[c.perspective]) acc[c.perspective] = [];
+                  acc[c.perspective].push(c);
+                  return acc;
+                }, {} as Record<string, typeof PHASE3_CONSTRAINTS>);
+
+                const icons: Record<string, typeof Database> = {
+                  "Internet Research": Globe,
+                  "PMF Qualification": Target,
+                  "Segmentation": Users,
+                  "Campaigns": Megaphone,
+                  "CRM Activity": Building2,
+                  "Statement Versioning": GitBranch,
+                  "Temporal Reasoning": Clock,
+                };
+
+                return Object.entries(grouped).map(([perspective, constraints]) => {
+                  const Icon = icons[perspective] ?? Database;
+                  const summary = PHASE3_CONSTRAINT_SUMMARY[perspective];
+                  return (
+                    <div key={perspective} className="rounded-xl border border-border/50 overflow-hidden" data-testid={`phase3-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
+                      <div className="flex items-center gap-2 p-3 bg-background/40">
+                        <Icon className="h-4 w-4 text-muted-foreground" />
+                        <span className="font-semibold text-sm">{perspective}</span>
+                        <span className="ml-auto text-xs text-muted-foreground">{constraints.length} constraints</span>
+                      </div>
+                      {summary && (
+                        <div className="px-3 py-1.5 text-[10px] text-muted-foreground/70 bg-background/20 border-b border-border/20">
+                          {summary.enforcement}
+                        </div>
+                      )}
+                      <div className="divide-y divide-border/30">
+                        {constraints.map((c) => (
+                          <div key={c.id} className="flex items-start gap-3 px-3 py-2 text-xs" data-testid={`phase3-constraint-${c.id}`}>
+                            <span className="font-mono text-primary/80 whitespace-nowrap min-w-[110px]">{c.id}</span>
+                            <span className="flex-1 text-muted-foreground">{c.description}</span>
+                            <span className="font-mono text-[10px] text-muted-foreground/60 whitespace-nowrap">{c.constraintType}</span>
                           </div>
                         ))}
                       </div>
