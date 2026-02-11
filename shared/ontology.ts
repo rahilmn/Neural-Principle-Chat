@@ -747,6 +747,14 @@ export const SERIALIZATION_STATISTICS = {
   phase0ConstraintPerspectives: 7,
   phase1Constraints: 47,
   phase1ConstraintPerspectives: 7,
+  phase2Constraints: 50,
+  phase2ConstraintPerspectives: 7,
+  cumulativeConstraints: 135,
+  phase2FunctionalProperties: 23,
+  phase2ExactCardinalities: 4,
+  phase2CrossLayerLinks: 32,
+  phase2AgentTraversalPaths: 9,
+  phase2LayerCount: 10,
   allenRelations: 13,
   decayProfiles: 5,
   decayFunctionTypes: 4,
@@ -830,3 +838,333 @@ export const PHASE1_CONSTRAINTS: Phase1Constraint[] = [
   { id: "CR-1-VER-06", perspective: "Term Versioning", description: "Source system values must use Phase 1 expanded vocabulary (adds apollo, pinecone, mailwarm, qev)", table: "statement", constraintType: "CHECK enum", extendsPhase0: "CR-0-VER-02" },
   { id: "CR-1-VER-07", perspective: "Term Versioning", description: "Term version log entries must carry a timestamp and author for audit trail", table: "term_version_log", constraintType: "CHECK (NOT NULL audit)" },
 ];
+
+export interface Phase2Constraint {
+  id: string;
+  perspective: string;
+  description: string;
+  table: string;
+  constraintType: string;
+  mapsTo: string;
+  extendsPhase0?: string;
+  extendsPhase1?: string;
+}
+
+export const PHASE2_CONSTRAINTS: Phase2Constraint[] = [
+  // Internet Research (6)
+  { id: "CR-2-IR-01", perspective: "Internet Research", description: "Every entity must declare its information layer (L1–L6)", table: "ontology_entity", constraintType: "CHECK enum", mapsTo: "Step 2.1 — 6-layer architecture" },
+  { id: "CR-2-IR-02", perspective: "Internet Research", description: "Porter's Five Forces must contain exactly 5 PortersForce children", table: "porters_force", constraintType: "TRIGGER (exact cardinality = 5)", mapsTo: "Step 2.5 — Exact cardinality: hasForce = 5" },
+  { id: "CR-2-IR-03", perspective: "Internet Research", description: "PESTEL analysis must contain exactly 6 PestelFactor children", table: "pestel_factor", constraintType: "TRIGGER (exact cardinality = 6)", mapsTo: "Step 2.5 — Exact cardinality: hasFactor = 6" },
+  { id: "CR-2-IR-04", perspective: "Internet Research", description: "SWOT analysis must contain at least 1 SwotElement", table: "swot_element", constraintType: "TRIGGER (min cardinality ≥ 1)", mapsTo: "Layer 1 — hasElement cardinality 1..*" },
+  { id: "CR-2-IR-05", perspective: "Internet Research", description: "News articles must link to at least one industry or geography", table: "news_article", constraintType: "VIEW (v_untagged_news_phase2)", mapsTo: "Layer 1 — relatedToIndustry / relatedToGeography (news tagging)" },
+  { id: "CR-2-IR-06", perspective: "Internet Research", description: "Signals must trace provenance to at least 1 framework source", table: "signal_framework_source", constraintType: "TRIGGER (min cardinality ≥ 1)", mapsTo: "Layer 2A — derivedFromFramework cardinality 1..*" },
+
+  // PMF Qualification (5)
+  { id: "CR-2-PMF-01", perspective: "PMF Qualification", description: "PMF matrix cells must reference at least 1 module AND exactly 1 ICP segment", table: "pmf_matrix_cell", constraintType: "CHECK + TRIGGER", mapsTo: "Layer 4 — combinesProduct 1..*, combinesSegment = 1" },
+  { id: "CR-2-PMF-02", perspective: "PMF Qualification", description: "Every targeting rule must trace to exactly 1 PMF cell", table: "targeting_rule", constraintType: "FK + CHECK NOT NULL", mapsTo: "Layer 4 — derivedFromPmf cardinality = 1" },
+  { id: "CR-2-PMF-03", perspective: "PMF Qualification", description: "Every ICP segment must have at least 1 messaging pillar", table: "messaging_pillar", constraintType: "TRIGGER (min cardinality ≥ 1)", mapsTo: "Layer 4 — hasMessagingPillar cardinality 1..*" },
+  { id: "CR-2-PMF-04", perspective: "PMF Qualification", description: "ICP segments must belong to exactly 1 ICP (functional property)", table: "icp_segment", constraintType: "FK + CHECK NOT NULL", mapsTo: "Layer 4 — belongsToIcp cardinality = 1" },
+  { id: "CR-2-PMF-05", perspective: "PMF Qualification", description: "Personas must hold at least 1 buyer role", table: "persona_buyer_role", constraintType: "TRIGGER (min cardinality ≥ 1)", mapsTo: "Layer 4 — hasBuyerRole cardinality 1..*" },
+
+  // Segmentation (6)
+  { id: "CR-2-SEG-01", perspective: "Segmentation", description: "Brands must have at least 1 product", table: "product", constraintType: "TRIGGER (min cardinality ≥ 1)", mapsTo: "Layer 2B — hasProduct cardinality 1..*" },
+  { id: "CR-2-SEG-02", perspective: "Segmentation", description: "Products must have at least 1 module", table: "module", constraintType: "TRIGGER (min cardinality ≥ 1)", mapsTo: "Layer 2B — hasModule cardinality 1..*" },
+  { id: "CR-2-SEG-03", perspective: "Segmentation", description: "Modules must have at least 1 feature", table: "feature", constraintType: "TRIGGER (min cardinality ≥ 1)", mapsTo: "Layer 2B — hasFeature cardinality 1..*" },
+  { id: "CR-2-SEG-04", perspective: "Segmentation", description: "PersonProfile must have exactly 1 WorkHistory (functional property)", table: "person_profile", constraintType: "FK + CHECK NOT NULL + UNIQUE", mapsTo: "Step 2.5 — hasWorkHistory is functional, cardinality = 1" },
+  { id: "CR-2-SEG-05", perspective: "Segmentation", description: "Big Five profile must contain exactly 5 traits (OCEAN)", table: "big_five_trait", constraintType: "TRIGGER (exact cardinality = 5)", mapsTo: "Step 2.5 — Exact cardinality: hasBigFiveTrait = 5" },
+  { id: "CR-2-SEG-06", perspective: "Segmentation", description: "ESG categories must belong to exactly 1 ESG domain", table: "esg_category", constraintType: "FK + CHECK NOT NULL", mapsTo: "Layer 6 — hasDomain cardinality = 1 (functional)" },
+
+  // Campaigns (6)
+  { id: "CR-2-CMP-01", perspective: "Campaigns", description: "Campaign sequences must have at least 1 sequence step", table: "sequence_step", constraintType: "TRIGGER (min cardinality ≥ 1)", mapsTo: "Layer 5 — hasSequenceStep cardinality 1..*" },
+  { id: "CR-2-CMP-02", perspective: "Campaigns", description: "Every email must target exactly 1 contact (functional property)", table: "email", constraintType: "FK + CHECK NOT NULL", mapsTo: "Step 2.5 — targetsContact is functional" },
+  { id: "CR-2-CMP-03", perspective: "Campaigns", description: "Every email must belong to exactly 1 campaign (functional property)", table: "email", constraintType: "FK + CHECK NOT NULL", mapsTo: "Layer 5 — belongsToCampaign cardinality = 1" },
+  { id: "CR-2-CMP-04", perspective: "Campaigns", description: "Every email must use exactly 1 sending domain (functional property)", table: "email", constraintType: "FK + CHECK NOT NULL", mapsTo: "Step 2.5 — usesSendingDomain is functional" },
+  { id: "CR-2-CMP-05", perspective: "Campaigns", description: "Every outreach (email/channel execution) must assemble exactly 1 personalization context", table: "email", constraintType: "FK + CHECK NOT NULL", mapsTo: "Step 2.5 — assemblesContext is functional, cardinality = 1" },
+  { id: "CR-2-CMP-06", perspective: "Campaigns", description: "PersonalizationContext must reference all 3 tiers (segment + company + person)", table: "personalization_context", constraintType: "CHECK NOT NULL (×3)", mapsTo: "Layer 5 — Personalization Context 3-tier assembly" },
+
+  // CRM Activity (10)
+  { id: "CR-2-CRM-01", perspective: "CRM Activity", description: "Every interaction must be about exactly 1 company (functional property)", table: "interaction", constraintType: "FK + CHECK NOT NULL", mapsTo: "Step 2.5 — aboutCompany is functional, Layer 2C" },
+  { id: "CR-2-CRM-02", perspective: "CRM Activity", description: "Contact must have exactly 1 current funnel stage (functional property)", table: "contact", constraintType: "FK + CHECK NOT NULL", mapsTo: "Step 2.5 — progressesThrough is functional" },
+  { id: "CR-2-CRM-03", perspective: "CRM Activity", description: "Deal must have exactly 1 current deal stage (functional property)", table: "deal", constraintType: "FK + CHECK NOT NULL", mapsTo: "Step 2.5 — atDealStage is functional" },
+  { id: "CR-2-CRM-04", perspective: "CRM Activity", description: "Company may have at most 1 BMC and 1 SASB classification (functional properties)", table: "business_model_canvas / sasb_classification", constraintType: "UNIQUE INDEX", mapsTo: "Step 2.5 — hasBmc and hasSasbClassification are functional" },
+  { id: "CR-2-CRM-05", perspective: "CRM Activity", description: "Company may have at most 1 readiness score; contact may have at most 1 contact score", table: "company_readiness_score / contact_score", constraintType: "UNIQUE INDEX", mapsTo: "Step 2.5 — hasCompanyReadinessScore and hasContactScore are functional" },
+  { id: "CR-2-CRM-06", perspective: "CRM Activity", description: "BigFiveProfile → exactly 1 CommunicationStyle and 1 DecisionPattern (functional)", table: "communication_style / decision_pattern", constraintType: "UNIQUE INDEX", mapsTo: "Step 2.5 — infersCommunicationStyle and infersDecisionPattern are functional" },
+  { id: "CR-2-CRM-07", perspective: "CRM Activity", description: "PersonProfile may have at most 1 BigFiveProfile and 1 PersonaMapping (functional)", table: "big_five_profile / persona_mapping", constraintType: "UNIQUE INDEX", mapsTo: "Step 2.5 — hasBigFiveProfile and hasPersonaMapping are functional" },
+  { id: "CR-2-CRM-08", perspective: "CRM Activity", description: "ESG CategoryMaturity must have exactly 1 current and 1 target maturity level", table: "category_maturity", constraintType: "CHECK NOT NULL (×2)", mapsTo: "Layer 6 — hasCurrentCM = 1, hasTargetCM = 1 (functional)" },
+  { id: "CR-2-CRM-09", perspective: "CRM Activity", description: "ESG CalculatedValue must trace to exactly 1 PerformanceIndicator", table: "calculated_value", constraintType: "FK + CHECK NOT NULL", mapsTo: "Layer 6 — isDerivedFromIndicator cardinality = 1 (functional)" },
+  { id: "CR-2-CRM-10", perspective: "CRM Activity", description: "Cross-layer orphan detection view — validates all L→L references", table: "v_cross_layer_orphans_phase2", constraintType: "VIEW (8 UNION ALL checks)", mapsTo: "Step 2.4 — Cross-Layer Relationship Matrix (27 cross-layer properties)" },
+
+  // Statement Versioning & Contradiction (7)
+  { id: "CR-2-VER-01", perspective: "Statement Versioning", description: "Statement must have all required data properties (validFrom, confidenceScore, status, sourceSystem NOT NULL)", table: "statement", constraintType: "CHECK NOT NULL (×4)", mapsTo: "Cross-cutting versioning — validFrom, confidenceScore, statementStatus, sourceSystem all card. = 1" },
+  { id: "CR-2-VER-02", perspective: "Statement Versioning", description: "supersededBy is functional — at most 1 replacement per statement", table: "statement", constraintType: "UNIQUE INDEX (partial)", mapsTo: "Cross-cutting — supersededBy cardinality 0..1" },
+  { id: "CR-2-VER-03", perspective: "Statement Versioning", description: "resolvedWithWinner is functional — at most 1 winner per contradiction", table: "contradiction_log", constraintType: "UNIQUE INDEX (partial)", mapsTo: "Cross-cutting — resolvedWithWinner cardinality 0..1" },
+  { id: "CR-2-VER-04", perspective: "Statement Versioning", description: "deprecatedInFavorOf is functional — at most 1 replacement per deprecated term", table: "term_version_log", constraintType: "UNIQUE INDEX (partial + conditional)", mapsTo: "Cross-cutting — deprecatedInFavorOf cardinality 0..1" },
+  { id: "CR-2-VER-05", perspective: "Statement Versioning", description: "ContradictionLog must reference exactly 2 conflicting statements", table: "contradiction_log", constraintType: "TRIGGER (exact cardinality = 2, self-reference check)", mapsTo: "Cross-cutting — contradictsStatement exact cardinality = 2" },
+  { id: "CR-2-VER-06", perspective: "Statement Versioning", description: "Resolved contradictions must have both a strategy and a winner", table: "contradiction_log", constraintType: "CHECK (conditional completeness)", mapsTo: "Phase 0 §0.4.3 resolution hierarchy + Phase 1 CR-1-VER-02", extendsPhase1: "CR-1-VER-02" },
+  { id: "CR-2-VER-07", perspective: "Statement Versioning", description: "Superseded statements must have a valid_to timestamp and a supersededBy reference", table: "statement", constraintType: "CHECK (lifecycle integrity)", mapsTo: "Cross-cutting lifecycle integrity — superseded = closed interval + chain pointer" },
+
+  // Temporal Reasoning (10)
+  { id: "CR-2-TMP-01", perspective: "Temporal Reasoning", description: "hasDecayProfile is functional — at most 1 decay profile per signal", table: "signal_decay_profile", constraintType: "UNIQUE INDEX", mapsTo: "Temporal cross-cutting — hasDecayProfile cardinality 0..1" },
+  { id: "CR-2-TMP-02", perspective: "Temporal Reasoning", description: "DecayProfile must have required fields (halfLifeDays > 0, decayFunctionType NOT NULL)", table: "decay_profile", constraintType: "CHECK NOT NULL + CHECK positivity", mapsTo: "Temporal data properties — halfLifeDays card. = 1, decayFunctionType card. = 1", extendsPhase1: "CR-1-TMP-02, CR-1-TMP-03" },
+  { id: "CR-2-TMP-03", perspective: "Temporal Reasoning", description: "tenureInStage is functional — exactly 1 funnel stage per tenure record", table: "funnel_stage_tenure", constraintType: "FK + CHECK NOT NULL", mapsTo: "Temporal cross-cutting — tenureInStage cardinality = 1" },
+  { id: "CR-2-TMP-04", perspective: "Temporal Reasoning", description: "FunnelStageTenure.enteredAt is required (card. = 1)", table: "funnel_stage_tenure", constraintType: "CHECK NOT NULL", mapsTo: "Temporal data properties — enteredAt card. = 1" },
+  { id: "CR-2-TMP-05", perspective: "Temporal Reasoning", description: "StateLog must have required fields (fluentName NOT NULL, initiatedAt NOT NULL)", table: "state_log", constraintType: "CHECK NOT NULL (×2)", mapsTo: "Temporal data properties — fluentName card. = 1, initiatedAt card. = 1" },
+  { id: "CR-2-TMP-06", perspective: "Temporal Reasoning", description: "Interaction temporal ordering — startedAt ≤ endedAt", table: "interaction", constraintType: "CHECK interval ordering", mapsTo: "Phase 1 CR-1-TMP-06 elevated to property axiom enforcement", extendsPhase1: "CR-1-TMP-06" },
+  { id: "CR-2-TMP-07", perspective: "Temporal Reasoning", description: "FunnelStageTenure temporal ordering — enteredAt ≤ exitedAt", table: "funnel_stage_tenure", constraintType: "CHECK interval ordering", mapsTo: "Phase 1 CR-1-TMP-04 elevated to property axiom enforcement", extendsPhase1: "CR-1-TMP-04" },
+  { id: "CR-2-TMP-08", perspective: "Temporal Reasoning", description: "StateLog temporal ordering — initiatedAt ≤ terminatedAt", table: "state_log", constraintType: "CHECK interval ordering", mapsTo: "Phase 1 CR-1-TMP-05 elevated to property axiom enforcement", extendsPhase1: "CR-1-TMP-05" },
+  { id: "CR-2-TMP-09", perspective: "Temporal Reasoning", description: "AssessmentNode temporal ordering — assessedAt ≤ validUntil", table: "esg_assessment_node", constraintType: "CHECK interval ordering", mapsTo: "Temporal data properties — ESG assessment expiry coherence" },
+  { id: "CR-2-TMP-10", perspective: "Temporal Reasoning", description: "Cross-layer temporal orphan detection — validates temporal entity references", table: "v_temporal_orphans_phase2", constraintType: "VIEW (3 UNION ALL checks)", mapsTo: "Step 2.4 — 5 temporal cross-layer object properties" },
+];
+
+export interface CrossLayerLink {
+  property: string;
+  sourceLayer: string;
+  targetLayer: string;
+  direction: string;
+}
+
+export const CROSS_LAYER_RELATIONSHIP_MATRIX: CrossLayerLink[] = [
+  { property: "pw:operatesInIndustry", sourceLayer: "L2A (Company)", targetLayer: "L1 (Industry)", direction: "L2 → L1" },
+  { property: "pw:locatedInGeography", sourceLayer: "L2A (Company)", targetLayer: "L1 (Geography)", direction: "L2 → L1" },
+  { property: "pw:contextualizesMarketFor", sourceLayer: "L1 (IndustryGeography)", targetLayer: "L2A (Company)", direction: "L1 → L2" },
+  { property: "pw:relatedToCompany", sourceLayer: "L1 (NewsArticle)", targetLayer: "L2A (Company)", direction: "L1 → L2" },
+  { property: "pw:hasPersonProfile", sourceLayer: "L2A (Contact)", targetLayer: "L3 (PersonProfile)", direction: "L2 → L3" },
+  { property: "pw:worksAtCompany", sourceLayer: "L3 (PersonProfile)", targetLayer: "L2A (Company)", direction: "L3 → L2" },
+  { property: "pw:workedAtCompany", sourceLayer: "L3 (WorkHistoryEntry)", targetLayer: "L2A (Organization)", direction: "L3 → L2" },
+  { property: "pw:workedInIndustry", sourceLayer: "L3 (WorkHistoryEntry)", targetLayer: "L1 (Industry)", direction: "L3 → L1" },
+  { property: "pw:matchesSegment", sourceLayer: "L2A (Company)", targetLayer: "L4 (IcpSegment)", direction: "L2 → L4" },
+  { property: "pw:mapsToPersona", sourceLayer: "L2A (Contact) / L3 (PersonaMapping)", targetLayer: "L4 (Persona)", direction: "L2/L3 → L4" },
+  { property: "pw:resonatesWithPersona", sourceLayer: "L2B (ValueClaim)", targetLayer: "L4 (Persona)", direction: "L2 → L4" },
+  { property: "pw:aboutCompany", sourceLayer: "L2C (Interaction)", targetLayer: "L2A (Company)", direction: "L2C → L2A" },
+  { property: "pw:extractsFeatureRequest", sourceLayer: "L2C (Transcript)", targetLayer: "L2B (FeatureDiscovery)", direction: "L2C → L2B" },
+  { property: "pw:triggersCampaign", sourceLayer: "L4 (TargetingRule)", targetLayer: "L5 (Campaign)", direction: "L4 → L5" },
+  { property: "pw:usesMessagingPillar", sourceLayer: "L5 (PersonalizationContext)", targetLayer: "L4 (MessagingPillar)", direction: "L5 → L4" },
+  { property: "pw:usesCompanySignals", sourceLayer: "L5 (PersonalizationContext)", targetLayer: "L2A (CompanyReadinessScore)", direction: "L5 → L2" },
+  { property: "pw:usesPersonProfile", sourceLayer: "L5 (PersonalizationContext)", targetLayer: "L3 (PersonProfile)", direction: "L5 → L3" },
+  { property: "pw:usesValueClaim", sourceLayer: "L5 (PersonalizationContext)", targetLayer: "L2B (ValueClaim)", direction: "L5 → L2" },
+  { property: "pw:feedsBackToPmf", sourceLayer: "L5 (Deal / EngagementEvent)", targetLayer: "L4 (PmfMatrixCell)", direction: "L5 → L4" },
+  { property: "pw:hasContactScore", sourceLayer: "L2A (Contact, enriched by L5)", targetLayer: "L5 (ContactScore)", direction: "L2/L5 loop" },
+  { property: "pw:hasCompanyReadinessScore", sourceLayer: "L2A (Company, enriched by L5)", targetLayer: "L5 (CompanyReadinessScore)", direction: "L2/L5 loop" },
+  { property: "pw:hasEsgAssessment", sourceLayer: "L2A (Company)", targetLayer: "L6 (AssessmentNode)", direction: "L2 → L6" },
+  { property: "pw:hasCategoryMaturity", sourceLayer: "L2A (Company)", targetLayer: "L6 (CategoryMaturity)", direction: "L2 → L6" },
+  { property: "pw:hasOperationalUnit", sourceLayer: "L2A (Company)", targetLayer: "L6 (EsgOperationalUnit)", direction: "L2 → L6" },
+  { property: "pw:esgMaturityFeedsSignal", sourceLayer: "L6 (CategoryMaturity)", targetLayer: "L2A (SustainabilitySignal)", direction: "L6 → L2" },
+  { property: "pw:sdgAlignmentInforms", sourceLayer: "L6 (SdgTarget)", targetLayer: "L4 (MessagingPillar)", direction: "L6 → L4" },
+  { property: "pw:esgCategoryAligns", sourceLayer: "L6 (EsgCategory)", targetLayer: "L2B (Feature)", direction: "L6 → L2" },
+  { property: "pw:hasDecayProfile", sourceLayer: "L2A (Signal)", targetLayer: "Temporal (DecayProfile)", direction: "L2 → Temporal" },
+  { property: "pw:hasFunnelStageTenure", sourceLayer: "L5 (Contact)", targetLayer: "Temporal (FunnelStageTenure)", direction: "L5 → Temporal" },
+  { property: "pw:tenureInStage", sourceLayer: "Temporal (FunnelStageTenure)", targetLayer: "L5 (FunnelStage)", direction: "Temporal → L5" },
+  { property: "pw:hasStateLog", sourceLayer: "L5 (Contact / Deal)", targetLayer: "Temporal (StateLog)", direction: "L5 → Temporal" },
+  { property: "pw:hasStateTransitionRule", sourceLayer: "L5 (FunnelStage / DealStage)", targetLayer: "Temporal (StateTransitionRule)", direction: "L5 → Temporal" },
+];
+
+export interface FunctionalPropertySummary {
+  property: string;
+  domain: string;
+  rationale: string;
+}
+
+export const FUNCTIONAL_PROPERTIES_SUMMARY: FunctionalPropertySummary[] = [
+  { property: "pw:hasWorkHistory", domain: "PersonProfile", rationale: "One career record per person" },
+  { property: "pw:hasBigFiveProfile", domain: "PersonProfile", rationale: "One personality assessment" },
+  { property: "pw:hasPersonaMapping", domain: "PersonProfile", rationale: "One inferred persona" },
+  { property: "pw:infersCommunicationStyle", domain: "BigFiveProfile", rationale: "One communication style from B5" },
+  { property: "pw:infersDecisionPattern", domain: "BigFiveProfile", rationale: "One decision pattern from B5" },
+  { property: "pw:hasCompanyReadinessScore", domain: "Company", rationale: "One composite score per company" },
+  { property: "pw:hasContactScore", domain: "Contact", rationale: "One composite score per contact" },
+  { property: "pw:hasBmc", domain: "Company", rationale: "One BMC per company" },
+  { property: "pw:hasSasbClassification", domain: "Company", rationale: "One SASB classification" },
+  { property: "pw:aboutCompany", domain: "Interaction", rationale: "Each interaction is about one company" },
+  { property: "pw:targetsContact", domain: "Email", rationale: "Each email targets one contact" },
+  { property: "pw:progressesThrough", domain: "Contact", rationale: "One current funnel stage" },
+  { property: "pw:atDealStage", domain: "Deal", rationale: "One current deal stage" },
+  { property: "pw:assemblesContext", domain: "Email / ChannelExecution", rationale: "One personalization context per outreach" },
+  { property: "pw:hasDomain", domain: "EsgCategory", rationale: "Each category belongs to one ESG domain" },
+  { property: "pw:hasCurrentCM", domain: "CategoryMaturity", rationale: "One current maturity level" },
+  { property: "pw:hasTargetCM", domain: "CategoryMaturity", rationale: "One target maturity level" },
+  { property: "pw:isDerivedFromIndicator", domain: "CalculatedValue", rationale: "Each value traces to one indicator" },
+  { property: "pw:supersededBy", domain: "Statement", rationale: "One replacement per superseded statement" },
+  { property: "pw:resolvedWithWinner", domain: "ContradictionLog", rationale: "One winner per resolved contradiction" },
+  { property: "pw:deprecatedInFavorOf", domain: "TermVersionLog", rationale: "One replacement per deprecated term" },
+  { property: "pw:hasDecayProfile", domain: "Signal", rationale: "One decay profile per signal" },
+  { property: "pw:tenureInStage", domain: "FunnelStageTenure", rationale: "One stage per tenure record" },
+];
+
+export interface ExactCardinalityConstraint {
+  property: string;
+  domain: string;
+  exactValue: number;
+  rationale: string;
+}
+
+export const EXACT_CARDINALITY_CONSTRAINTS: ExactCardinalityConstraint[] = [
+  { property: "pw:hasForce", domain: "PortersFiveForces", exactValue: 5, rationale: "Porter's always has exactly 5 forces" },
+  { property: "pw:hasFactor", domain: "PestelAnalysis", exactValue: 6, rationale: "PESTEL always has exactly 6 factors" },
+  { property: "pw:hasBigFiveTrait", domain: "BigFiveProfile", exactValue: 5, rationale: "OCEAN always has exactly 5 traits" },
+  { property: "pw:contradictsStatement", domain: "ContradictionLog", exactValue: 2, rationale: "Each contradiction always has exactly 2 conflicting statements" },
+];
+
+export interface LayerStatistic {
+  layer: string;
+  classes: number;
+  intraObjectProperties: number;
+  crossLayerObjectProperties: number;
+  dataProperties: number;
+}
+
+export const LAYER_STATISTICS: LayerStatistic[] = [
+  { layer: "L1: Market Context", classes: 12, intraObjectProperties: 8, crossLayerObjectProperties: 4, dataProperties: 3 },
+  { layer: "L2A: Company Intel", classes: 12, intraObjectProperties: 9, crossLayerObjectProperties: 5, dataProperties: 10 },
+  { layer: "L2B: Product Intel", classes: 18, intraObjectProperties: 14, crossLayerObjectProperties: 2, dataProperties: 2 },
+  { layer: "L2C: Sales Intel", classes: 10, intraObjectProperties: 5, crossLayerObjectProperties: 3, dataProperties: 3 },
+  { layer: "L3: Person Intel", classes: 9, intraObjectProperties: 8, crossLayerObjectProperties: 4, dataProperties: 12 },
+  { layer: "L4: Convergence", classes: 9, intraObjectProperties: 6, crossLayerObjectProperties: 6, dataProperties: 0 },
+  { layer: "L5: Action & Feedback", classes: 20, intraObjectProperties: 13, crossLayerObjectProperties: 7, dataProperties: 14 },
+  { layer: "L6: ESG & Sustainability", classes: 22, intraObjectProperties: 17, crossLayerObjectProperties: 7, dataProperties: 15 },
+  { layer: "Versioning (cross-cutting)", classes: 4, intraObjectProperties: 3, crossLayerObjectProperties: 2, dataProperties: 8 },
+  { layer: "Temporal (cross-cutting)", classes: 7, intraObjectProperties: 2, crossLayerObjectProperties: 5, dataProperties: 15 },
+];
+
+export const LAYER_STATISTICS_TOTALS = {
+  totalClasses: "115 + 12 shared",
+  totalIntraObjectProperties: 85,
+  totalCrossLayerObjectProperties: 45,
+  totalDataProperties: 82,
+};
+
+export interface AgentTraversalPath {
+  id: string;
+  name: string;
+  description: string;
+  steps: string[];
+}
+
+export const AGENT_TRAVERSAL_PATHS: AgentTraversalPath[] = [
+  {
+    id: "path-1",
+    name: "Discover → Analyze → Segment a New Company",
+    description: "End-to-end company ingestion, analysis, scoring, and segment assignment",
+    steps: [
+      "1. Ingest Company: firmographics, domain",
+      "2. Classify: operatesInIndustry, locatedInGeography",
+      "3. Retrieve Context: IndustryGeography → Porter's, PESTEL, SWOT",
+      "4. Analyze Company: BMC, SASB, P5F → 3 Signal Tranches",
+      "5. Score: hasCompanyReadinessScore = weighted(T1, T2, T3)",
+      "6. Segment: matchesSegment → IcpSegment",
+    ],
+  },
+  {
+    id: "path-2",
+    name: "Profile People at the Company",
+    description: "Contact profiling through person intelligence and persona mapping",
+    steps: [
+      "1. Company: hasContact",
+      "2. Contact: hasPersonProfile",
+      "3. PersonProfile: hasWorkHistory, hasBigFiveProfile",
+      "4. Infer Traits: infersCommunicationStyle, infersDecisionPattern, infersDomainExpertise",
+      "5. Map Persona: hasPersonaMapping → Persona + confidence",
+      "6. Score Contact: hasContactScore = f(engagement, traits, persona confidence)",
+    ],
+  },
+  {
+    id: "path-3",
+    name: "Craft Personalized Email",
+    description: "Three-tier personalization assembly from targeting rule to email generation",
+    steps: [
+      "1. TargetingRule (from PMF Matrix)",
+      "2. Select Campaign: triggersCampaign",
+      "3. Select Sequence: hasCampaignSequence → SequenceStep",
+      "4. Assemble Context: assemblesContext → PersonalizationContext",
+      "5. Three-Tier Merge: Tier 1 usesMessagingPillar, Tier 2 usesCompanySignals, Tier 3 usesPersonProfile + usesValueClaim",
+      "6. Generate Email: AI agent writes email using assembled context",
+    ],
+  },
+  {
+    id: "path-4",
+    name: "Send → Track → Follow Up",
+    description: "Email execution, engagement tracking, and automated follow-up",
+    steps: [
+      "1. Send: Email → usesSendingDomain → targetsContact",
+      "2. Track: hasEngagementEvent (open / click / reply / bounce)",
+      "3. Evaluate Rule: triggersFollowUp → FollowUpRule",
+      "4. Next Step: nextStepOnCondition → SequenceStep (branch by condition)",
+      "5. Execute: executesOnChannel → ChannelExecution (email / linkedin / whatsapp / phone)",
+      "6. Re-score: hasContactScore updates, progressesThrough advances funnel stage",
+    ],
+  },
+  {
+    id: "path-5",
+    name: "Full Cycle — Deal Closure & Feedback",
+    description: "Deal progression from qualification through closure with PMF feedback",
+    steps: [
+      "1. Qualification: MQL → SQL",
+      "2. Discovery Call: hasTranscript → extracts signals",
+      "3. Demo Call: hasDemoTrack (persona-specific)",
+      "4. Deal Created: hasDeal, atDealStage",
+      "5. Progress: Proposal → Negotiation → Won/Lost",
+      "6. Feedback: feedsBackToPmf, updates readinessScore, refines targeting",
+    ],
+  },
+  {
+    id: "path-6",
+    name: "Detect → Resolve Contradiction",
+    description: "Statement conflict detection and 5-strategy resolution with cascade",
+    steps: [
+      "1. New Assertion arrives for entity+property",
+      "2. Check Existing: hasStatement → find current active statement for same entity+property",
+      "3. Conflict? If value differs → create ContradictionLog, contradictsStatement ×2",
+      "4. Apply Hierarchy: manual_override > source_priority > confidence > recency > consensus",
+      "5. Resolve: resolvedWithWinner, loser.status = superseded, loser.supersededBy = winner",
+      "6. Cascade: Flag dependent entities in downstream layers for re-evaluation (Phase 1 §1.4.4)",
+    ],
+  },
+  {
+    id: "path-7",
+    name: "Term Deprecation → Migration",
+    description: "Term lifecycle management with cross-layer statement migration",
+    steps: [
+      "1. Term Change: TermVersionLog entry, termAction = Deprecated",
+      "2. Create Redirect: SynonymRedirect, deprecatedInFavorOf → replacement term",
+      "3. Find References: Query all Statements referencing deprecated term across L1–L6",
+      "4. Queue Migration: Flag each statement for re-evaluation, status → contested",
+      "5. Re-assert: Create new statements with replacement term, status = active",
+      "6. Archive: Original statements status → superseded, supersededBy → new",
+    ],
+  },
+  {
+    id: "path-temporal-1",
+    name: "Signal Freshness → Decay-Weighted Scoring",
+    description: "Temporal decay computation for signal freshness weighting",
+    steps: [
+      "1. Signal arrives: hasBusinessSignal, timestamp = now",
+      "2. Attach Decay: hasDecayProfile → DecayProfile",
+      "3. Read Profile: halfLifeDays = 90, decayFunctionType = exponential",
+      "4. Compute Weight: weight = e^(-λ·age) where λ = ln(2)/halfLife",
+      "5. Apply to Score: hasCompanyReadinessScore = Σ(signal × weight)",
+      "6. Re-evaluate: if weight < threshold, mark signal stale, status → superseded",
+    ],
+  },
+  {
+    id: "path-temporal-2",
+    name: "Funnel Velocity → Stuck Contact Re-engagement",
+    description: "Temporal analysis for funnel stage velocity and re-engagement triggers",
+    steps: [
+      "1. Contact: hasFunnelStageTenure → current stage",
+      "2. Compute Tenure: now − enteredAt = days_in_stage",
+      "3. Compare Threshold: if days_in_stage > temporalWindowDays → stuck",
+      "4. Check State: hasStateLog, last transition age",
+      "5. Trigger Rule: triggersFollowUp → re-engagement sequence",
+      "6. Execute & Log: executedAt = now, nextEligibleAt = now + cooldown",
+    ],
+  },
+];
+
+export const PHASE2_CONSTRAINT_SUMMARY: Record<string, { constraints: number; enforcement: string }> = {
+  "Internet Research": { constraints: 6, enforcement: "Layer assignment CHECK, exact cardinality triggers (P5F=5, PESTEL=6), min cardinality trigger (SWOT≥1), signal provenance, untagged news view" },
+  "PMF Qualification": { constraints: 5, enforcement: "PMF cell completeness (module+segment+persona), targeting→PMF FK, segment→ICP FK, messaging pillar min 1, persona buyer role min 1" },
+  "Segmentation": { constraints: 6, enforcement: "Product hierarchy min cardinality (brand→product→module→feature), PersonProfile→WorkHistory unique FK, Big Five=5 trigger, ESG category→domain FK" },
+  "Campaigns": { constraints: 6, enforcement: "Sequence step min 1, email functional FKs (contact, campaign, domain, personalization context), 3-tier personalization completeness CHECKs" },
+  "CRM Activity": { constraints: 10, enforcement: "Functional property UNIQUE indexes (BMC, SASB, readiness score, contact score, B5 profile, persona mapping, comm style, decision pattern), interaction→company FK, deal stage FK, maturity CHECKs, cross-layer orphan detection view" },
+  "Statement Versioning": { constraints: 7, enforcement: "NOT NULL (required statement fields), UNIQUE indexes (supersededBy, resolvedWithWinner, deprecatedInFavorOf functional properties), exact-2 trigger (contradiction pairs), resolution completeness CHECK, superseded lifecycle CHECK" },
+  "Temporal Reasoning": { constraints: 10, enforcement: "UNIQUE index (hasDecayProfile functional), NOT NULL + positivity CHECKs (decay profile required fields), tenureInStage FK + NOT NULL, enteredAt NOT NULL, state log required fields, interval ordering CHECKs (interaction, tenure, state log, assessment), temporal orphan detection view" },
+};

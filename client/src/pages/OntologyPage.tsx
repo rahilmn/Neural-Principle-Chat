@@ -15,7 +15,7 @@ import { useOntology, useUpsertOntology } from "@/hooks/use-ontology";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { ONTOLOGY_PREDICATES, PHASE0_CONSTRAINTS, CASCADING_INVALIDATION_CHAINS, SOURCE_SYSTEM_PRIORITY } from "@shared/schema";
-import { PHASE1_CONSTRAINTS, SERIALIZATION_STATISTICS } from "@shared/ontology";
+import { PHASE1_CONSTRAINTS, PHASE2_CONSTRAINTS, SERIALIZATION_STATISTICS, CROSS_LAYER_RELATIONSHIP_MATRIX, FUNCTIONAL_PROPERTIES_SUMMARY, EXACT_CARDINALITY_CONSTRAINTS, LAYER_STATISTICS, LAYER_STATISTICS_TOTALS, AGENT_TRAVERSAL_PATHS, PHASE2_CONSTRAINT_SUMMARY } from "@shared/ontology";
 
 const LAYERS = [
   {
@@ -507,6 +507,7 @@ export default function OntologyPage() {
   const [downloading, setDownloading] = useState(false);
   const [phase0Open, setPhase0Open] = useState(false);
   const [phase1Open, setPhase1Open] = useState(false);
+  const [phase2Open, setPhase2Open] = useState(false);
 
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -786,6 +787,152 @@ export default function OntologyPage() {
                             <span className="font-mono text-[10px] text-muted-foreground/60 whitespace-nowrap">{c.constraintType}</span>
                             {c.extendsPhase0 && (
                               <span className="font-mono text-[10px] text-primary/50 whitespace-nowrap">extends {c.extendsPhase0}</span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          )}
+        </div>
+
+        {/* Phase 2: Information Layers & Property Axioms Constraints */}
+        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-phase2-constraints">
+          <div className="flex items-center gap-2 mb-1 cursor-pointer" onClick={() => setPhase2Open(!phase2Open)} data-testid="btn-toggle-phase2">
+            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+              <Layers className="h-4 w-4 text-primary" />
+            </div>
+            <h2 className="text-lg font-semibold">Phase 2: Information Layers & Property Axioms</h2>
+            <span className="ml-1 text-xs text-muted-foreground">
+              {PHASE2_CONSTRAINTS.length} constraints across 7 perspectives
+            </span>
+            <span className="ml-auto">{phase2Open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</span>
+          </div>
+
+          {phase2Open && (
+            <div className="mt-3 space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs text-muted-foreground mb-4">
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <Layers className="h-3.5 w-3.5" />
+                    6-Layer Architecture
+                  </div>
+                  <p className="leading-relaxed">
+                    L1 Market &#8594; L2A/B/C Company/Product/Sales &#8594; L3 Person &#8594; L4 PMF Convergence &#8594; L5 CRM Action. L6 ESG enriches L2 and L4. Plus Versioning and Temporal cross-cutting layers.
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <Link2 className="h-3.5 w-3.5" />
+                    {CROSS_LAYER_RELATIONSHIP_MATRIX.length} Cross-Layer Links
+                  </div>
+                  <p className="leading-relaxed">
+                    {FUNCTIONAL_PROPERTIES_SUMMARY.length} functional properties (max cardinality = 1) and {EXACT_CARDINALITY_CONSTRAINTS.length} exact cardinality rules enforced via UNIQUE indexes and triggers.
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <Activity className="h-3.5 w-3.5" />
+                    {AGENT_TRAVERSAL_PATHS.length} Agent Traversal Paths
+                  </div>
+                  <p className="leading-relaxed">
+                    End-to-end graph traversal paths for key operations: company discovery, person profiling, email personalization, deal closure, contradiction resolution.
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <Scale className="h-3.5 w-3.5" />
+                    Builds on Phase 0 + 1
+                  </div>
+                  <p className="leading-relaxed">
+                    Cumulative {SERIALIZATION_STATISTICS.cumulativeConstraints} constraints (Phase 0: {SERIALIZATION_STATISTICS.phase0Constraints} + Phase 1: {SERIALIZATION_STATISTICS.phase1Constraints} + Phase 2: {SERIALIZATION_STATISTICS.phase2Constraints}).
+                  </p>
+                </div>
+              </div>
+
+              {/* Layer Statistics Table */}
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase2-layer-statistics">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <BarChart3 className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Layer Statistics</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Layer</th>
+                        <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Classes</th>
+                        <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Intra-layer OPs</th>
+                        <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Cross-layer OPs</th>
+                        <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Data Props</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {LAYER_STATISTICS.map((ls) => (
+                        <tr key={ls.layer} data-testid={`layer-stat-${ls.layer.replace(/[:\s]+/g, "-").toLowerCase()}`}>
+                          <td className="px-3 py-1.5 font-medium text-foreground/90">{ls.layer}</td>
+                          <td className="px-3 py-1.5 text-right text-muted-foreground">{ls.classes}</td>
+                          <td className="px-3 py-1.5 text-right text-muted-foreground">{ls.intraObjectProperties}</td>
+                          <td className="px-3 py-1.5 text-right text-muted-foreground">{ls.crossLayerObjectProperties}</td>
+                          <td className="px-3 py-1.5 text-right text-muted-foreground">{ls.dataProperties}</td>
+                        </tr>
+                      ))}
+                      <tr className="bg-background/40 font-semibold">
+                        <td className="px-3 py-1.5 text-foreground">Total</td>
+                        <td className="px-3 py-1.5 text-right text-foreground">{LAYER_STATISTICS_TOTALS.totalClasses}</td>
+                        <td className="px-3 py-1.5 text-right text-foreground">{LAYER_STATISTICS_TOTALS.totalIntraObjectProperties}</td>
+                        <td className="px-3 py-1.5 text-right text-foreground">{LAYER_STATISTICS_TOTALS.totalCrossLayerObjectProperties}</td>
+                        <td className="px-3 py-1.5 text-right text-foreground">{LAYER_STATISTICS_TOTALS.totalDataProperties}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Phase 2 Constraints by Perspective */}
+              {(() => {
+                const grouped = PHASE2_CONSTRAINTS.reduce((acc, c) => {
+                  if (!acc[c.perspective]) acc[c.perspective] = [];
+                  acc[c.perspective].push(c);
+                  return acc;
+                }, {} as Record<string, typeof PHASE2_CONSTRAINTS>);
+
+                const icons: Record<string, typeof Database> = {
+                  "Internet Research": Globe,
+                  "PMF Qualification": Target,
+                  "Segmentation": Users,
+                  "Campaigns": Megaphone,
+                  "CRM Activity": Building2,
+                  "Temporal Reasoning": Clock,
+                  "Statement Versioning": GitBranch,
+                };
+
+                return Object.entries(grouped).map(([perspective, constraints]) => {
+                  const Icon = icons[perspective] ?? Database;
+                  const summary = PHASE2_CONSTRAINT_SUMMARY[perspective];
+                  return (
+                    <div key={perspective} className="rounded-xl border border-border/50 overflow-hidden" data-testid={`phase2-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
+                      <div className="flex items-center gap-2 p-3 bg-background/40">
+                        <Icon className="h-4 w-4 text-muted-foreground" />
+                        <span className="font-semibold text-sm">{perspective}</span>
+                        <span className="ml-auto text-xs text-muted-foreground">{constraints.length} constraints</span>
+                      </div>
+                      {summary && (
+                        <div className="px-3 py-1.5 text-[10px] text-muted-foreground/70 bg-background/20 border-b border-border/20">
+                          {summary.enforcement}
+                        </div>
+                      )}
+                      <div className="divide-y divide-border/30">
+                        {constraints.map((c) => (
+                          <div key={c.id} className="flex items-start gap-3 px-3 py-2 text-xs" data-testid={`phase2-constraint-${c.id}`}>
+                            <span className="font-mono text-primary/80 whitespace-nowrap min-w-[110px]">{c.id}</span>
+                            <span className="flex-1 text-muted-foreground">{c.description}</span>
+                            <span className="font-mono text-[10px] text-muted-foreground/60 whitespace-nowrap">{c.constraintType}</span>
+                            {c.extendsPhase1 && (
+                              <span className="font-mono text-[10px] text-primary/50 whitespace-nowrap">extends {c.extendsPhase1}</span>
                             )}
                           </div>
                         ))}
