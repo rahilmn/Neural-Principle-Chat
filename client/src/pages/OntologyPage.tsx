@@ -15,7 +15,7 @@ import { useOntology, useUpsertOntology } from "@/hooks/use-ontology";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { ONTOLOGY_PREDICATES, PHASE0_CONSTRAINTS, CASCADING_INVALIDATION_CHAINS, SOURCE_SYSTEM_PRIORITY } from "@shared/schema";
-import { PHASE1_CONSTRAINTS, PHASE2_CONSTRAINTS, SERIALIZATION_STATISTICS, CROSS_LAYER_RELATIONSHIP_MATRIX, FUNCTIONAL_PROPERTIES_SUMMARY, EXACT_CARDINALITY_CONSTRAINTS, LAYER_STATISTICS, LAYER_STATISTICS_TOTALS, AGENT_TRAVERSAL_PATHS, PHASE2_CONSTRAINT_SUMMARY, PHASE3_CONSTRAINTS, PHASE3_CONSTRAINT_SUMMARY, PHASE3_ENUMERATION_COUNTS, PHASE3_FUNCTIONAL_PROPERTIES, PHASE3_SUBCLASS_HIERARCHIES, PHASE3_SERIALIZATION_STATISTICS } from "@shared/ontology";
+import { PHASE1_CONSTRAINTS, PHASE2_CONSTRAINTS, SERIALIZATION_STATISTICS, CROSS_LAYER_RELATIONSHIP_MATRIX, FUNCTIONAL_PROPERTIES_SUMMARY, EXACT_CARDINALITY_CONSTRAINTS, LAYER_STATISTICS, LAYER_STATISTICS_TOTALS, AGENT_TRAVERSAL_PATHS, PHASE2_CONSTRAINT_SUMMARY, PHASE3_CONSTRAINTS, PHASE3_CONSTRAINT_SUMMARY, PHASE3_ENUMERATION_COUNTS, PHASE3_FUNCTIONAL_PROPERTIES, PHASE3_SUBCLASS_HIERARCHIES, PHASE3_SERIALIZATION_STATISTICS, PHASE4_CLASS_HIERARCHY, PHASE4_DISJOINTNESS_GROUPS, PHASE4_COVERING_AXIOMS, PHASE4_RESTRICTION_AXIOMS, PHASE4_HASVALUE_RESTRICTIONS, PHASE4_DEFINED_CLASSES, PHASE4_AXIOM_STATISTICS, PHASE4_PHASE_SUMMARY, PHASE4_CONSTRAINTS, PHASE4_CONSTRAINT_SUMMARY } from "@shared/ontology";
 
 const LAYERS = [
   {
@@ -509,6 +509,7 @@ export default function OntologyPage() {
   const [phase1Open, setPhase1Open] = useState(false);
   const [phase2Open, setPhase2Open] = useState(false);
   const [phase3Open, setPhase3Open] = useState(false);
+  const [phase4Open, setPhase4Open] = useState(false);
 
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -1161,6 +1162,327 @@ export default function OntologyPage() {
                       <div className="divide-y divide-border/30">
                         {constraints.map((c) => (
                           <div key={c.id} className="flex items-start gap-3 px-3 py-2 text-xs" data-testid={`phase3-constraint-${c.id}`}>
+                            <span className="font-mono text-primary/80 whitespace-nowrap min-w-[110px]">{c.id}</span>
+                            <span className="flex-1 text-muted-foreground">{c.description}</span>
+                            <span className="font-mono text-[10px] text-muted-foreground/60 whitespace-nowrap">{c.constraintType}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          )}
+        </div>
+
+        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-phase4-constraints">
+          <div className="flex items-center gap-2 mb-1 cursor-pointer" onClick={() => setPhase4Open(!phase4Open)} data-testid="btn-toggle-phase4">
+            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+              <Network className="h-4 w-4 text-primary" />
+            </div>
+            <h2 className="text-lg font-semibold">Phase 4: Class Hierarchy, Disjointness & Restrictions</h2>
+            <span className="ml-1 text-xs text-muted-foreground">
+              {PHASE4_CONSTRAINTS.length} constraints across {PHASE4_PHASE_SUMMARY.phase4ConstraintPerspectives} perspectives
+            </span>
+            <span className="ml-auto">{phase4Open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</span>
+          </div>
+
+          {phase4Open && (
+            <div className="mt-3 space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs text-muted-foreground mb-4">
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <GitBranch className="h-3.5 w-3.5" />
+                    Class Hierarchy
+                  </div>
+                  <p className="leading-relaxed">
+                    {PHASE4_PHASE_SUMMARY.subClassOfAxioms} subClassOf axioms (46 core + 23 ESG + 7 versioning + 7 temporal)
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    Disjointness
+                  </div>
+                  <p className="leading-relaxed">
+                    {PHASE4_DISJOINTNESS_GROUPS.length} groups, ~{PHASE4_PHASE_SUMMARY.disjointPairs} disjoint pairs
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <Link2 className="h-3.5 w-3.5" />
+                    Restrictions
+                  </div>
+                  <p className="leading-relaxed">
+                    {PHASE4_PHASE_SUMMARY.totalRestrictionAxioms} restriction axioms ({PHASE4_PHASE_SUMMARY.existentialRestrictions} existential + {PHASE4_PHASE_SUMMARY.universalRestrictions} universal + {PHASE4_PHASE_SUMMARY.exactCardinality + PHASE4_PHASE_SUMMARY.minMaxCardinality} cardinality + {PHASE4_PHASE_SUMMARY.hasValueRestrictions} hasValue)
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <Scale className="h-3.5 w-3.5" />
+                    Cumulative
+                  </div>
+                  <p className="leading-relaxed">
+                    Phase 0: 38 + Phase 1: 47 + Phase 2: 50 + Phase 3: 43 + Phase 4: {PHASE4_PHASE_SUMMARY.phase4Constraints} = {PHASE4_PHASE_SUMMARY.cumulativeConstraints} total
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase4-axiom-stats">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <BarChart3 className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Axiom Statistics</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2 p-3">
+                  {[
+                    { label: "SubClassOf", value: PHASE4_PHASE_SUMMARY.subClassOfAxioms },
+                    { label: "Disjoint Groups", value: PHASE4_PHASE_SUMMARY.disjointnessGroups },
+                    { label: "Disjoint Pairs", value: PHASE4_PHASE_SUMMARY.disjointPairs },
+                    { label: "Covering Axioms", value: PHASE4_PHASE_SUMMARY.coveringAxioms },
+                    { label: "Existential", value: PHASE4_PHASE_SUMMARY.existentialRestrictions },
+                    { label: "Universal", value: PHASE4_PHASE_SUMMARY.universalRestrictions },
+                    { label: "Exact Card.", value: PHASE4_PHASE_SUMMARY.exactCardinality },
+                    { label: "Min/Max Card.", value: PHASE4_PHASE_SUMMARY.minMaxCardinality },
+                    { label: "HasValue", value: PHASE4_PHASE_SUMMARY.hasValueRestrictions },
+                    { label: "Defined Classes", value: PHASE4_PHASE_SUMMARY.definedClasses },
+                    { label: "Total New Axioms", value: PHASE4_PHASE_SUMMARY.totalNewAxioms },
+                    { label: "Phase 4 Constraints", value: PHASE4_PHASE_SUMMARY.phase4Constraints },
+                  ].map((stat) => (
+                    <div key={stat.label} className="p-2 rounded-lg bg-background/30 border border-border/30 text-center" data-testid={`phase4-stat-${stat.label.replace(/\s+/g, "-").toLowerCase()}`}>
+                      <div className="text-lg font-bold text-foreground">{stat.value}</div>
+                      <div className="text-[10px] text-muted-foreground">{stat.label}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase4-hierarchy-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <GitBranch className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Class Hierarchy ({PHASE4_CLASS_HIERARCHY.length})</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Child</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Parent</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Module</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE4_CLASS_HIERARCHY.map((h) => {
+                        const moduleColors: Record<string, string> = {
+                          core: "bg-blue-500/10 text-blue-400",
+                          "pw-core": "bg-blue-500/10 text-blue-400",
+                          "pw-market": "bg-red-500/10 text-red-400",
+                          "pw-product": "bg-green-500/10 text-green-400",
+                          "pw-sales": "bg-amber-500/10 text-amber-400",
+                          "pw-pmf": "bg-purple-500/10 text-purple-400",
+                          "pw-crm": "bg-emerald-500/10 text-emerald-400",
+                          "pw-person": "bg-pink-500/10 text-pink-400",
+                          "pw-esg": "bg-lime-500/10 text-lime-400",
+                          versioning: "bg-cyan-500/10 text-cyan-400",
+                          temporal: "bg-orange-500/10 text-orange-400",
+                        };
+                        return (
+                          <tr key={`${h.child}-${h.parent}`}>
+                            <td className="px-3 py-1.5 font-mono text-primary/80">{h.child}</td>
+                            <td className="px-3 py-1.5 text-muted-foreground">{h.parent}</td>
+                            <td className="px-3 py-1.5">
+                              <span className={`text-[10px] px-1.5 py-0.5 rounded ${moduleColors[h.module] ?? "bg-gray-500/10 text-gray-400"}`}>
+                                {h.module}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase4-disjointness-groups">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <ShieldCheck className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Disjointness Groups ({PHASE4_DISJOINTNESS_GROUPS.length})</span>
+                </div>
+                <div className="divide-y divide-border/30">
+                  {PHASE4_DISJOINTNESS_GROUPS.map((g) => (
+                    <div key={g.name} className="px-3 py-2 text-xs">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="font-mono font-semibold text-foreground/90">{g.name}</span>
+                        <span className="text-muted-foreground/60">superclass:</span>
+                        <span className="font-mono text-primary/80">{g.superclass}</span>
+                        <span className="ml-auto font-bold text-foreground">{g.memberCount} members</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {g.members.map((m) => (
+                          <span key={m} className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-background/50 border border-border/30">{m}</span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase4-covering-axioms">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Target className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Covering Axioms ({PHASE4_COVERING_AXIOMS.length})</span>
+                </div>
+                <div className="divide-y divide-border/30">
+                  {PHASE4_COVERING_AXIOMS.map((ca) => (
+                    <div key={ca.superclass} className="px-3 py-2 text-xs">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-mono font-semibold text-foreground/90">{ca.superclass}</span>
+                        <span className="text-muted-foreground/60">=</span>
+                        {ca.members.map((m, i) => (
+                          <span key={m} className="inline-flex items-center gap-1">
+                            {i > 0 && <span className="text-muted-foreground/60">{"\u2294"}</span>}
+                            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-background/50 border border-border/30">{m}</span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase4-restrictions-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Link2 className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">OWL Restriction Axioms ({PHASE4_RESTRICTION_AXIOMS.length})</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Class</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Property</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Type</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Value/Class</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Description</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE4_RESTRICTION_AXIOMS.map((r, i) => {
+                        const typeColors: Record<string, string> = {
+                          someValuesFrom: "bg-blue-500/10 text-blue-400",
+                          allValuesFrom: "bg-amber-500/10 text-amber-400",
+                          exactCardinality: "bg-red-500/10 text-red-400",
+                          minCardinality: "bg-green-500/10 text-green-400",
+                          maxCardinality: "bg-orange-500/10 text-orange-400",
+                          hasValue: "bg-purple-500/10 text-purple-400",
+                        };
+                        return (
+                          <tr key={`${r.classIri}-${r.onProperty}-${r.restrictionType}-${i}`}>
+                            <td className="px-3 py-1.5 font-mono text-primary/80">{r.classIri}</td>
+                            <td className="px-3 py-1.5 font-mono text-muted-foreground text-[11px]">{r.onProperty}</td>
+                            <td className="px-3 py-1.5">
+                              <span className={`text-[10px] px-1.5 py-0.5 rounded ${typeColors[r.restrictionType] ?? ""}`}>
+                                {r.restrictionType}{r.cardinality !== undefined ? ` (${r.cardinality})` : ""}
+                              </span>
+                            </td>
+                            <td className="px-3 py-1.5 font-mono text-muted-foreground text-[11px]">{r.valueOrClass}</td>
+                            <td className="px-3 py-1.5 text-muted-foreground">{r.description}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase4-hasvalue">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Target className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">HasValue Defined Classes ({PHASE4_HASVALUE_RESTRICTIONS.length})</span>
+                </div>
+                <div className="divide-y divide-border/30">
+                  {PHASE4_HASVALUE_RESTRICTIONS.map((hv) => (
+                    <div key={hv.classIri} className="px-3 py-2 text-xs">
+                      <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                        <span className="font-mono font-semibold text-foreground/90">{hv.classIri}</span>
+                        <span className="text-muted-foreground/60">base:</span>
+                        <span className="font-mono text-primary/80">{hv.baseClass}</span>
+                        <span className="text-muted-foreground/60">on:</span>
+                        <span className="font-mono text-muted-foreground">{hv.onProperty}</span>
+                        <span className="text-muted-foreground/60">hasValue:</span>
+                        <span className="font-mono text-primary/80">{hv.hasValue}</span>
+                      </div>
+                      <div className="text-muted-foreground">{hv.label}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase4-defined-classes">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Network className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Defined Classes ({PHASE4_DEFINED_CLASSES.length})</span>
+                </div>
+                <div className="divide-y divide-border/30">
+                  {PHASE4_DEFINED_CLASSES.map((dc) => {
+                    const moduleColors: Record<string, string> = {
+                      core: "bg-blue-500/10 text-blue-400",
+                      "pw-esg": "bg-lime-500/10 text-lime-400",
+                      versioning: "bg-cyan-500/10 text-cyan-400",
+                      temporal: "bg-orange-500/10 text-orange-400",
+                    };
+                    return (
+                      <div key={dc.classIri} className="px-3 py-2 text-xs">
+                        <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                          <span className="font-mono text-primary/80">{dc.classIri}</span>
+                          <span className="font-semibold text-foreground/90">{dc.label}</span>
+                          <span className={`text-[10px] px-1.5 py-0.5 rounded ${moduleColors[dc.module] ?? "bg-gray-500/10 text-gray-400"}`}>
+                            {dc.module}
+                          </span>
+                        </div>
+                        <div className="text-muted-foreground mb-0.5">{dc.description}</div>
+                        <div className="font-mono text-[10px] text-muted-foreground/70">{dc.conditions}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {(() => {
+                const grouped = PHASE4_CONSTRAINTS.reduce((acc, c) => {
+                  if (!acc[c.perspective]) acc[c.perspective] = [];
+                  acc[c.perspective].push(c);
+                  return acc;
+                }, {} as Record<string, typeof PHASE4_CONSTRAINTS>);
+
+                const icons: Record<string, typeof Database> = {
+                  "Internet Research": Globe,
+                  "PMF Qualification": Target,
+                  "Segmentation": Users,
+                  "Campaigns": Megaphone,
+                  "CRM Activity": Building2,
+                  "Statement Versioning": GitBranch,
+                  "Temporal Reasoning": Clock,
+                };
+
+                return Object.entries(grouped).map(([perspective, constraints]) => {
+                  const Icon = icons[perspective] ?? Database;
+                  const summary = PHASE4_CONSTRAINT_SUMMARY[perspective];
+                  return (
+                    <div key={perspective} className="rounded-xl border border-border/50 overflow-hidden" data-testid={`phase4-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
+                      <div className="flex items-center gap-2 p-3 bg-background/40">
+                        <Icon className="h-4 w-4 text-muted-foreground" />
+                        <span className="font-semibold text-sm">{perspective}</span>
+                        <span className="ml-auto text-xs text-muted-foreground">{constraints.length} constraints</span>
+                      </div>
+                      {summary && (
+                        <div className="px-3 py-1.5 text-[10px] text-muted-foreground/70 bg-background/20 border-b border-border/20">
+                          {summary.enforcement}
+                        </div>
+                      )}
+                      <div className="divide-y divide-border/30">
+                        {constraints.map((c) => (
+                          <div key={c.id} className="flex items-start gap-3 px-3 py-2 text-xs" data-testid={`phase4-constraint-${c.id}`}>
                             <span className="font-mono text-primary/80 whitespace-nowrap min-w-[110px]">{c.id}</span>
                             <span className="flex-1 text-muted-foreground">{c.description}</span>
                             <span className="font-mono text-[10px] text-muted-foreground/60 whitespace-nowrap">{c.constraintType}</span>

@@ -10,7 +10,9 @@ The application supports three brands (Onesource, Snowkap, Procure) and features
 
 The ontology employs a 6-layer information architecture with 128+ OWL classes, 118 object properties, 82 data properties, and 165 named individuals. It includes a comprehensive system of constraints (SQL and SHACL-SQL), functional properties, cardinality rules, cross-layer links, agent traversal paths, and a 5-strategy contradiction resolution mechanism incorporating Allen's 13 Interval Relations and Event Calculus fluents. The intelligence flow is structured from Market (L1) through Company/Product/Sales (L2), Person (L3), PMF Convergence (L4), to CRM Action (L5), with ESG (L6) enriching L2 and L4.
 
-Phase 3 adds OWL 2 QL Turtle serialization with 43 SHACL-SQL constraints across 7 perspectives (Internet Research, PMF Qualification, Segmentation, Campaigns, CRM Activity, Statement Versioning, Temporal Reasoning), 16 enumerated classes, 35 functional properties (19 object + 16 data), 4 enforced subclass hierarchies, and 810 Turtle statements. Cumulative total: 178 constraints across all 4 phases.
+Phase 3 adds OWL 2 QL Turtle serialization with 43 SHACL-SQL constraints across 7 perspectives (Internet Research, PMF Qualification, Segmentation, Campaigns, CRM Activity, Statement Versioning, Temporal Reasoning), 16 enumerated classes, 35 functional properties (19 object + 16 data), 4 enforced subclass hierarchies, and 810 Turtle statements.
+
+Phase 4 adds formal class hierarchy (83 rdfs:subClassOf axioms: 46 core + 23 ESG + 7 versioning + 7 temporal), disjointness axioms (12 groups, ~331 pairs), covering axioms (5), OWL restriction axioms (67 total: 25 existential + 15 universal + 5 exact cardinality + 18 min/max cardinality + 4 hasValue), 16 defined classes (7 core + 3 ESG + 3 versioning + 3 temporal), and 45 SHACL-SQL constraints across 7 perspectives. Phase 4 introduces ~330 new axioms. Cumulative total: 223 constraints across all 5 phases (0-4).
 
 ## User Preferences
 
