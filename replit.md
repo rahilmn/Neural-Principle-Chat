@@ -20,6 +20,8 @@ Phase 6 adds exhaustive data property definitions with XSD facet restrictions: 1
 
 Phase 7 adds Named Individuals & ABox Assertions: 91 concrete individuals (64 core + 9 versioning + 18 temporal) across 13 sections (Brands, Products & Modules, Industries, Companies, Contacts & Profiles, ICP/Segments/Personas, Demo Tracks, Deals & Interactions, Campaigns & Sequences, Engagement & Scores, ESG, Versioning, Temporal). Includes ~495 ABox assertions (~350 core + ~55 versioning + ~90 temporal), ~41 reasoner-inferred triples, 26 standalone link assertions, and 24 reasoner inference verifications. 45 SHACL-SQL constraints across 7 perspectives (IR:6, PMF:5, SEG:5, CMP:6, CRM:6, VER:7, TMP:10). Cumulative total: 358 constraints, ~1,755 running axiom total across Phases 3-7.
 
+Phase 8 adds SWRL Rules & Inference Patterns: 60 SWRL rules across 11 categories (38 core + 5 ESG + 7 versioning + 10 temporal). Categories: Contact Scoring (3), Company Readiness (6), Person Intelligence (9), Sales Pipeline (3), CRM Execution (4), PMF Convergence (4), Sentiment & Transcript (6), Data Quality (3), ESG (5), Statement Versioning (7), Temporal Reasoning (10). 5 rule execution priority groups (P0 real-time through P4 weekly batch). 31 inferred-flag data properties (12 core + 3 ESG + 7 versioning + 9 temporal). ~190 new axioms. 45 SHACL-SQL constraints across 7 perspectives (IR:6, PMF:5, SEG:5, CMP:6, CRM:6, VER:7, TMP:10). Cumulative total: 403 constraints, ~1,855 running axiom total across Phases 3-8.
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.

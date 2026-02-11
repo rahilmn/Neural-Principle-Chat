@@ -15,7 +15,7 @@ import { useOntology, useUpsertOntology } from "@/hooks/use-ontology";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { ONTOLOGY_PREDICATES, PHASE0_CONSTRAINTS, CASCADING_INVALIDATION_CHAINS, SOURCE_SYSTEM_PRIORITY } from "@shared/schema";
-import { PHASE1_CONSTRAINTS, PHASE2_CONSTRAINTS, SERIALIZATION_STATISTICS, CROSS_LAYER_RELATIONSHIP_MATRIX, FUNCTIONAL_PROPERTIES_SUMMARY, EXACT_CARDINALITY_CONSTRAINTS, LAYER_STATISTICS, LAYER_STATISTICS_TOTALS, AGENT_TRAVERSAL_PATHS, PHASE2_CONSTRAINT_SUMMARY, PHASE3_CONSTRAINTS, PHASE3_CONSTRAINT_SUMMARY, PHASE3_ENUMERATION_COUNTS, PHASE3_FUNCTIONAL_PROPERTIES, PHASE3_SUBCLASS_HIERARCHIES, PHASE3_SERIALIZATION_STATISTICS, PHASE4_CLASS_HIERARCHY, PHASE4_DISJOINTNESS_GROUPS, PHASE4_COVERING_AXIOMS, PHASE4_RESTRICTION_AXIOMS, PHASE4_HASVALUE_RESTRICTIONS, PHASE4_DEFINED_CLASSES, PHASE4_AXIOM_STATISTICS, PHASE4_PHASE_SUMMARY, PHASE4_CONSTRAINTS, PHASE4_CONSTRAINT_SUMMARY, PHASE5_PROPERTY_CHARACTERISTICS, PHASE5_INVERSE_PROPERTIES, PHASE5_PROPERTY_CHAINS, PHASE5_TRANSITIVE_PROPERTIES, PHASE5_DOMAIN_RANGE_REFINEMENTS, PHASE5_AGENT_TRAVERSAL_EXAMPLES, PHASE5_AXIOM_STATISTICS, PHASE5_PHASE_SUMMARY, PHASE5_CONSTRAINTS, PHASE5_CONSTRAINT_SUMMARY, PHASE6_DATA_PROPERTIES, PHASE6_FACET_SUMMARY, PHASE6_AXIOM_STATISTICS, PHASE6_PHASE_SUMMARY, PHASE6_CONSTRAINTS, PHASE6_CONSTRAINT_SUMMARY, PHASE7_NAMED_INDIVIDUALS, PHASE7_LINK_ASSERTIONS, PHASE7_REASONER_INFERENCES, PHASE7_ABOX_STATISTICS, PHASE7_PHASE_SUMMARY, PHASE7_CONSTRAINTS, PHASE7_CONSTRAINT_SUMMARY } from "@shared/ontology";
+import { PHASE1_CONSTRAINTS, PHASE2_CONSTRAINTS, SERIALIZATION_STATISTICS, CROSS_LAYER_RELATIONSHIP_MATRIX, FUNCTIONAL_PROPERTIES_SUMMARY, EXACT_CARDINALITY_CONSTRAINTS, LAYER_STATISTICS, LAYER_STATISTICS_TOTALS, AGENT_TRAVERSAL_PATHS, PHASE2_CONSTRAINT_SUMMARY, PHASE3_CONSTRAINTS, PHASE3_CONSTRAINT_SUMMARY, PHASE3_ENUMERATION_COUNTS, PHASE3_FUNCTIONAL_PROPERTIES, PHASE3_SUBCLASS_HIERARCHIES, PHASE3_SERIALIZATION_STATISTICS, PHASE4_CLASS_HIERARCHY, PHASE4_DISJOINTNESS_GROUPS, PHASE4_COVERING_AXIOMS, PHASE4_RESTRICTION_AXIOMS, PHASE4_HASVALUE_RESTRICTIONS, PHASE4_DEFINED_CLASSES, PHASE4_AXIOM_STATISTICS, PHASE4_PHASE_SUMMARY, PHASE4_CONSTRAINTS, PHASE4_CONSTRAINT_SUMMARY, PHASE5_PROPERTY_CHARACTERISTICS, PHASE5_INVERSE_PROPERTIES, PHASE5_PROPERTY_CHAINS, PHASE5_TRANSITIVE_PROPERTIES, PHASE5_DOMAIN_RANGE_REFINEMENTS, PHASE5_AGENT_TRAVERSAL_EXAMPLES, PHASE5_AXIOM_STATISTICS, PHASE5_PHASE_SUMMARY, PHASE5_CONSTRAINTS, PHASE5_CONSTRAINT_SUMMARY, PHASE6_DATA_PROPERTIES, PHASE6_FACET_SUMMARY, PHASE6_AXIOM_STATISTICS, PHASE6_PHASE_SUMMARY, PHASE6_CONSTRAINTS, PHASE6_CONSTRAINT_SUMMARY, PHASE7_NAMED_INDIVIDUALS, PHASE7_LINK_ASSERTIONS, PHASE7_REASONER_INFERENCES, PHASE7_ABOX_STATISTICS, PHASE7_PHASE_SUMMARY, PHASE7_CONSTRAINTS, PHASE7_CONSTRAINT_SUMMARY, PHASE8_SWRL_RULES, PHASE8_RULE_PRIORITY_GROUPS, PHASE8_INFERRED_FLAGS, PHASE8_RULE_STATISTICS, PHASE8_PHASE_SUMMARY, PHASE8_CONSTRAINTS, PHASE8_CONSTRAINT_SUMMARY } from "@shared/ontology";
 
 const LAYERS = [
   {
@@ -513,6 +513,7 @@ export default function OntologyPage() {
   const [phase5Open, setPhase5Open] = useState(false);
   const [phase6Open, setPhase6Open] = useState(false);
   const [phase7Open, setPhase7Open] = useState(false);
+  const [phase8Open, setPhase8Open] = useState(false);
 
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -2254,6 +2255,275 @@ export default function OntologyPage() {
                       <div className="divide-y divide-border/30">
                         {constraints.map((c) => (
                           <div key={c.id} className="flex items-start gap-3 px-3 py-2 text-xs" data-testid={`phase7-constraint-${c.id}`}>
+                            <span className="font-mono text-primary/80 whitespace-nowrap min-w-[110px]">{c.id}</span>
+                            <span className="flex-1 text-muted-foreground">{c.description}</span>
+                            <span className="font-mono text-[10px] text-muted-foreground/60 whitespace-nowrap">{c.constraintType}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          )}
+        </div>
+
+        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-phase8-constraints">
+          <div className="flex items-center gap-2 mb-1 cursor-pointer" onClick={() => setPhase8Open(!phase8Open)} data-testid="btn-toggle-phase8">
+            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+              <Activity className="h-4 w-4 text-primary" />
+            </div>
+            <h2 className="text-lg font-semibold">Phase 8: SWRL Rules & Inference Patterns</h2>
+            <span className="ml-1 text-xs text-muted-foreground">
+              {PHASE8_CONSTRAINTS.length} constraints, {PHASE8_PHASE_SUMMARY.totalSwrlRules} SWRL rules
+            </span>
+            <span className="ml-auto">{phase8Open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</span>
+          </div>
+
+          {phase8Open && (
+            <div className="mt-3 space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs text-muted-foreground mb-4">
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <Activity className="h-3.5 w-3.5" />
+                    SWRL Rules
+                  </div>
+                  <p className="leading-relaxed">
+                    {PHASE8_PHASE_SUMMARY.totalSwrlRules} rules ({PHASE8_PHASE_SUMMARY.coreRules} core + {PHASE8_PHASE_SUMMARY.esgRules} ESG + {PHASE8_PHASE_SUMMARY.versioningRules} versioning + {PHASE8_PHASE_SUMMARY.temporalRules} temporal)
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <BarChart3 className="h-3.5 w-3.5" />
+                    Inferred Flags
+                  </div>
+                  <p className="leading-relaxed">
+                    {PHASE8_PHASE_SUMMARY.inferredFlagProperties} inferred-flag data properties across {PHASE8_PHASE_SUMMARY.ruleCategories} categories
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <Layers className="h-3.5 w-3.5" />
+                    Priority Groups
+                  </div>
+                  <p className="leading-relaxed">
+                    {PHASE8_PHASE_SUMMARY.priorityGroups} groups (P0-P4), {PHASE8_PHASE_SUMMARY.newAxioms} new axioms
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <Scale className="h-3.5 w-3.5" />
+                    Cumulative
+                  </div>
+                  <p className="leading-relaxed">
+                    Phase 0-7: 358 + Phase 8: {PHASE8_PHASE_SUMMARY.phase8Constraints} = {PHASE8_PHASE_SUMMARY.cumulativeConstraints} total
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase8-axiom-stats">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <BarChart3 className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Phase Summary Statistics</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2 p-3">
+                  {[
+                    { label: "SWRL Rules", value: PHASE8_PHASE_SUMMARY.totalSwrlRules },
+                    { label: "Categories", value: PHASE8_PHASE_SUMMARY.ruleCategories },
+                    { label: "Inferred Flags", value: PHASE8_PHASE_SUMMARY.inferredFlagProperties },
+                    { label: "Priority Groups", value: PHASE8_PHASE_SUMMARY.priorityGroups },
+                    { label: "New Axioms", value: PHASE8_PHASE_SUMMARY.newAxioms },
+                    { label: "Phase 8 Cnstr", value: PHASE8_PHASE_SUMMARY.phase8Constraints },
+                    { label: "Cumulative", value: PHASE8_PHASE_SUMMARY.cumulativeConstraints },
+                    { label: "Axiom Total", value: PHASE8_PHASE_SUMMARY.runningAxiomTotal },
+                  ].map((stat) => (
+                    <div key={stat.label} className="p-2 rounded-lg bg-background/30 border border-border/30 text-center" data-testid={`phase8-stat-${stat.label.replace(/\s+/g, "-").toLowerCase()}`}>
+                      <div className="text-lg font-bold text-foreground">{stat.value}</div>
+                      <div className="text-[10px] text-muted-foreground">{stat.label}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase8-swrl-rules-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Activity className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">SWRL Rules (47 rules, 60 with variants)</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">ID</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Name</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Step</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Category</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Priority</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Logic</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE8_SWRL_RULES.map((rule) => (
+                        <>
+                          <tr key={rule.id} data-testid={`phase8-rule-${rule.id}`}>
+                            <td className="px-3 py-1.5 font-mono text-primary/80 whitespace-nowrap">{rule.id}</td>
+                            <td className="px-3 py-1.5 text-foreground/90">{rule.name}</td>
+                            <td className="px-3 py-1.5 text-muted-foreground whitespace-nowrap">{rule.step}</td>
+                            <td className="px-3 py-1.5 text-muted-foreground">{rule.category}</td>
+                            <td className="px-3 py-1.5 font-mono text-muted-foreground whitespace-nowrap">{rule.priority}</td>
+                            <td className="px-3 py-1.5 font-mono text-muted-foreground text-[10px] max-w-[300px]">
+                              {rule.logic.length > 80 ? rule.logic.slice(0, 80) + "..." : rule.logic}
+                            </td>
+                          </tr>
+                          {rule.variants && rule.variants.map((v) => (
+                            <tr key={v.id} className="bg-background/20" data-testid={`phase8-rule-variant-${v.id}`}>
+                              <td className="px-3 py-1 pl-6 font-mono text-primary/60 whitespace-nowrap text-[10px]">{v.id}</td>
+                              <td className="px-3 py-1 text-muted-foreground text-[10px]" colSpan={2}>{v.label}</td>
+                              <td className="px-3 py-1" colSpan={3}>
+                                <span className="font-mono text-muted-foreground/70 text-[10px]">
+                                  {v.logic.length > 80 ? v.logic.slice(0, 80) + "..." : v.logic}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase8-priority-groups-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Layers className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Rule Execution Priority Groups</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Priority</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Label</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Trigger</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Rule Group</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Rule IDs</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Agent Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE8_RULE_PRIORITY_GROUPS.map((pg) => (
+                        <tr key={pg.priority} data-testid={`phase8-priority-${pg.priority}`}>
+                          <td className="px-3 py-1.5 font-mono text-primary/80 whitespace-nowrap">{pg.priority}</td>
+                          <td className="px-3 py-1.5 text-foreground/90">{pg.label}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground">{pg.trigger}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground">{pg.ruleGroup}</td>
+                          <td className="px-3 py-1.5 font-mono text-muted-foreground text-[10px]">{pg.ruleIds}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground">{pg.agentAction}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase8-inferred-flags-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Database className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Inferred-Flag Data Properties ({PHASE8_INFERRED_FLAGS.length})</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Property</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Layer</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Produced By</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE8_INFERRED_FLAGS.map((flag) => (
+                        <tr key={flag.property} data-testid={`phase8-flag-${flag.property.replace("pw:", "")}`}>
+                          <td className="px-3 py-1.5 font-mono text-primary/80">{flag.property}</td>
+                          <td className="px-3 py-1.5">
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded ${
+                              flag.layer === "Core" ? "bg-blue-500/10 text-blue-400" :
+                              flag.layer === "ESG" ? "bg-emerald-500/10 text-emerald-400" :
+                              flag.layer === "Versioning" ? "bg-purple-500/10 text-purple-400" :
+                              flag.layer === "Temporal" ? "bg-amber-500/10 text-amber-400" :
+                              "bg-primary/10 text-primary"
+                            }`}>
+                              {flag.layer}
+                            </span>
+                          </td>
+                          <td className="px-3 py-1.5 text-muted-foreground">{flag.producedByRule}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase8-rule-stats-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <BarChart3 className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Rule Statistics (v1.3)</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Category</th>
+                        <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Count</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE8_RULE_STATISTICS.map((stat) => (
+                        <tr key={stat.category} data-testid={`phase8-rulestat-${stat.category.replace(/\s+/g, "-").toLowerCase().slice(0, 30)}`}>
+                          <td className="px-3 py-1.5 text-foreground/90">{stat.category}</td>
+                          <td className="px-3 py-1.5 text-right font-bold text-foreground">{stat.count}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {(() => {
+                const grouped = PHASE8_CONSTRAINTS.reduce((acc, c) => {
+                  if (!acc[c.perspective]) acc[c.perspective] = [];
+                  acc[c.perspective].push(c);
+                  return acc;
+                }, {} as Record<string, typeof PHASE8_CONSTRAINTS>);
+
+                const icons: Record<string, typeof Database> = {
+                  "Internet Research": Globe,
+                  "PMF Qualification": Target,
+                  "Segmentation": Users,
+                  "Campaigns": Megaphone,
+                  "CRM Activity": Building2,
+                  "Statement Versioning": GitBranch,
+                  "Temporal Reasoning": Clock,
+                };
+
+                return Object.entries(grouped).map(([perspective, constraints]) => {
+                  const Icon = icons[perspective] ?? Database;
+                  const summary = PHASE8_CONSTRAINT_SUMMARY[perspective];
+                  return (
+                    <div key={perspective} className="rounded-xl border border-border/50 overflow-hidden" data-testid={`phase8-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
+                      <div className="flex items-center gap-2 p-3 bg-background/40">
+                        <Icon className="h-4 w-4 text-muted-foreground" />
+                        <span className="font-semibold text-sm">{perspective}</span>
+                        <span className="ml-auto text-xs text-muted-foreground">{constraints.length} constraints</span>
+                      </div>
+                      {summary && (
+                        <div className="px-3 py-1.5 text-[10px] text-muted-foreground/70 bg-background/20 border-b border-border/20">
+                          {summary.enforcement}
+                        </div>
+                      )}
+                      <div className="divide-y divide-border/30">
+                        {constraints.map((c) => (
+                          <div key={c.id} className="flex items-start gap-3 px-3 py-2 text-xs" data-testid={`phase8-constraint-${c.id}`}>
                             <span className="font-mono text-primary/80 whitespace-nowrap min-w-[110px]">{c.id}</span>
                             <span className="flex-1 text-muted-foreground">{c.description}</span>
                             <span className="font-mono text-[10px] text-muted-foreground/60 whitespace-nowrap">{c.constraintType}</span>
