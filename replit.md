@@ -76,13 +76,28 @@ Preferred communication style: Simple, everyday language.
 -   AI-powered `parse` endpoint (`POST /api/graph/parse`) uses 6-layer-aware extraction.
 -   Chat endpoint uses layer-aware traversal guidance (L1→L2→L3→L4→L5 flow, L6 enrichment).
 
-### Two-Phase Knowledge Extraction Pipeline
--   **Phase 1**: Segments input text into semantic chunks.
--   **Phase 2**: Maps chunks to ontology nodes across 6 layers with traceability metadata.
+### OWL Ingestion Agent (ReACT Framework)
+-   **File**: `server/ingestion-agent.ts` (~1,080 lines)
+-   **Framework**: Full ReACT (Reason + Act) cycle with 8 discrete stages, each using separate LLM calls for precision
+-   **Stages**:
+    1. Ontology Query — Structural Reconnaissance (domain identification, candidate class selection)
+    2. Entity Extraction & Disambiguation (with web search enrichment, existing graph matching)
+    3. Relationship Building via Property Chains (24 chains, layer-by-layer L1→L6)
+    4. Data Property Extraction & Facet Validation (15 XSD facet validations)
+    5. Statement Versioning & Contradiction Resolution (5-strategy hierarchy)
+    6. Temporal Reasoning & Signal Decay (5 decay profiles, Allen's 13 intervals)
+    7. SWRL Rule Evaluation & Inference Materialization (60 rules across 5 priority tiers)
+    8. Database Write-Back (provenance-tracked, deduplicated)
+-   **SSE Events**: stage (progress), token (streaming text), summary (final metrics), done, error
+-   **Intelligence Domains**: 8 domains (Market, Company, Person, Product, Sales, PMF, CRM, ESG)
+-   **PersonalizationContext Assembly**: 3-tier system (Segment Messaging, Company Signals, Person Profile)
+-   **Web Search**: Entity enrichment via OpenAI research assistant (Wikidata/DBpedia cross-referencing)
+-   **Quality Criteria**: 7 enforced criteria including ontological fidelity, graph consistency, versioning integrity
 
 ### AI Integration
--   OpenAI API (or compatible endpoint) for chat completions, text parsing.
+-   OpenAI API (or compatible endpoint) for chat completions, text parsing, ingestion agent.
 -   Streaming responses via SSE for real-time user feedback.
+-   High-context model (gpt-5.2) with up to 8,000 max_completion_tokens for entity extraction.
 
 ### UI Layout
 -   **App Shell**: Sidebar (14rem, collapsible), Header (40px, "Powerweave Ontology Workbench"), main content area.

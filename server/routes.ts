@@ -30,6 +30,7 @@ import {
 import { storage } from "./storage";
 import OpenAI from "openai";
 import crypto from "node:crypto";
+import { runIngestionAgent } from "./ingestion-agent";
 
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
@@ -342,61 +343,32 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     const isAnalyzeMode = convo.type === "analyze";
 
     if (isAnalyzeMode) {
-      res.write(`data: ${JSON.stringify({ type: "token", content: "Analyzing content and extracting knowledge graph elements...\n\n" })}\n\n`);
-
       try {
-        const extracted = await llmExtractTriples(contentToProcess, ontologyText);
-
-        let createdNodes = 0;
-        for (const n of extracted.nodes) {
-          try {
-            owlTypeSchema.parse(n.type);
-            const nodeData: Record<string, unknown> = {};
-            if (n.sourceChunk) nodeData.sourceChunk = n.sourceChunk;
-            if (n.abstractionLevel) nodeData.abstractionLevel = n.abstractionLevel;
-            if (n.conceptualRole) nodeData.conceptualRole = n.conceptualRole;
-            await storage.createNode({
-              iri: n.iri || stableIri("node", n.label),
-              label: n.label,
-              type: n.type,
-              description: n.description ?? null,
-              data: nodeData,
+        let fullResponse = "";
+        let messageSaved = false;
+        for await (const event of runIngestionAgent(contentToProcess, sourceLabel)) {
+          res.write(`data: ${JSON.stringify(event)}\n\n`);
+          if (event.type === "token") {
+            fullResponse += event.content;
+          }
+          if (event.type === "summary") {
+            await storage.createMessage({
+              conversationId,
+              role: "assistant",
+              content: fullResponse,
+              analysisSummary: event.summary,
             });
-            createdNodes++;
-          } catch { /* ignore duplicates */ }
+            messageSaved = true;
+          }
         }
-
-        const existingEdges = await storage.listEdges();
-        const existingKey = new Set(existingEdges.map((e) => `${e.fromNodeIri}|${e.predicate}|${e.toNodeIri}`));
-
-        let createdEdges = 0;
-        for (const e of extracted.edges) {
-          const key = `${e.fromNodeIri}|${e.predicate}|${e.toNodeIri}`;
-          if (existingKey.has(key)) continue;
-          try {
-            await storage.createEdge({
-              fromNodeIri: e.fromNodeIri,
-              predicate: e.predicate,
-              toNodeIri: e.toNodeIri,
-              confidence: typeof e.confidence === "number" ? e.confidence : null,
-              evidence: e.evidence ?? `Source: ${sourceLabel}`,
-            });
-            existingKey.add(key);
-            createdEdges++;
-          } catch { /* ignore */ }
+        if (!messageSaved && fullResponse.length > 0) {
+          await storage.createMessage({
+            conversationId,
+            role: "assistant",
+            content: fullResponse,
+            analysisSummary: "Ingestion completed.",
+          });
         }
-
-        const summary = extracted.summary || "Analysis complete.";
-        const fullResponse = `**Embedded ${createdNodes} new nodes and ${createdEdges} new edges into the knowledge graph.**\n\n### Analysis Summary\n${summary}\n\n### Extracted Nodes\n${extracted.nodes.map((n) => `- **${n.label}** (${n.type}): ${n.description || "No description"}`).join("\n")}\n\n### New Relationships\n${extracted.edges.map((e) => `- ${e.fromNodeIri.split(":").pop()} → *${e.predicate}* → ${e.toNodeIri.split(":").pop()}`).join("\n")}`;
-
-        const words = fullResponse.split(" ");
-        for (const word of words) {
-          res.write(`data: ${JSON.stringify({ type: "token", content: word + " " })}\n\n`);
-        }
-
-        await storage.createMessage({ conversationId, role: "assistant", content: fullResponse, analysisSummary: summary });
-        res.write(`data: ${JSON.stringify({ type: "summary", createdNodes, createdEdges, summary })}\n\n`);
-        res.write(`data: ${JSON.stringify({ type: "done" })}\n\n`);
       } catch (err: any) {
         res.write(`data: ${JSON.stringify({ type: "error", message: err?.message || "Analysis failed" })}\n\n`);
       }

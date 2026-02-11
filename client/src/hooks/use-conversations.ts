@@ -145,7 +145,8 @@ export type SseCallbacks = {
   onToken: (token: string) => void;
   onDone: () => void;
   onError: (message: string) => void;
-  onSummary?: (data: { createdNodes: number; createdEdges: number; summary: string }) => void;
+  onSummary?: (data: Record<string, unknown>) => void;
+  onStage?: (data: { stage: number; name: string; status: string }) => void;
 };
 
 export function useSendMessageSse() {
@@ -159,6 +160,7 @@ export function useSendMessageSse() {
       onDone,
       onError,
       onSummary,
+      onStage,
       signal,
     }: {
       id: number;
@@ -242,12 +244,15 @@ export function useSendMessageSse() {
             if (evt.type === "token" && typeof evt.content === "string") {
               onToken(evt.content);
             }
-            if (evt.type === "summary" && onSummary) {
-              onSummary({
-                createdNodes: evt.createdNodes as number,
-                createdEdges: evt.createdEdges as number,
-                summary: evt.summary as string,
+            if (evt.type === "stage" && onStage) {
+              onStage({
+                stage: evt.stage as number,
+                name: evt.name as string,
+                status: evt.status as string,
               });
+            }
+            if (evt.type === "summary" && onSummary) {
+              onSummary(evt as Record<string, unknown>);
             }
             if (evt.type === "done") {
               onDone();

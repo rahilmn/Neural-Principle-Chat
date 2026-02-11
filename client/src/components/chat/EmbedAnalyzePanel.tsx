@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Trash2, Brain, Loader2, Sparkles, Paperclip, Image, Mic, X } from "lucide-react";
+import { Plus, Trash2, Brain, Loader2, Sparkles, Paperclip, Image, Mic, X, CheckCircle2, Circle, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
@@ -14,6 +14,34 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import ChatMessageBubble from "@/components/chat/ChatMessageBubble";
 import { cn } from "@/lib/utils";
 import type { Conversation } from "@shared/schema";
+
+interface StageInfo {
+  stage: number;
+  name: string;
+  status: "pending" | "running" | "complete" | "error";
+}
+
+const STAGE_NAMES = [
+  "Ontology Query",
+  "Entity Extraction",
+  "Relationship Building",
+  "Facet Validation",
+  "Statement Versioning",
+  "Temporal Reasoning",
+  "SWRL Evaluation",
+  "Database Write-Back",
+];
+
+interface IngestionSummary {
+  createdNodes: number;
+  createdEdges: number;
+  createdStatements: number;
+  contradictions: number;
+  temporalAnnotations: number;
+  swrlInferences: number;
+  webSearches: number;
+  summary: string;
+}
 
 export default function EmbedAnalyzePanel({
   selectedId,
@@ -40,8 +68,9 @@ export default function EmbedAnalyzePanel({
 
   const [streamingText, setStreamingText] = useState<string>("");
   const [isStreaming, setIsStreaming] = useState(false);
-  const [lastSummary, setLastSummary] = useState<{ createdNodes: number; createdEdges: number; summary: string } | null>(null);
+  const [lastSummary, setLastSummary] = useState<IngestionSummary | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const [stages, setStages] = useState<StageInfo[]>([]);
 
   const sessions = list.data ?? [];
 
@@ -64,7 +93,7 @@ export default function EmbedAnalyzePanel({
         id: -1,
         conversationId: selectedId ?? -1,
         role: "assistant",
-        content: streamingText || "Analyzing…",
+        content: streamingText || "Initializing ReACT pipeline...",
         createdAt: new Date().toISOString(),
       } as any,
     ];
@@ -80,6 +109,7 @@ export default function EmbedAnalyzePanel({
     setIsStreaming(true);
     setStreamingText("");
     setLastSummary(null);
+    setStages(STAGE_NAMES.map((name, i) => ({ stage: i + 1, name, status: "pending" })));
 
     const content = text.trim();
     setText("");
@@ -95,9 +125,40 @@ export default function EmbedAnalyzePanel({
         input: { content: content || undefined, multimedia },
         signal: ac.signal,
         onToken: (t) => setStreamingText((prev) => (prev || "") + t),
-        onSummary: (data) => { setLastSummary(data); onGraphUpdated?.(); },
-        onDone: () => { setIsStreaming(false); abortRef.current = null; setStreamingText(""); onGraphUpdated?.(); },
-        onError: (message) => { setIsStreaming(false); abortRef.current = null; toast({ title: "Error", description: message, variant: "destructive" }); },
+        onSummary: (data) => {
+          const d = data as Record<string, unknown>;
+          setLastSummary({
+            createdNodes: (d.createdNodes as number) ?? 0,
+            createdEdges: (d.createdEdges as number) ?? 0,
+            createdStatements: (d.createdStatements as number) ?? 0,
+            contradictions: (d.contradictions as number) ?? 0,
+            temporalAnnotations: (d.temporalAnnotations as number) ?? 0,
+            swrlInferences: (d.swrlInferences as number) ?? 0,
+            webSearches: (d.webSearches as number) ?? 0,
+            summary: (d.summary as string) ?? "Complete",
+          });
+          onGraphUpdated?.();
+        },
+        onDone: () => {
+          setIsStreaming(false);
+          abortRef.current = null;
+          setStreamingText("");
+          onGraphUpdated?.();
+        },
+        onError: (message) => {
+          setIsStreaming(false);
+          abortRef.current = null;
+          toast({ title: "Error", description: message, variant: "destructive" });
+        },
+        onStage: (stageData: { stage: number; name: string; status: string }) => {
+          setStages((prev) =>
+            prev.map((s) =>
+              s.stage === stageData.stage
+                ? { ...s, status: stageData.status as StageInfo["status"] }
+                : s
+            )
+          );
+        },
       });
     } catch (e: any) {
       setIsStreaming(false);
@@ -115,12 +176,15 @@ export default function EmbedAnalyzePanel({
     reader.readAsDataURL(file);
   };
 
+  const activeStageCount = stages.filter((s) => s.status === "complete").length;
+  const showStages = isStreaming || (stages.length > 0 && activeStageCount > 0 && activeStageCount < 8);
+
   return (
     <div className="h-full flex flex-col overflow-hidden rounded-xl border border-card-border/70 bg-card/50">
       <div className="flex items-center justify-between gap-1 px-1.5 py-1 border-b border-border/50 bg-gradient-to-b from-white/5 to-transparent shrink-0">
         <div className="flex items-center gap-1.5 min-w-0">
           <Brain className="h-3 w-3 text-accent shrink-0" />
-          <span className="text-xs font-medium truncate">Embed</span>
+          <span className="text-xs font-medium truncate">OWL Ingestion Agent</span>
           {isStreaming && <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />}
         </div>
         <Button
@@ -146,7 +210,7 @@ export default function EmbedAnalyzePanel({
       <div className="flex items-center gap-0.5 px-1.5 py-0.5 border-b border-border/30 bg-black/10 overflow-x-auto shrink-0">
         {list.isLoading ? (
           <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-            <Loader2 className="h-2.5 w-2.5 animate-spin" /> Loading…
+            <Loader2 className="h-2.5 w-2.5 animate-spin" /> Loading...
           </span>
         ) : sessions.length === 0 ? (
           <span className="text-[10px] text-muted-foreground">No sessions</span>
@@ -174,15 +238,44 @@ export default function EmbedAnalyzePanel({
         )}
       </div>
 
+      {showStages && (
+        <div className="px-1.5 py-1 border-b border-border/30 bg-black/5 shrink-0" data-testid="stage-progress-panel">
+          <div className="text-[9px] font-medium text-muted-foreground mb-0.5">
+            ReACT Pipeline ({activeStageCount}/8)
+          </div>
+          <div className="grid grid-cols-4 gap-0.5">
+            {stages.map((s) => (
+              <div
+                key={s.stage}
+                className={cn(
+                  "flex items-center gap-0.5 px-1 py-0.5 rounded text-[8px] truncate",
+                  s.status === "complete" && "text-green-400",
+                  s.status === "running" && "text-accent",
+                  s.status === "error" && "text-destructive",
+                  s.status === "pending" && "text-muted-foreground/50"
+                )}
+                data-testid={`stage-${s.stage}`}
+              >
+                {s.status === "complete" && <CheckCircle2 className="h-2.5 w-2.5 shrink-0" />}
+                {s.status === "running" && <Loader2 className="h-2.5 w-2.5 shrink-0 animate-spin" />}
+                {s.status === "error" && <AlertCircle className="h-2.5 w-2.5 shrink-0" />}
+                {s.status === "pending" && <Circle className="h-2.5 w-2.5 shrink-0 opacity-30" />}
+                <span className="truncate">{s.stage}. {s.name}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="flex-1 overflow-y-auto min-h-0 p-1.5 space-y-1.5">
         {conv.isLoading ? (
           <div className="text-[10px] text-muted-foreground flex items-center gap-1 p-1">
-            <Loader2 className="h-2.5 w-2.5 animate-spin" /> Loading…
+            <Loader2 className="h-2.5 w-2.5 animate-spin" /> Loading...
           </div>
         ) : !conv.data ? (
           <div className="text-[10px] text-muted-foreground p-1">Select or create a session.</div>
         ) : messages.length === 0 ? (
-          <div className="text-[10px] text-muted-foreground p-1">Paste text or upload content.</div>
+          <div className="text-[10px] text-muted-foreground p-1">Paste text or upload content for OWL ingestion.</div>
         ) : (
           messages.map((m, idx) => (
             <ChatMessageBubble
@@ -197,11 +290,22 @@ export default function EmbedAnalyzePanel({
       </div>
 
       {lastSummary && (
-        <div className="mx-1.5 mb-0.5 p-1 rounded-md bg-accent/10 border border-accent/20 shrink-0">
-          <div className="text-[10px] font-medium text-accent">
-            +{lastSummary.createdNodes} nodes, +{lastSummary.createdEdges} edges
+        <div className="mx-1.5 mb-0.5 p-1.5 rounded-md bg-accent/10 border border-accent/20 shrink-0" data-testid="ingestion-summary">
+          <div className="text-[10px] font-medium text-accent mb-0.5">
+            OWL Ingestion Complete
           </div>
-          <div className="text-[10px] text-muted-foreground line-clamp-1">{lastSummary.summary}</div>
+          <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[9px] text-muted-foreground">
+            <span>Nodes: +{lastSummary.createdNodes}</span>
+            <span>Edges: +{lastSummary.createdEdges}</span>
+            <span>Statements: +{lastSummary.createdStatements ?? 0}</span>
+            <span>Contradictions: {lastSummary.contradictions ?? 0}</span>
+            <span>Temporal: {lastSummary.temporalAnnotations ?? 0}</span>
+            <span>SWRL: {lastSummary.swrlInferences ?? 0}</span>
+            {(lastSummary.webSearches ?? 0) > 0 && (
+              <span className="col-span-2">Web searches: {lastSummary.webSearches}</span>
+            )}
+          </div>
+          <div className="text-[9px] text-muted-foreground mt-0.5 line-clamp-2">{lastSummary.summary}</div>
         </div>
       )}
 
@@ -224,7 +328,7 @@ export default function EmbedAnalyzePanel({
           <Textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Paste text or notes…"
+            placeholder="Paste text or notes for OWL ingestion..."
             className="min-h-[28px] max-h-[48px] resize-none rounded-md bg-background/50 border border-border/60 flex-1 text-[11px] py-1.5 px-2"
             disabled={!selectedId}
             onKeyDown={(e) => {
@@ -244,7 +348,7 @@ export default function EmbedAnalyzePanel({
               data-testid="btn-analyze-embed"
             >
               <Sparkles className="h-3 w-3 mr-0.5" />
-              Go
+              Ingest
             </Button>
             <div className="flex gap-0.5">
               <input ref={fileRef} type="file" accept=".txt,.md,.json,.ttl,.csv" className="hidden"
@@ -255,13 +359,13 @@ export default function EmbedAnalyzePanel({
                 onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileSelect(f, "image"); if (imageRef.current) imageRef.current.value = ""; }}
                 data-testid="input-image-hidden"
               />
-              <Button size="icon" variant="ghost" className="h-5 w-5 rounded" onClick={() => fileRef.current?.click()} disabled={!selectedId || isStreaming} data-testid="btn-attach-file">
-                <Paperclip className="h-2.5 w-2.5" />
+              <Button size="icon" variant="ghost" onClick={() => fileRef.current?.click()} disabled={!selectedId || isStreaming} data-testid="btn-attach-file">
+                <Paperclip className="h-3 w-3" />
               </Button>
-              <Button size="icon" variant="ghost" className="h-5 w-5 rounded" onClick={() => imageRef.current?.click()} disabled={!selectedId || isStreaming} data-testid="btn-attach-image">
-                <Image className="h-2.5 w-2.5" />
+              <Button size="icon" variant="ghost" onClick={() => imageRef.current?.click()} disabled={!selectedId || isStreaming} data-testid="btn-attach-image">
+                <Image className="h-3 w-3" />
               </Button>
-              <Button size="icon" variant="ghost" className="h-5 w-5 rounded" disabled={!selectedId || isStreaming}
+              <Button size="icon" variant="ghost" disabled={!selectedId || isStreaming}
                 onClick={() => toast({ title: "Voice", description: "Voice recording coming soon." })} data-testid="btn-attach-voice"
               >
                 <Mic className="h-2.5 w-2.5" />
@@ -276,7 +380,7 @@ export default function EmbedAnalyzePanel({
         onOpenChange={(o) => (!o ? setConfirmDelete(null) : undefined)}
         title="Delete session?"
         description="This will permanently remove the session and all its messages."
-        confirmText={delConv.isPending ? "Deleting…" : "Delete"}
+        confirmText={delConv.isPending ? "Deleting..." : "Delete"}
         destructive
         onConfirm={async () => {
           if (!confirmDelete) return;
