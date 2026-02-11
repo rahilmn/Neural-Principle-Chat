@@ -8,7 +8,7 @@ The application serves three brands: **Onesource**, **Snowkap**, and **Procure**
 1. **Knowledge Graph Workbench** - AI query chat and 3D visualization for ontology exploration
 2. **CRM Execution Space** - Managing companies, contacts, deals, and campaigns
 
-The ontology follows a 6-layer information architecture (Phase 3) with 136 OWL classes, 123 object properties, 65 data properties, 102 named individuals, full OWL 2 QL Turtle serialization, cross-cutting versioning with temporal bounds, and temporal reasoning with decay profiles. Intelligence flows: L1 (Market) → L2 (Company/Product/Sales) → L3 (Person) → L4 (PMF Convergence) → L5 (CRM Action), with L6 (ESG) enriching L2 and L4.
+The ontology follows a 6-layer information architecture (Phases 0-3) with 136 OWL classes, 123 object properties, 65 data properties, 156 named individuals (102 Phase 3 + 51 Phase 0 + 3 Phase 1), full OWL 2 QL Turtle serialization, 38 SQL constraints across 7 perspectives, 5-strategy contradiction resolution, Allen's 13 Interval Relations, Event Calculus fluents, and 5 temporal decay profiles. Intelligence flows: L1 (Market) → L2 (Company/Product/Sales) → L3 (Person) → L4 (PMF Convergence) → L5 (CRM Action), with L6 (ESG) enriching L2 and L4.
 
 ## User Preferences
 
@@ -29,6 +29,14 @@ Preferred communication style: Simple, everyday language.
 - Added CRM database tables with graph_node_iri linkage for visualization integration
 - Added statement versioning table with temporal bounds, confidence scoring, source system tracking
 - Removed legacy AppTopBar from all pages (Workbench, GraphExplorer, OntologyPage, SettingsPage)
+- **Phase 0 Implementation**: Complete foundational layer with:
+  - Database tables: `contradiction_logs`, `state_transition_rules`, `state_logs`, `decay_profiles` with `supersededAt` bi-temporal tracking on statements
+  - Temporal reasoning engine (`server/temporal.ts`): Allen's 13 interval relations, 5 decay profiles (contact engagement, market signal, financial, tech stack, regulatory compliance), Event Calculus fluents
+  - 5-strategy contradiction resolution: manual override > source priority > confidence > recency > consensus with automatic detection on statement creation
+  - 51 Phase 0 named individuals in ontology: Allen relation inverses, decay profiles, Event Calculus predicates, source system priorities, domain modules, state transition rules
+  - 38 SQL constraints across 7 perspectives (Internet Research, PMF Qualification, Segmentation, Campaigns, CRM Activity, Statement Versioning, Temporal Reasoning) + 6 cascading invalidation chains
+  - 15+ Phase 0 API endpoints: contradiction logs, state transition rules, state logs, decay profiles, temporal computation (Allen relations, decay weights), constraint/cascade reference data
+  - OntologyPage Phase 0 Constraints panel: expandable section showing all 38 constraints, source priority ranking, cascading invalidation chains
 
 ## System Architecture
 
@@ -74,10 +82,16 @@ Preferred communication style: Simple, everyday language.
 - Deal stages: discovery, proposal_requested, proposal_shared, revision, it_due_diligence, negotiation, won, lost, cold
 - Campaign statuses: draft, scheduled, active, paused, completed
 
-### Statement Versioning
-- `statements` table tracks versioned facts with temporal bounds (valid_from, valid_to)
+### Statement Versioning & Contradiction Resolution (Phase 0)
+- `statements` table tracks versioned facts with temporal bounds (valid_from, valid_to), bi-temporal `supersededAt` column
 - Confidence scoring (0-100) and source system provenance
-- Multi-source conflict resolution with priority: manual > notion > supabase > hubspot > brevo > llm > scraper
+- 5-strategy contradiction resolution: manual_override > source_priority > confidence > recency > consensus
+- `contradiction_logs` table: full audit trail of detected contradictions with resolution strategy and winner/loser
+- `state_transition_rules` table: Event Calculus state machine definitions per domain module
+- `state_logs` table: Event Calculus fluent tracking with initiated/terminated events
+- `decay_profiles` table: configurable temporal decay parameters (half-life days, floor weight, curve type)
+- Source system priority ranking: manual=1, notion=2, supabase=3, hubspot=4, brevo=5, llm=6, scraper=7, unknown=8
+- Temporal reasoning engine (`server/temporal.ts`): Allen's 13 interval relations, 5 preset decay profiles, bi-temporal query patterns
 
 ### Graph & Ontology Model (Phase 2 — 6-Layer Architecture)
 - OWL-inspired type system with 115+ node types organized by 6 information layers + 2 cross-cutting layers

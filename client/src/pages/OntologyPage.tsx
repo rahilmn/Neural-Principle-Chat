@@ -3,7 +3,8 @@ import {
   FileUp, ShieldCheck, TriangleAlert, Loader2, RefreshCw, FileText,
   ChevronDown, ChevronRight, ArrowRight, BarChart3, Network, Target,
   Users, Megaphone, FlaskConical, Globe, Building2, Phone, Leaf,
-  GitBranch, Clock, Layers, Download,
+  GitBranch, Clock, Layers, Download, AlertTriangle, Database, Scale,
+  Timer, Activity, Link2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,7 +14,7 @@ import EmptyState from "@/components/EmptyState";
 import { useOntology, useUpsertOntology } from "@/hooks/use-ontology";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
-import { ONTOLOGY_PREDICATES } from "@shared/schema";
+import { ONTOLOGY_PREDICATES, PHASE0_CONSTRAINTS, CASCADING_INVALIDATION_CHAINS, SOURCE_SYSTEM_PRIORITY } from "@shared/schema";
 
 const LAYERS = [
   {
@@ -503,6 +504,7 @@ export default function OntologyPage() {
   const [showEditor, setShowEditor] = useState(false);
   const [showPredicates, setShowPredicates] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [phase0Open, setPhase0Open] = useState(false);
 
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -598,6 +600,110 @@ export default function OntologyPage() {
             </div>
           </div>
         )}
+
+        {/* Phase 0: SQL Constraints & Integrity Rules */}
+        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-phase0-constraints">
+          <div className="flex items-center gap-2 mb-1 cursor-pointer" onClick={() => setPhase0Open(!phase0Open)} data-testid="btn-toggle-phase0">
+            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+              <Database className="h-4 w-4 text-primary" />
+            </div>
+            <h2 className="text-lg font-semibold">Phase 0: Foundational Constraints</h2>
+            <span className="ml-1 text-xs text-muted-foreground">
+              {Object.values(PHASE0_CONSTRAINTS).flat().length} constraints across {Object.keys(PHASE0_CONSTRAINTS).length} perspectives
+            </span>
+            <span className="ml-auto">{phase0Open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</span>
+          </div>
+
+          {phase0Open && (
+            <div className="mt-3 space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-muted-foreground mb-4">
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <Scale className="h-3.5 w-3.5" />
+                    5-Strategy Contradiction Resolution
+                  </div>
+                  <p className="leading-relaxed">
+                    Manual Override &gt; Source Priority &gt; Confidence &gt; Recency &gt; Consensus. Automatic resolution on statement creation with full audit logging.
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <Timer className="h-3.5 w-3.5" />
+                    Temporal Reasoning
+                  </div>
+                  <p className="leading-relaxed">
+                    Allen's 13 Interval Relations, Event Calculus fluents, 5 decay profiles (contact, market signal, financial, tech stack, regulatory), bi-temporal validity.
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                  <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
+                    <Activity className="h-3.5 w-3.5" />
+                    Source System Priority
+                  </div>
+                  <div className="leading-relaxed">
+                    {Object.entries(SOURCE_SYSTEM_PRIORITY).map(([sys, rank]) => (
+                      <span key={sys} className="inline-flex items-center mr-1.5 mb-0.5">
+                        <span className="font-mono text-foreground/70">{rank}.</span>
+                        <span className="ml-0.5">{sys}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {Object.entries(PHASE0_CONSTRAINTS).map(([perspective, constraints]) => {
+                const icons: Record<string, typeof Database> = {
+                  "Internet Research": Globe,
+                  "PMF Qualification": Target,
+                  "Segmentation": Users,
+                  "Campaigns": Megaphone,
+                  "CRM Activity": Building2,
+                  "Statement Versioning & Contradiction": GitBranch,
+                  "Temporal Reasoning": Clock,
+                };
+                const Icon = icons[perspective] ?? Database;
+                return (
+                  <div key={perspective} className="rounded-xl border border-border/50 overflow-hidden" data-testid={`constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
+                    <div className="flex items-center gap-2 p-3 bg-background/40">
+                      <Icon className="h-4 w-4 text-muted-foreground" />
+                      <span className="font-semibold text-sm">{perspective}</span>
+                      <span className="ml-auto text-xs text-muted-foreground">{constraints.length} constraints</span>
+                    </div>
+                    <div className="divide-y divide-border/30">
+                      {constraints.map((c) => (
+                        <div key={c.id} className="flex items-start gap-3 px-3 py-2 text-xs" data-testid={`constraint-${c.id}`}>
+                          <span className="font-mono text-primary/80 whitespace-nowrap min-w-[100px]">{c.id}</span>
+                          <span className="flex-1 text-muted-foreground">{c.description}</span>
+                          <span className="font-mono text-[10px] text-muted-foreground/60 whitespace-nowrap">{c.type}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+
+              <div className="rounded-xl border border-border/50 overflow-hidden" data-testid="section-cascading-invalidation">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Link2 className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Cascading Invalidation Chains</span>
+                  <span className="ml-auto text-xs text-muted-foreground">{CASCADING_INVALIDATION_CHAINS.length} chains</span>
+                </div>
+                <div className="divide-y divide-border/30">
+                  {CASCADING_INVALIDATION_CHAINS.map((chain, i) => (
+                    <div key={i} className="px-3 py-2 text-xs" data-testid={`cascade-chain-${i}`}>
+                      <div className="font-medium text-foreground/90">{chain.superseded}</div>
+                      <div className="text-muted-foreground mt-0.5">
+                        <span className="font-mono text-primary/70">{chain.cascade}</span>
+                        <span className="mx-1.5">&#8594;</span>
+                        <span>{chain.impact}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* Section 2: How the Ontology Works */}
         <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-how-it-works">

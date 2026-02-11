@@ -1,4 +1,4 @@
-import { eq, ilike, or, desc } from "drizzle-orm";
+import { eq, ilike, or, desc, and, isNull } from "drizzle-orm";
 import { db } from "./db";
 import {
   conversations,
@@ -12,6 +12,10 @@ import {
   campaigns,
   engagementEvents,
   statements,
+  contradictionLogs,
+  stateTransitionRules,
+  stateLogs,
+  decayProfiles,
   type Conversation,
   type Message,
   type OntologyDocument,
@@ -23,6 +27,10 @@ import {
   type Campaign,
   type EngagementEvent,
   type Statement,
+  type ContradictionLog,
+  type StateTransitionRule,
+  type StateLog,
+  type DecayProfile,
   type CreateConversationRequest,
   type CreateMessageRequest,
   type CreateOntologyDocumentRequest,
@@ -35,6 +43,10 @@ import {
   type CreateCampaignRequest,
   type CreateEngagementEventRequest,
   type CreateStatementRequest,
+  type CreateContradictionLogRequest,
+  type CreateStateTransitionRuleRequest,
+  type CreateStateLogRequest,
+  type CreateDecayProfileRequest,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -87,7 +99,25 @@ export interface IStorage {
   createEngagementEvent(input: CreateEngagementEventRequest): Promise<EngagementEvent>;
 
   listStatements(entityId: string, entityType: string): Promise<Statement[]>;
+  getStatement(id: number): Promise<Statement | undefined>;
   createStatement(input: CreateStatementRequest): Promise<Statement>;
+  updateStatement(id: number, updates: Partial<CreateStatementRequest>): Promise<Statement>;
+  listActiveStatementsForProperty(entityId: string, propertyName: string): Promise<Statement[]>;
+
+  listContradictionLogs(entityId?: string): Promise<ContradictionLog[]>;
+  createContradictionLog(input: CreateContradictionLogRequest): Promise<ContradictionLog>;
+  updateContradictionLog(id: number, updates: Partial<CreateContradictionLogRequest>): Promise<ContradictionLog>;
+
+  listStateTransitionRules(domainModule?: string): Promise<StateTransitionRule[]>;
+  createStateTransitionRule(input: CreateStateTransitionRuleRequest): Promise<StateTransitionRule>;
+
+  listStateLogs(entityId: string): Promise<StateLog[]>;
+  getCurrentFluent(entityId: string): Promise<StateLog | undefined>;
+  createStateLog(input: CreateStateLogRequest): Promise<StateLog>;
+  updateStateLog(id: number, updates: Partial<CreateStateLogRequest>): Promise<StateLog>;
+
+  listDecayProfiles(): Promise<DecayProfile[]>;
+  createDecayProfile(input: CreateDecayProfileRequest): Promise<DecayProfile>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -297,8 +327,91 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(statements).where(eq(statements.entityId, entityId)).orderBy(desc(statements.createdAt));
   }
 
+  async getStatement(id: number): Promise<Statement | undefined> {
+    const [row] = await db.select().from(statements).where(eq(statements.id, id));
+    return row;
+  }
+
   async createStatement(input: CreateStatementRequest): Promise<Statement> {
     const [row] = await db.insert(statements).values(input).returning();
+    return row;
+  }
+
+  async updateStatement(id: number, updates: Partial<CreateStatementRequest>): Promise<Statement> {
+    const [row] = await db.update(statements).set(updates).where(eq(statements.id, id)).returning();
+    return row;
+  }
+
+  async listActiveStatementsForProperty(entityId: string, propertyName: string): Promise<Statement[]> {
+    return await db.select().from(statements).where(
+      and(
+        eq(statements.entityId, entityId),
+        eq(statements.propertyName, propertyName),
+        eq(statements.status, "active"),
+        isNull(statements.validTo)
+      )
+    ).orderBy(desc(statements.createdAt));
+  }
+
+  // === Contradiction Logs ===
+  async listContradictionLogs(entityId?: string): Promise<ContradictionLog[]> {
+    if (entityId) return await db.select().from(contradictionLogs).where(eq(contradictionLogs.entityId, entityId)).orderBy(desc(contradictionLogs.detectedAt));
+    return await db.select().from(contradictionLogs).orderBy(desc(contradictionLogs.detectedAt));
+  }
+
+  async createContradictionLog(input: CreateContradictionLogRequest): Promise<ContradictionLog> {
+    const [row] = await db.insert(contradictionLogs).values(input).returning();
+    return row;
+  }
+
+  async updateContradictionLog(id: number, updates: Partial<CreateContradictionLogRequest>): Promise<ContradictionLog> {
+    const [row] = await db.update(contradictionLogs).set(updates).where(eq(contradictionLogs.id, id)).returning();
+    return row;
+  }
+
+  // === State Transition Rules ===
+  async listStateTransitionRules(domainModule?: string): Promise<StateTransitionRule[]> {
+    if (domainModule) return await db.select().from(stateTransitionRules).where(eq(stateTransitionRules.domainModule, domainModule));
+    return await db.select().from(stateTransitionRules);
+  }
+
+  async createStateTransitionRule(input: CreateStateTransitionRuleRequest): Promise<StateTransitionRule> {
+    const [row] = await db.insert(stateTransitionRules).values(input).returning();
+    return row;
+  }
+
+  // === State Logs ===
+  async listStateLogs(entityId: string): Promise<StateLog[]> {
+    return await db.select().from(stateLogs).where(eq(stateLogs.entityId, entityId)).orderBy(desc(stateLogs.initiatedAt));
+  }
+
+  async getCurrentFluent(entityId: string): Promise<StateLog | undefined> {
+    const [row] = await db.select().from(stateLogs).where(
+      and(
+        eq(stateLogs.entityId, entityId),
+        isNull(stateLogs.terminatedAt)
+      )
+    ).orderBy(desc(stateLogs.initiatedAt)).limit(1);
+    return row;
+  }
+
+  async createStateLog(input: CreateStateLogRequest): Promise<StateLog> {
+    const [row] = await db.insert(stateLogs).values(input).returning();
+    return row;
+  }
+
+  async updateStateLog(id: number, updates: Partial<CreateStateLogRequest>): Promise<StateLog> {
+    const [row] = await db.update(stateLogs).set(updates).where(eq(stateLogs.id, id)).returning();
+    return row;
+  }
+
+  // === Decay Profiles ===
+  async listDecayProfiles(): Promise<DecayProfile[]> {
+    return await db.select().from(decayProfiles);
+  }
+
+  async createDecayProfile(input: CreateDecayProfileRequest): Promise<DecayProfile> {
+    const [row] = await db.insert(decayProfiles).values(input).returning();
     return row;
   }
 }

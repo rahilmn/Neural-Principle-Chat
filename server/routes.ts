@@ -13,12 +13,19 @@ import {
   insertCampaignSchema,
   insertEngagementEventSchema,
   insertStatementSchema,
+  insertContradictionLogSchema,
+  insertStateTransitionRuleSchema,
+  insertStateLogSchema,
+  insertDecayProfileSchema,
   parseIntoOwlRequestSchema,
   type OwlType,
   owlTypeSchema,
   DOMAIN_GROUPS,
   OWL_TYPES,
   ONTOLOGY_PREDICATES,
+  PHASE0_CONSTRAINTS,
+  CASCADING_INVALIDATION_CHAINS,
+  SOURCE_SYSTEM_PRIORITY,
 } from "@shared/schema";
 import { storage } from "./storage";
 import OpenAI from "openai";
@@ -722,7 +729,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
-  // ==================== Statements ====================
+  // ==================== Statements (Phase 0 enhanced) ====================
   app.get("/api/statements", async (req, res) => {
     const entityId = typeof req.query.entityId === "string" ? req.query.entityId : "";
     const entityType = typeof req.query.entityType === "string" ? req.query.entityType : "";
@@ -734,10 +741,193 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   app.post("/api/statements", async (req, res) => {
     try {
       const input = insertStatementSchema.parse(req.body);
+      const activeStatements = await storage.listActiveStatementsForProperty(input.entityId, input.propertyName);
+
       const statement = await storage.createStatement(input);
+
+      if (activeStatements.length > 0) {
+        const { resolveContradiction } = await import("./temporal");
+        const newValue = JSON.stringify(input.value);
+
+        const allForConsensus = [
+          ...activeStatements.map((s) => ({
+            id: s.id, sourceSystem: s.sourceSystem, confidenceScore: s.confidenceScore, validFrom: s.validFrom, value: s.value,
+          })),
+          { id: statement.id, sourceSystem: statement.sourceSystem, confidenceScore: statement.confidenceScore, validFrom: statement.validFrom, value: statement.value },
+        ];
+
+        for (const existing of activeStatements) {
+          const existingValue = JSON.stringify(existing.value);
+          if (existingValue === newValue) continue;
+
+          const result = resolveContradiction(
+            { id: existing.id, sourceSystem: existing.sourceSystem, confidenceScore: existing.confidenceScore, validFrom: existing.validFrom, value: existing.value },
+            { id: statement.id, sourceSystem: statement.sourceSystem, confidenceScore: statement.confidenceScore, validFrom: statement.validFrom, value: statement.value },
+            allForConsensus
+          );
+
+          await storage.createContradictionLog({
+            statementAId: existing.id,
+            statementBId: statement.id,
+            propertyName: input.propertyName,
+            entityId: input.entityId,
+            resolutionStatus: "auto_resolved",
+            resolutionStrategy: result.strategy,
+            winnerStatementId: result.winnerId,
+            domainModule: input.domainModule ?? null,
+            resolvedBy: "system",
+            resolvedAt: new Date(),
+          });
+
+          const loserId = result.loserId;
+          const winnerId = result.winnerId;
+          await storage.updateStatement(loserId, {
+            status: "superseded",
+            supersededById: winnerId,
+            supersededAt: new Date(),
+            validTo: new Date(),
+          } as any);
+        }
+      }
+
       res.status(201).json(statement);
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  // ==================== Contradiction Logs (Phase 0 §0.4.4) ====================
+  app.get("/api/contradiction-logs", async (req, res) => {
+    const entityId = typeof req.query.entityId === "string" ? req.query.entityId : undefined;
+    const rows = await storage.listContradictionLogs(entityId);
+    res.json(rows);
+  });
+
+  app.post("/api/contradiction-logs", async (req, res) => {
+    try {
+      const input = insertContradictionLogSchema.parse(req.body);
+      const log = await storage.createContradictionLog(input);
+      res.status(201).json(log);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  // ==================== State Transition Rules (Phase 0 §0.5.5) ====================
+  app.get("/api/state-transition-rules", async (req, res) => {
+    const domainModule = typeof req.query.domainModule === "string" ? req.query.domainModule : undefined;
+    const rows = await storage.listStateTransitionRules(domainModule);
+    res.json(rows);
+  });
+
+  app.post("/api/state-transition-rules", async (req, res) => {
+    try {
+      const input = insertStateTransitionRuleSchema.parse(req.body);
+      const rule = await storage.createStateTransitionRule(input);
+      res.status(201).json(rule);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  // ==================== State Logs (Event Calculus fluent tracking) ====================
+  app.get("/api/state-logs", async (req, res) => {
+    const entityId = typeof req.query.entityId === "string" ? req.query.entityId : "";
+    if (!entityId) return res.status(400).json({ message: "entityId required" });
+    const rows = await storage.listStateLogs(entityId);
+    res.json(rows);
+  });
+
+  app.get("/api/state-logs/current", async (req, res) => {
+    const entityId = typeof req.query.entityId === "string" ? req.query.entityId : "";
+    if (!entityId) return res.status(400).json({ message: "entityId required" });
+    const current = await storage.getCurrentFluent(entityId);
+    res.json(current ?? null);
+  });
+
+  app.post("/api/state-logs", async (req, res) => {
+    try {
+      const input = insertStateLogSchema.parse(req.body);
+      const log = await storage.createStateLog(input);
+      res.status(201).json(log);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  // ==================== Decay Profiles (Phase 0 §0.5.4) ====================
+  app.get("/api/decay-profiles", async (_req, res) => {
+    const rows = await storage.listDecayProfiles();
+    res.json(rows);
+  });
+
+  app.post("/api/decay-profiles", async (req, res) => {
+    try {
+      const input = insertDecayProfileSchema.parse(req.body);
+      const profile = await storage.createDecayProfile(input);
+      res.status(201).json(profile);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  // ==================== Phase 0 Reference Data ====================
+  app.get("/api/phase0/constraints", async (_req, res) => {
+    res.json({
+      constraints: PHASE0_CONSTRAINTS,
+      totalConstraints: Object.values(PHASE0_CONSTRAINTS).flat().length,
+      perspectives: Object.keys(PHASE0_CONSTRAINTS).length,
+    });
+  });
+
+  app.get("/api/phase0/cascading-invalidation", async (_req, res) => {
+    res.json(CASCADING_INVALIDATION_CHAINS);
+  });
+
+  app.get("/api/phase0/source-priority", async (_req, res) => {
+    res.json(SOURCE_SYSTEM_PRIORITY);
+  });
+
+  app.get("/api/phase0/temporal", async (_req, res) => {
+    const { PRESET_DECAY_PROFILES, TEMPORAL_QUERY_PATTERNS } = await import("./temporal");
+    res.json({
+      decayProfiles: PRESET_DECAY_PROFILES,
+      queryPatterns: TEMPORAL_QUERY_PATTERNS,
+      allenRelations: [
+        "before", "after", "meets", "metBy", "overlaps", "overlappedBy",
+        "starts", "startedBy", "during", "contains", "finishes", "finishedBy", "equals"
+      ],
+    });
+  });
+
+  app.post("/api/phase0/compute-decay", async (req, res) => {
+    try {
+      const { ageDays, profile, customParams } = req.body;
+      const { computeDecayWeight, PRESET_DECAY_PROFILES } = await import("./temporal");
+      const params = customParams ?? PRESET_DECAY_PROFILES[profile];
+      if (!params) return res.status(400).json({ message: "Unknown profile" });
+      const weight = computeDecayWeight(ageDays, params);
+      res.json({ ageDays, profile, weight });
+    } catch (err) {
+      throw err;
+    }
+  });
+
+  app.post("/api/phase0/compute-allen", async (req, res) => {
+    try {
+      const { intervalA, intervalB } = req.body;
+      const { computeAllenRelation } = await import("./temporal");
+      const relation = computeAllenRelation(
+        { start: new Date(intervalA.start), end: intervalA.end ? new Date(intervalA.end) : null },
+        { start: new Date(intervalB.start), end: intervalB.end ? new Date(intervalB.end) : null }
+      );
+      res.json({ relation });
+    } catch (err) {
       throw err;
     }
   });

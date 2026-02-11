@@ -368,6 +368,7 @@ export const statements = pgTable(
     validFrom: timestamp("valid_from").default(sql`CURRENT_TIMESTAMP`).notNull(),
     validTo: timestamp("valid_to"),
     supersededById: integer("superseded_by_id"),
+    supersededAt: timestamp("superseded_at"),
     domainModule: text("domain_module"),
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   },
@@ -384,6 +385,119 @@ export const insertStatementSchema = createInsertSchema(statements).omit({
 });
 export type Statement = typeof statements.$inferSelect;
 export type CreateStatementRequest = z.infer<typeof insertStatementSchema>;
+
+// =========================
+// Phase 0: Contradiction Log (Step 0.4.4)
+// =========================
+export const contradictionLogs = pgTable(
+  "contradiction_logs",
+  {
+    id: serial("id").primaryKey(),
+    statementAId: integer("statement_a_id").notNull().references(() => statements.id),
+    statementBId: integer("statement_b_id").notNull().references(() => statements.id),
+    propertyName: text("property_name").notNull(),
+    entityId: text("entity_id").notNull(),
+    resolutionStatus: text("resolution_status").default("unresolved").notNull(),
+    resolutionStrategy: text("resolution_strategy"),
+    winnerStatementId: integer("winner_statement_id"),
+    domainModule: text("domain_module"),
+    resolvedBy: text("resolved_by"),
+    detectedAt: timestamp("detected_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+    resolvedAt: timestamp("resolved_at"),
+  },
+  (t) => ({
+    entityIdx: index("contradiction_logs_entity_idx").on(t.entityId),
+    statusIdx: index("contradiction_logs_status_idx").on(t.resolutionStatus),
+  })
+);
+
+export const insertContradictionLogSchema = createInsertSchema(contradictionLogs).omit({
+  id: true,
+  detectedAt: true,
+});
+export type ContradictionLog = typeof contradictionLogs.$inferSelect;
+export type CreateContradictionLogRequest = z.infer<typeof insertContradictionLogSchema>;
+
+// =========================
+// Phase 0: State Transition Rules (Step 0.5.5 — Event Calculus)
+// =========================
+export const stateTransitionRules = pgTable(
+  "state_transition_rules",
+  {
+    id: serial("id").primaryKey(),
+    eventType: text("event_type").notNull(),
+    initiatesFluent: text("initiates_fluent").notNull(),
+    terminatesFluent: text("terminates_fluent"),
+    domainModule: text("domain_module"),
+    createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  },
+  (t) => ({
+    eventTypeIdx: index("state_transition_rules_event_type_idx").on(t.eventType),
+  })
+);
+
+export const insertStateTransitionRuleSchema = createInsertSchema(stateTransitionRules).omit({
+  id: true,
+  createdAt: true,
+});
+export type StateTransitionRule = typeof stateTransitionRules.$inferSelect;
+export type CreateStateTransitionRuleRequest = z.infer<typeof insertStateTransitionRuleSchema>;
+
+// =========================
+// Phase 0: State Log (Event Calculus fluent tracking)
+// =========================
+export const stateLogs = pgTable(
+  "state_logs",
+  {
+    id: serial("id").primaryKey(),
+    entityId: text("entity_id").notNull(),
+    entityType: text("entity_type").notNull(),
+    fluent: text("fluent").notNull(),
+    initiatedAt: timestamp("initiated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+    terminatedAt: timestamp("terminated_at"),
+    initiatedByEvent: text("initiated_by_event"),
+    terminatedByEvent: text("terminated_by_event"),
+    domainModule: text("domain_module"),
+    createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  },
+  (t) => ({
+    entityIdx: index("state_logs_entity_idx").on(t.entityId, t.entityType),
+    fluentIdx: index("state_logs_fluent_idx").on(t.fluent),
+  })
+);
+
+export const insertStateLogSchema = createInsertSchema(stateLogs).omit({
+  id: true,
+  createdAt: true,
+});
+export type StateLog = typeof stateLogs.$inferSelect;
+export type CreateStateLogRequest = z.infer<typeof insertStateLogSchema>;
+
+// =========================
+// Phase 0: Decay Profiles (Step 0.5.4)
+// =========================
+export const decayProfiles = pgTable(
+  "decay_profiles",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull().unique(),
+    decayFunction: text("decay_function").notNull(),
+    halfLifeDays: integer("half_life_days").notNull(),
+    description: text("description"),
+    appliedTo: text("applied_to"),
+    createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  },
+  (t) => ({
+    nameIdx: index("decay_profiles_name_idx").on(t.name),
+  })
+);
+
+export const insertDecayProfileSchema = createInsertSchema(decayProfiles).omit({
+  id: true,
+  createdAt: true,
+});
+export type DecayProfile = typeof decayProfiles.$inferSelect;
+export type CreateDecayProfileRequest = z.infer<typeof insertDecayProfileSchema>;
 
 // =========================
 // 8-Domain OWL Node Types
@@ -810,6 +924,112 @@ export const SOURCE_SYSTEMS = [
   "notion",
   "supabase",
 ] as const;
+
+export const SOURCE_SYSTEM_PRIORITY: Record<string, number> = {
+  manual: 1,
+  notion: 2,
+  supabase: 3,
+  hubspot: 4,
+  brevo: 5,
+  unipile: 6,
+  llm: 7,
+  scraper: 8,
+};
+
+export const STATEMENT_STATUSES = ["active", "superseded", "contested", "retracted"] as const;
+
+export const RESOLUTION_STRATEGIES = [
+  "manual_override",
+  "source_priority",
+  "confidence",
+  "recency",
+  "consensus",
+] as const;
+
+export const CONTRADICTION_RESOLUTION_STATUSES = [
+  "unresolved",
+  "auto_resolved",
+  "manually_resolved",
+] as const;
+
+export const DECAY_FUNCTIONS = ["exponential", "linear", "logarithmic", "step"] as const;
+
+export const DOMAIN_MODULES = [
+  "pw-market",
+  "pw-core",
+  "pw-person",
+  "pw-product",
+  "pw-sales",
+  "pw-pmf",
+  "pw-crm",
+  "pw-esg",
+] as const;
+
+export const STEP_CHANNELS = ["email", "linkedin", "whatsapp", "call", "sms"] as const;
+
+export const PHASE0_CONSTRAINTS = {
+  "Internet Research": [
+    { id: "CR-0-IR-01", description: "Every researched entity must declare its source system", table: "company", type: "CHECK" },
+    { id: "CR-0-IR-02", description: "Scraped companies must have at least a name and website", table: "company", type: "CHECK" },
+    { id: "CR-0-IR-03", description: "Internet-sourced signals must belong to exactly one domain module", table: "signal", type: "CHECK" },
+    { id: "CR-0-IR-04", description: "News articles require a published_date and source_url", table: "news_article", type: "CHECK" },
+    { id: "CR-0-IR-05", description: "Confidence score mandatory for LLM-enriched records", table: "company", type: "CHECK" },
+  ],
+  "PMF Qualification": [
+    { id: "CR-0-PMF-01", description: "PMF constructs must reference one of the 3 declared brands", table: "ideal_customer_profile", type: "FK" },
+    { id: "CR-0-PMF-02", description: "Every ICP must declare at least one segment", table: "icp_segment", type: "TRIGGER" },
+    { id: "CR-0-PMF-03", description: "PMF matrix cells must sit in the pw-pmf module", table: "pmf_matrix_cell", type: "CHECK" },
+    { id: "CR-0-PMF-04", description: "Persona definitions must exist before targeting rules reference them", table: "targeting_rule", type: "FK" },
+  ],
+  "Segmentation": [
+    { id: "CR-0-SEG-01", description: "Segments must have non-overlapping employee ranges within an ICP", table: "icp_segment", type: "TRIGGER" },
+    { id: "CR-0-SEG-02", description: "Every segment must belong to exactly one ICP", table: "icp_segment", type: "FK" },
+    { id: "CR-0-SEG-03", description: "Geography entities must carry ISO 3166-1 alpha-2 codes", table: "geography", type: "CHECK" },
+    { id: "CR-0-SEG-04", description: "Industry must carry a valid NAICS code", table: "industry", type: "CHECK" },
+  ],
+  "Campaigns": [
+    { id: "CR-0-CMP-01", description: "Campaigns must belong to one of the 3 brands", table: "campaign", type: "FK" },
+    { id: "CR-0-CMP-02", description: "Campaign dates must be logically ordered", table: "campaign", type: "CHECK" },
+    { id: "CR-0-CMP-03", description: "Campaign must sit in the pw-crm module", table: "campaign", type: "CHECK" },
+    { id: "CR-0-CMP-04", description: "Sequence steps must have positive order (1-50)", table: "sequence_step", type: "CHECK" },
+    { id: "CR-0-CMP-05", description: "Step channel must be from the declared channels", table: "sequence_step", type: "CHECK" },
+  ],
+  "CRM Activity": [
+    { id: "CR-0-CRM-01", description: "All CRM entities must track created_at and updated_at", table: "deal/engagement_event/contact", type: "CHECK" },
+    { id: "CR-0-CRM-02", description: "Deals must reference a company", table: "deal", type: "FK" },
+    { id: "CR-0-CRM-03", description: "Engagement events must reference a contact", table: "engagement_event", type: "FK" },
+    { id: "CR-0-CRM-04", description: "CRM entities must have is_active flag defaulting to true", table: "deal/campaign/contact", type: "DEFAULT" },
+    { id: "CR-0-CRM-05", description: "ESG assessments must reference a valid company", table: "esg_assessment_node", type: "FK" },
+    { id: "CR-0-CRM-06", description: "Cross-module referential integrity master check", table: "v_orphan_check_phase0", type: "VIEW" },
+  ],
+  "Statement Versioning & Contradiction": [
+    { id: "CR-0-VER-01", description: "Every assertable statement must carry temporal validity bounds", table: "statement", type: "CHECK" },
+    { id: "CR-0-VER-02", description: "Statements must declare provenance source and confidence", table: "statement", type: "CHECK" },
+    { id: "CR-0-VER-03", description: "Statement status must follow the versioning lifecycle", table: "statement", type: "CHECK" },
+    { id: "CR-0-VER-04", description: "Only one active statement per entity per property at any point in time", table: "statement", type: "UNIQUE INDEX" },
+    { id: "CR-0-VER-05", description: "Superseded statements must reference the superseding statement", table: "statement", type: "CHECK" },
+    { id: "CR-0-VER-06", description: "Contradiction log entries must reference both conflicting statements", table: "contradiction_log", type: "CHECK" },
+    { id: "CR-0-VER-07", description: "Contradiction resolution must declare the strategy used", table: "contradiction_log", type: "CHECK" },
+  ],
+  "Temporal Reasoning": [
+    { id: "CR-0-TMP-01", description: "All interval-based entities must have valid temporal ordering", table: "interaction/funnel_stage_tenure/work_history_entry", type: "CHECK" },
+    { id: "CR-0-TMP-02", description: "No entity may have overlapping active states of the same fluent type", table: "state_log", type: "UNIQUE INDEX" },
+    { id: "CR-0-TMP-03", description: "Engagement events must have non-null occurred_at timestamps", table: "engagement_event", type: "CHECK" },
+    { id: "CR-0-TMP-04", description: "State transition rules must reference valid event types and fluents", table: "state_transition_rule", type: "CHECK" },
+    { id: "CR-0-TMP-05", description: "Decay profile parameters must be positive and bounded", table: "decay_profile", type: "CHECK" },
+    { id: "CR-0-TMP-06", description: "Temporal windows in targeting rules must be positive integers (days)", table: "targeting_rule", type: "CHECK" },
+    { id: "CR-0-TMP-07", description: "Bi-temporal columns: superseded_at must be after created_at", table: "statement", type: "CHECK" },
+  ],
+};
+
+export const CASCADING_INVALIDATION_CHAINS = [
+  { superseded: "Company industry changes", cascade: "Domain 1 -> Domain 2 -> Domain 6", impact: "Signal tranche scores, ICP segment assignment, PMF matrix cell, targeting rules" },
+  { superseded: "Company revenue or employee_count changes", cascade: "Domain 2 -> Domain 6", impact: "ICP segment boundary, segmentation logic" },
+  { superseded: "Contact designation changes", cascade: "Domain 3 -> Domain 6 -> Domain 7", impact: "Persona mapping, buyer role, communication style, personalization context" },
+  { superseded: "ESG CategoryMaturity score changes", cascade: "Domain 8 -> Domain 2 -> Domain 6", impact: "Sustainability signal strength, ESG readiness score, Snowkap module targeting" },
+  { superseded: "Product Feature added or removed", cascade: "Domain 4 -> Domain 6", impact: "Value claims, PMF matrix cells, targeting rules, messaging pillars" },
+  { superseded: "Big 5 trait score revised", cascade: "Domain 3 -> Domain 7", impact: "Communication style, decision pattern, personalization context, email content" },
+];
 
 export const parseIntoOwlRequestSchema = z.object({
   text: z.string().optional(),

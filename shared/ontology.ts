@@ -566,14 +566,67 @@ export const NAMED_INDIVIDUAL_DECLARATIONS: NamedIndividualDeclaration[] = [
   { iri: "pw:ActionTermDeprecated", label: "Term Deprecated", classIri: "pw:TermAction" },
   { iri: "pw:ActionTermRemoved", label: "Term Removed", classIri: "pw:TermAction" },
 
-  // Allen Relations (7)
+  // Allen Relations — 13 (7 base + 6 inverses, per Phase 0 §0.5.2)
   { iri: "pw:AllenBefore", label: "Before", classIri: "pw:AllenRelation" },
+  { iri: "pw:AllenAfter", label: "After (inverse of Before)", classIri: "pw:AllenRelation" },
   { iri: "pw:AllenMeets", label: "Meets", classIri: "pw:AllenRelation" },
+  { iri: "pw:AllenMetBy", label: "Met By (inverse of Meets)", classIri: "pw:AllenRelation" },
   { iri: "pw:AllenOverlaps", label: "Overlaps", classIri: "pw:AllenRelation" },
+  { iri: "pw:AllenOverlappedBy", label: "Overlapped By (inverse of Overlaps)", classIri: "pw:AllenRelation" },
   { iri: "pw:AllenStarts", label: "Starts", classIri: "pw:AllenRelation" },
+  { iri: "pw:AllenStartedBy", label: "Started By (inverse of Starts)", classIri: "pw:AllenRelation" },
   { iri: "pw:AllenDuring", label: "During", classIri: "pw:AllenRelation" },
+  { iri: "pw:AllenContains", label: "Contains (inverse of During)", classIri: "pw:AllenRelation" },
   { iri: "pw:AllenFinishes", label: "Finishes", classIri: "pw:AllenRelation" },
+  { iri: "pw:AllenFinishedBy", label: "Finished By (inverse of Finishes)", classIri: "pw:AllenRelation" },
   { iri: "pw:AllenEquals", label: "Equals", classIri: "pw:AllenRelation" },
+
+  // Decay Profiles — 5 (Phase 0 §0.5.4)
+  { iri: "pw:DecayContactEngagement", label: "Contact Engagement Decay (30d half-life, exponential)", classIri: "pw:DecayProfile" },
+  { iri: "pw:DecayMarketSignal", label: "Market Signal Decay (90d half-life, exponential)", classIri: "pw:DecayProfile" },
+  { iri: "pw:DecayFinancial", label: "Financial Decay (180d T_max, linear)", classIri: "pw:DecayProfile" },
+  { iri: "pw:DecayTechStack", label: "Tech Stack Decay (validity window + 1yr grace, step)", classIri: "pw:DecayProfile" },
+  { iri: "pw:DecayRegulatoryCompliance", label: "Regulatory Compliance Decay (~21d to 50%, logarithmic)", classIri: "pw:DecayProfile" },
+
+  // Event Calculus Predicates — 5 (Phase 0 §0.5.5)
+  { iri: "pw:ECHappens", label: "Happens(event, time)", classIri: "pw:StateTransitionRule" },
+  { iri: "pw:ECInitiates", label: "Initiates(event, fluent, time)", classIri: "pw:StateTransitionRule" },
+  { iri: "pw:ECTerminates", label: "Terminates(event, fluent, time)", classIri: "pw:StateTransitionRule" },
+  { iri: "pw:ECHoldsAt", label: "HoldsAt(fluent, time)", classIri: "pw:StateTransitionRule" },
+  { iri: "pw:ECClipped", label: "Clipped(t1, fluent, t2)", classIri: "pw:StateTransitionRule" },
+
+  // Source Systems — 8 (Phase 0 §0.4.1 provenance)
+  { iri: "pw:SourceManual", label: "Manual (priority 1)", classIri: "pw:StatementStatus" },
+  { iri: "pw:SourceNotion", label: "Notion (priority 2)", classIri: "pw:StatementStatus" },
+  { iri: "pw:SourceSupabase", label: "Supabase (priority 3)", classIri: "pw:StatementStatus" },
+  { iri: "pw:SourceHubspot", label: "HubSpot (priority 4)", classIri: "pw:StatementStatus" },
+  { iri: "pw:SourceBrevo", label: "Brevo (priority 5)", classIri: "pw:StatementStatus" },
+  { iri: "pw:SourceUnipile", label: "Unipile (priority 6)", classIri: "pw:StatementStatus" },
+  { iri: "pw:SourceLlm", label: "LLM (priority 7)", classIri: "pw:StatementStatus" },
+  { iri: "pw:SourceScraper", label: "Scraper (priority 8)", classIri: "pw:StatementStatus" },
+
+  // Domain Modules — 8 (Phase 0 modularization plan)
+  { iri: "pw:ModuleMarket", label: "pw-market", classIri: "pw:Organization" },
+  { iri: "pw:ModuleCore", label: "pw-core", classIri: "pw:Organization" },
+  { iri: "pw:ModulePerson", label: "pw-person", classIri: "pw:Organization" },
+  { iri: "pw:ModuleProduct", label: "pw-product", classIri: "pw:Organization" },
+  { iri: "pw:ModuleSales", label: "pw-sales", classIri: "pw:Organization" },
+  { iri: "pw:ModulePmf", label: "pw-pmf", classIri: "pw:Organization" },
+  { iri: "pw:ModuleCrm", label: "pw-crm", classIri: "pw:Organization" },
+  { iri: "pw:ModuleEsg", label: "pw-esg", classIri: "pw:Organization" },
+
+  // Cross-Domain State Transition Rules (Phase 0 §0.5.5)
+  { iri: "pw:RuleDiscoveryCallCompleted", label: "DiscoveryCallCompleted -> InConsideration", classIri: "pw:StateTransitionRule" },
+  { iri: "pw:RuleProposalSent", label: "ProposalSent -> InConversion", classIri: "pw:StateTransitionRule" },
+  { iri: "pw:RuleDealWon", label: "DealWon -> IsCustomer", classIri: "pw:StateTransitionRule" },
+  { iri: "pw:RuleDealLost", label: "DealLost -> IsLost", classIri: "pw:StateTransitionRule" },
+  { iri: "pw:RuleUnsubscribed", label: "Unsubscribed -> IsOptedOut", classIri: "pw:StateTransitionRule" },
+  { iri: "pw:RuleReEngaged", label: "ReEngaged -> InAwareness", classIri: "pw:StateTransitionRule" },
+  { iri: "pw:RuleEnrichmentCompleted", label: "EnrichmentCompleted -> HasCurrentProfile", classIri: "pw:StateTransitionRule" },
+  { iri: "pw:RulePersonaReassessed", label: "PersonaReassessed -> HasPersonaMapping(new)", classIri: "pw:StateTransitionRule" },
+  { iri: "pw:RuleFeatureShipped", label: "FeatureShipped -> FeatureAvailable", classIri: "pw:StateTransitionRule" },
+  { iri: "pw:RuleObjectionLogged", label: "ObjectionLogged -> HasOpenObjection", classIri: "pw:StateTransitionRule" },
+  { iri: "pw:RuleAssessmentCompleted", label: "AssessmentCompleted -> HasCurrentAssessment", classIri: "pw:StateTransitionRule" },
 ];
 
 export interface SnowkapBridgeMapping {
@@ -633,7 +686,7 @@ export const SERIALIZATION_STATISTICS = {
   classes: 118,
   objectProperties: 113,
   dataProperties: 67,
-  namedIndividuals: 105,
+  namedIndividuals: 156,
   snowkapBridgeMappings: 33,
   functionalPropertyMarkers: 19,
   equivalentClassEnumerated: 12,
@@ -647,6 +700,15 @@ export const SERIALIZATION_STATISTICS = {
   temporalClasses: 7,
   temporalObjectProperties: 7,
   temporalDataProperties: 15,
-  temporalNamedIndividuals: 7,
-  totalTurtleStatements: 810,
+  temporalNamedIndividuals: 40,
+  phase0Constraints: 38,
+  phase0ConstraintPerspectives: 7,
+  allenRelations: 13,
+  decayProfiles: 5,
+  eventCalculusPredicates: 5,
+  sourceSystemIndividuals: 8,
+  domainModuleIndividuals: 8,
+  stateTransitionRules: 11,
+  cascadingInvalidationChains: 6,
+  totalTurtleStatements: 960,
 };
