@@ -4,7 +4,7 @@ import {
   ChevronDown, ChevronRight, ArrowRight, BarChart3, Network, Target,
   Users, Megaphone, FlaskConical, Globe, Building2, Phone, Leaf,
   GitBranch, Clock, Layers, Download, AlertTriangle, Database, Scale,
-  Timer, Activity, Link2,
+  Timer, Activity, Link2, Search,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,7 +15,7 @@ import { useOntology, useUpsertOntology } from "@/hooks/use-ontology";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { ONTOLOGY_PREDICATES, PHASE0_CONSTRAINTS, CASCADING_INVALIDATION_CHAINS, SOURCE_SYSTEM_PRIORITY } from "@shared/schema";
-import { PHASE1_CONSTRAINTS, PHASE2_CONSTRAINTS, SERIALIZATION_STATISTICS, CROSS_LAYER_RELATIONSHIP_MATRIX, FUNCTIONAL_PROPERTIES_SUMMARY, EXACT_CARDINALITY_CONSTRAINTS, LAYER_STATISTICS, LAYER_STATISTICS_TOTALS, AGENT_TRAVERSAL_PATHS, PHASE2_CONSTRAINT_SUMMARY, PHASE3_CONSTRAINTS, PHASE3_CONSTRAINT_SUMMARY, PHASE3_ENUMERATION_COUNTS, PHASE3_FUNCTIONAL_PROPERTIES, PHASE3_SUBCLASS_HIERARCHIES, PHASE3_SERIALIZATION_STATISTICS, PHASE4_CLASS_HIERARCHY, PHASE4_DISJOINTNESS_GROUPS, PHASE4_COVERING_AXIOMS, PHASE4_RESTRICTION_AXIOMS, PHASE4_HASVALUE_RESTRICTIONS, PHASE4_DEFINED_CLASSES, PHASE4_AXIOM_STATISTICS, PHASE4_PHASE_SUMMARY, PHASE4_CONSTRAINTS, PHASE4_CONSTRAINT_SUMMARY, PHASE5_PROPERTY_CHARACTERISTICS, PHASE5_INVERSE_PROPERTIES, PHASE5_PROPERTY_CHAINS, PHASE5_TRANSITIVE_PROPERTIES, PHASE5_DOMAIN_RANGE_REFINEMENTS, PHASE5_AGENT_TRAVERSAL_EXAMPLES, PHASE5_AXIOM_STATISTICS, PHASE5_PHASE_SUMMARY, PHASE5_CONSTRAINTS, PHASE5_CONSTRAINT_SUMMARY, PHASE6_DATA_PROPERTIES, PHASE6_FACET_SUMMARY, PHASE6_AXIOM_STATISTICS, PHASE6_PHASE_SUMMARY, PHASE6_CONSTRAINTS, PHASE6_CONSTRAINT_SUMMARY, PHASE7_NAMED_INDIVIDUALS, PHASE7_LINK_ASSERTIONS, PHASE7_REASONER_INFERENCES, PHASE7_ABOX_STATISTICS, PHASE7_PHASE_SUMMARY, PHASE7_CONSTRAINTS, PHASE7_CONSTRAINT_SUMMARY, PHASE8_SWRL_RULES, PHASE8_RULE_PRIORITY_GROUPS, PHASE8_INFERRED_FLAGS, PHASE8_RULE_STATISTICS, PHASE8_PHASE_SUMMARY, PHASE8_CONSTRAINTS, PHASE8_CONSTRAINT_SUMMARY } from "@shared/ontology";
+import { PHASE1_CONSTRAINTS, PHASE2_CONSTRAINTS, SERIALIZATION_STATISTICS, CROSS_LAYER_RELATIONSHIP_MATRIX, FUNCTIONAL_PROPERTIES_SUMMARY, EXACT_CARDINALITY_CONSTRAINTS, LAYER_STATISTICS, LAYER_STATISTICS_TOTALS, AGENT_TRAVERSAL_PATHS, PHASE2_CONSTRAINT_SUMMARY, PHASE3_CONSTRAINTS, PHASE3_CONSTRAINT_SUMMARY, PHASE3_ENUMERATION_COUNTS, PHASE3_FUNCTIONAL_PROPERTIES, PHASE3_SUBCLASS_HIERARCHIES, PHASE3_SERIALIZATION_STATISTICS, PHASE4_CLASS_HIERARCHY, PHASE4_DISJOINTNESS_GROUPS, PHASE4_COVERING_AXIOMS, PHASE4_RESTRICTION_AXIOMS, PHASE4_HASVALUE_RESTRICTIONS, PHASE4_DEFINED_CLASSES, PHASE4_AXIOM_STATISTICS, PHASE4_PHASE_SUMMARY, PHASE4_CONSTRAINTS, PHASE4_CONSTRAINT_SUMMARY, PHASE5_PROPERTY_CHARACTERISTICS, PHASE5_INVERSE_PROPERTIES, PHASE5_PROPERTY_CHAINS, PHASE5_TRANSITIVE_PROPERTIES, PHASE5_DOMAIN_RANGE_REFINEMENTS, PHASE5_AGENT_TRAVERSAL_EXAMPLES, PHASE5_AXIOM_STATISTICS, PHASE5_PHASE_SUMMARY, PHASE5_CONSTRAINTS, PHASE5_CONSTRAINT_SUMMARY, PHASE6_DATA_PROPERTIES, PHASE6_FACET_SUMMARY, PHASE6_AXIOM_STATISTICS, PHASE6_PHASE_SUMMARY, PHASE6_CONSTRAINTS, PHASE6_CONSTRAINT_SUMMARY, PHASE7_NAMED_INDIVIDUALS, PHASE7_LINK_ASSERTIONS, PHASE7_REASONER_INFERENCES, PHASE7_ABOX_STATISTICS, PHASE7_PHASE_SUMMARY, PHASE7_CONSTRAINTS, PHASE7_CONSTRAINT_SUMMARY, PHASE8_SWRL_RULES, PHASE8_RULE_PRIORITY_GROUPS, PHASE8_INFERRED_FLAGS, PHASE8_RULE_STATISTICS, PHASE8_PHASE_SUMMARY, PHASE8_CONSTRAINTS, PHASE8_CONSTRAINT_SUMMARY, PHASE9_COMPETENCY_QUESTIONS, PHASE9_CHAIN_TESTS, PHASE9_VALIDATION_SUMMARY, PHASE9_CONSTRAINTS, PHASE9_CONSTRAINT_SUMMARY, PHASE9_PHASE_SUMMARY } from "@shared/ontology";
 
 const LAYERS = [
   {
@@ -514,6 +514,7 @@ export default function OntologyPage() {
   const [phase6Open, setPhase6Open] = useState(false);
   const [phase7Open, setPhase7Open] = useState(false);
   const [phase8Open, setPhase8Open] = useState(false);
+  const [phase9Open, setPhase9Open] = useState(false);
 
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -2524,6 +2525,215 @@ export default function OntologyPage() {
                       <div className="divide-y divide-border/30">
                         {constraints.map((c) => (
                           <div key={c.id} className="flex items-start gap-3 px-3 py-2 text-xs" data-testid={`phase8-constraint-${c.id}`}>
+                            <span className="font-mono text-primary/80 whitespace-nowrap min-w-[110px]">{c.id}</span>
+                            <span className="flex-1 text-muted-foreground">{c.description}</span>
+                            <span className="font-mono text-[10px] text-muted-foreground/60 whitespace-nowrap">{c.constraintType}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          )}
+        </div>
+
+        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-phase9-constraints">
+          <div className="flex items-center gap-2 mb-1 cursor-pointer" onClick={() => setPhase9Open(!phase9Open)} data-testid="btn-toggle-phase9">
+            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+              <ShieldCheck className="h-4 w-4 text-primary" />
+            </div>
+            <h2 className="text-lg font-semibold">Phase 9: Competency Questions & SPARQL Validation</h2>
+            <span className="ml-2 text-xs text-muted-foreground">
+              {PHASE9_CONSTRAINTS.length} constraints, {PHASE9_PHASE_SUMMARY.totalCompetencyQuestions} CQs
+            </span>
+            <span className="ml-auto">{phase9Open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</span>
+          </div>
+
+          {phase9Open && (
+            <div className="space-y-3 mt-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                <div className="p-2 rounded-lg bg-background/40 border border-border/30">
+                  <div className="text-muted-foreground">Competency Questions</div>
+                  <div className="font-bold text-foreground mt-0.5">
+                    {PHASE9_PHASE_SUMMARY.totalCompetencyQuestions} ({PHASE9_PHASE_SUMMARY.originalCqs} original + {PHASE9_PHASE_SUMMARY.versioningCqs} versioning + {PHASE9_PHASE_SUMMARY.temporalCqs} temporal)
+                  </div>
+                </div>
+                <div className="p-2 rounded-lg bg-background/40 border border-border/30">
+                  <div className="text-muted-foreground">CQ Categories</div>
+                  <div className="font-bold text-foreground mt-0.5">{PHASE9_PHASE_SUMMARY.cqCategories} intelligence categories</div>
+                </div>
+                <div className="p-2 rounded-lg bg-background/40 border border-border/30">
+                  <div className="text-muted-foreground">Property Chains Tested</div>
+                  <div className="font-bold text-foreground mt-0.5">
+                    {PHASE9_PHASE_SUMMARY.propertyChainsTested} ({PHASE9_PHASE_SUMMARY.originalChains} original + {PHASE9_PHASE_SUMMARY.versioningChains} versioning + {PHASE9_PHASE_SUMMARY.temporalChains} temporal)
+                  </div>
+                </div>
+                <div className="p-2 rounded-lg bg-background/40 border border-border/30">
+                  <div className="text-muted-foreground">Cumulative Constraints</div>
+                  <div className="font-bold text-foreground mt-0.5">
+                    Phase 0-8: 403 + Phase 9: {PHASE9_PHASE_SUMMARY.phase9Constraints} = {PHASE9_PHASE_SUMMARY.cumulativeConstraints} total
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase9-summary-stats">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <BarChart3 className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Phase Summary</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-2 text-xs">
+                  {[
+                    { label: "Total CQs", value: PHASE9_PHASE_SUMMARY.totalCompetencyQuestions },
+                    { label: "Categories", value: PHASE9_PHASE_SUMMARY.cqCategories },
+                    { label: "Chains Tested", value: PHASE9_PHASE_SUMMARY.propertyChainsTested },
+                    { label: "New Axioms", value: PHASE9_PHASE_SUMMARY.newAxioms },
+                    { label: "Phase 9 Cnstr", value: PHASE9_PHASE_SUMMARY.phase9Constraints },
+                    { label: "Cumulative", value: PHASE9_PHASE_SUMMARY.cumulativeConstraints },
+                    { label: "Axiom Total", value: PHASE9_PHASE_SUMMARY.runningAxiomTotal },
+                  ].map((s) => (
+                    <div key={s.label} className="p-1.5 rounded bg-background/30 text-center">
+                      <div className="text-muted-foreground text-[10px]">{s.label}</div>
+                      <div className="font-bold text-foreground">{s.value}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase9-validation-summary-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Target className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Validation Summary ({PHASE9_VALIDATION_SUMMARY.length} categories)</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Category</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">CQ Range</th>
+                        <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Count</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Phases Validated</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE9_VALIDATION_SUMMARY.map((vs) => (
+                        <tr key={vs.category} className={vs.category.startsWith("Total") ? "bg-primary/5 font-semibold" : ""} data-testid={`phase9-val-${vs.category.replace(/\s+/g, "-").toLowerCase().slice(0, 30)}`}>
+                          <td className="px-3 py-1.5 text-foreground/90">{vs.category}</td>
+                          <td className="px-3 py-1.5 font-mono text-primary/80">{vs.cqRange}</td>
+                          <td className="px-3 py-1.5 text-right font-bold text-foreground">{vs.count}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground">{vs.phasesValidated}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase9-chain-tests-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <GitBranch className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Property Chain Coverage ({PHASE9_CHAIN_TESTS.length} chains)</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Chain ID</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Chain Name</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Tested By CQ</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE9_CHAIN_TESTS.map((ct) => (
+                        <tr key={ct.chainId} data-testid={`phase9-chain-${ct.chainId.replace(/\s+/g, "-").toLowerCase()}`}>
+                          <td className="px-3 py-1.5 font-mono text-primary/80 whitespace-nowrap">{ct.chainId}</td>
+                          <td className="px-3 py-1.5 font-mono text-foreground/90">{ct.chainName}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground">{ct.testedByCq}</td>
+                          <td className="px-3 py-1.5">
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded ${
+                              ct.status === "pass" ? "bg-emerald-500/10 text-emerald-400" :
+                              ct.status === "structure_only" ? "bg-amber-500/10 text-amber-400" :
+                              "bg-red-500/10 text-red-400"
+                            }`}>
+                              {ct.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {(() => {
+                const categories = Array.from(new Set(PHASE9_COMPETENCY_QUESTIONS.map(q => q.category)));
+                return categories.map((cat) => {
+                  const cqs = PHASE9_COMPETENCY_QUESTIONS.filter(q => q.category === cat);
+                  return (
+                    <div key={cat} className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid={`phase9-cq-group-${cat.replace(/\s+/g, "-").toLowerCase().slice(0, 30)}`}>
+                      <div className="flex items-center gap-2 p-3 bg-background/40">
+                        <Search className="h-4 w-4 text-muted-foreground" />
+                        <span className="font-semibold text-sm">{cat} ({cqs.length} CQs)</span>
+                      </div>
+                      <div className="divide-y divide-border/20">
+                        {cqs.map((cq) => (
+                          <div key={cq.cqId} className="px-3 py-2" data-testid={`phase9-cq-${cq.cqId}`}>
+                            <div className="flex items-start gap-2">
+                              <span className="font-mono text-primary/80 whitespace-nowrap text-xs min-w-[50px]">{cq.cqId}</span>
+                              <div className="flex-1">
+                                <div className="text-xs text-foreground/90 font-medium">{cq.question}</div>
+                                <div className="mt-1 p-2 rounded bg-background/30 font-mono text-[10px] text-muted-foreground/80 whitespace-pre-wrap max-h-24 overflow-y-auto">{cq.sparql}</div>
+                                <div className="mt-1 text-[10px] text-muted-foreground">
+                                  <span className="text-emerald-400/80">Expected:</span> {cq.expectedResult}
+                                </div>
+                                <div className="text-[10px] text-muted-foreground/60">Phases: {cq.phasesExercised}</div>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+
+              {(() => {
+                const grouped = PHASE9_CONSTRAINTS.reduce((acc, c) => {
+                  if (!acc[c.perspective]) acc[c.perspective] = [];
+                  acc[c.perspective].push(c);
+                  return acc;
+                }, {} as Record<string, typeof PHASE9_CONSTRAINTS>);
+
+                const icons: Record<string, typeof Database> = {
+                  "Internet Research": Globe,
+                  "PMF Qualification": Target,
+                  "Segmentation": Users,
+                  "Campaigns": Megaphone,
+                  "CRM Activity": Building2,
+                  "Statement Versioning": GitBranch,
+                  "Temporal Reasoning": Clock,
+                };
+
+                return Object.entries(grouped).map(([perspective, constraints]) => {
+                  const Icon = icons[perspective] ?? Database;
+                  const summary = PHASE9_CONSTRAINT_SUMMARY[perspective];
+                  return (
+                    <div key={perspective} className="rounded-xl border border-border/50 overflow-hidden" data-testid={`phase9-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
+                      <div className="flex items-center gap-2 p-3 bg-background/40">
+                        <Icon className="h-4 w-4 text-muted-foreground" />
+                        <span className="font-semibold text-sm">{perspective}</span>
+                        <span className="ml-auto text-xs text-muted-foreground">{constraints.length} constraints</span>
+                      </div>
+                      {summary && (
+                        <div className="px-3 py-1.5 text-[10px] text-muted-foreground/70 bg-background/20 border-b border-border/20">
+                          {summary.enforcement}
+                        </div>
+                      )}
+                      <div className="divide-y divide-border/30">
+                        {constraints.map((c) => (
+                          <div key={c.id} className="flex items-start gap-3 px-3 py-2 text-xs" data-testid={`phase9-constraint-${c.id}`}>
                             <span className="font-mono text-primary/80 whitespace-nowrap min-w-[110px]">{c.id}</span>
                             <span className="flex-1 text-muted-foreground">{c.description}</span>
                             <span className="font-mono text-[10px] text-muted-foreground/60 whitespace-nowrap">{c.constraintType}</span>
