@@ -35,7 +35,7 @@ export interface OwlClassDeclaration {
 }
 
 export const OWL_CLASS_DECLARATIONS: OwlClassDeclaration[] = [
-  // Step 3.2 — Core / Shared Classes
+  // Step 3.2 — Core / Shared Classes (Phase 1 hierarchy superclasses added)
   { iri: "pw:Organization", label: "Organization", comment: "Any legal entity: company, supplier, partner, competitor.", layer: "Core" },
   { iri: "pw:Company", label: "Company", comment: "A target or prospect organization in the company database.", layer: "Core", subClassOf: "pw:Organization" },
   { iri: "pw:Contact", label: "Contact", comment: "An individual person linked to a Company, with email, designation, and persona mapping.", layer: "Core" },
@@ -46,17 +46,26 @@ export const OWL_CLASS_DECLARATIONS: OwlClassDeclaration[] = [
   { iri: "pw:NewsArticle", label: "News Article", comment: "A parsed news item linked to industry, geography, company, or signal tranche.", layer: "Core", subClassOf: "pw:Signal" },
   { iri: "pw:Interaction", label: "Interaction", comment: "Any touchpoint between Powerweave and a contact.", layer: "Core" },
   { iri: "pw:Transcript", label: "Transcript", comment: "Raw text transcript of an interaction; source for signal extraction.", layer: "Core" },
+  { iri: "pw:Analysis", label: "Analysis", comment: "Abstract parent for all market/company analysis frameworks (Phase 1 §5 class hierarchy).", layer: "Core" },
+  { iri: "pw:PmfConstruct", label: "PMF Construct", comment: "Abstract parent for all Product-Market Fit convergence classes (Phase 1 §5 class hierarchy).", layer: "Core" },
+  { iri: "pw:CrmEntity", label: "CRM Entity", comment: "Abstract parent for all CRM execution classes (Phase 1 §5 class hierarchy).", layer: "Core" },
+  { iri: "pw:EsgTaxonomy", label: "ESG Taxonomy", comment: "Abstract parent for ESG classification taxonomy classes: domains, category groups, categories, SDG targets (Phase 1 §5).", layer: "Core" },
+  { iri: "pw:EsgAssessment", label: "ESG Assessment", comment: "Abstract parent for ESG assessment classes: nodes, scores, calculated values, reporting values, indicators, standards (Phase 1 §5).", layer: "Core" },
+  { iri: "pw:EsgMaturity", label: "ESG Maturity", comment: "Abstract parent for ESG maturity tracking classes: category maturity, domain maturity, levels, scores, indicators (Phase 1 §5).", layer: "Core" },
+  { iri: "pw:EsgResource", label: "ESG Resource Tracking", comment: "Abstract parent for ESG resource tracking classes: resource units, water usage, waste output (Phase 1 §5).", layer: "Core" },
+  { iri: "pw:TemporalConstruct", label: "Temporal Construct", comment: "Abstract parent for all temporal reasoning classes: instants, intervals, Allen relations, decay profiles, state rules, state logs, funnel tenure (Phase 1 §5).", layer: "Core" },
+  { iri: "pw:DecayFunctionType", label: "Decay Function Type", comment: "Mathematical form of a decay function: exponential, linear, logarithmic, or step (Phase 1 §1.10).", layer: "Temporal", equivalentClassOneOf: ["pw:DecayExponential", "pw:DecayLinear", "pw:DecayLogarithmic", "pw:DecayStep"] },
 
   // Step 3.3 — Market Intelligence Classes (L1)
-  { iri: "pw:PortersFiveForces", label: "Porter's Five Forces", comment: "Analysis framework with 5 components; applied at IndustryGeography or Company level.", layer: "L1" },
+  { iri: "pw:PortersFiveForces", label: "Porter's Five Forces", comment: "Analysis framework with 5 components; applied at IndustryGeography or Company level.", layer: "L1", subClassOf: "pw:Analysis" },
   { iri: "pw:PortersForce", label: "Porter's Force", comment: "One of 5 competitive forces.", layer: "L1", equivalentClassOneOf: ["pw:ForceThreatOfNewEntrants", "pw:ForceBargainingPowerOfSuppliers", "pw:ForceBargainingPowerOfBuyers", "pw:ForceThreatOfSubstitutes", "pw:ForceCompetitiveRivalry"] },
-  { iri: "pw:PestelAnalysis", label: "PESTEL Analysis", comment: "Six-factor macro analysis at IndustryGeography level.", layer: "L1" },
+  { iri: "pw:PestelAnalysis", label: "PESTEL Analysis", comment: "Six-factor macro analysis at IndustryGeography level.", layer: "L1", subClassOf: "pw:Analysis" },
   { iri: "pw:PestelFactor", label: "PESTEL Factor", comment: "One of 6 PESTEL dimensions.", layer: "L1", equivalentClassOneOf: ["pw:FactorPolitical", "pw:FactorEconomic", "pw:FactorSocial", "pw:FactorTechnological", "pw:FactorEnvironmental", "pw:FactorLegal"] },
-  { iri: "pw:SwotAnalysis", label: "SWOT Analysis", comment: "Strengths, Weaknesses, Opportunities, Threats at IndustryGeography level.", layer: "L1" },
+  { iri: "pw:SwotAnalysis", label: "SWOT Analysis", comment: "Strengths, Weaknesses, Opportunities, Threats at IndustryGeography level.", layer: "L1", subClassOf: "pw:Analysis" },
   { iri: "pw:SwotElement", label: "SWOT Element", layer: "L1" },
-  { iri: "pw:BusinessModelCanvas", label: "Business Model Canvas", comment: "9-block BMC applied at Company level.", layer: "L1" },
+  { iri: "pw:BusinessModelCanvas", label: "Business Model Canvas", comment: "9-block BMC applied at Company level.", layer: "L1", subClassOf: "pw:Analysis" },
   { iri: "pw:BmcBlock", label: "BMC Block", comment: "One of 9 BMC building blocks.", layer: "L1", equivalentClassOneOf: ["pw:BmcKeyPartners", "pw:BmcKeyActivities", "pw:BmcKeyResources", "pw:BmcValuePropositions", "pw:BmcCustomerSegments", "pw:BmcChannels", "pw:BmcCustomerRelationships", "pw:BmcRevenueStreams", "pw:BmcCostStructure"] },
-  { iri: "pw:SasbClassification", label: "SASB Classification", comment: "SASB industry materiality classification applied at Company level.", layer: "L1" },
+  { iri: "pw:SasbClassification", label: "SASB Classification", comment: "SASB industry materiality classification applied at Company level.", layer: "L1", subClassOf: "pw:Analysis" },
   { iri: "pw:SignalTranche", label: "Signal Tranche", layer: "L1" },
   { iri: "pw:Signal", label: "Signal", comment: "Abstract parent for all signal types.", layer: "L2A" },
   { iri: "pw:BusinessSignal", label: "Business Signal", comment: "Tranche 1: business components understanding from BMC/Porter's/SASB/news.", layer: "L2A", subClassOf: "pw:Signal" },
@@ -112,60 +121,60 @@ export const OWL_CLASS_DECLARATIONS: OwlClassDeclaration[] = [
   { iri: "pw:FeatureRequest", label: "Feature Request", layer: "L2C" },
 
   // Step 3.7 — PMF Layer Classes (L4)
-  { iri: "pw:IdealCustomerProfile", label: "ICP", comment: "Per-brand ICP definition with firmographic + signal-based criteria.", layer: "L4" },
-  { iri: "pw:IcpSegment", label: "ICP Segment", layer: "L4" },
-  { iri: "pw:Persona", label: "Persona", comment: "A buyer persona type within an ICP company.", layer: "L4" },
+  { iri: "pw:IdealCustomerProfile", label: "ICP", comment: "Per-brand ICP definition with firmographic + signal-based criteria.", layer: "L4", subClassOf: "pw:PmfConstruct" },
+  { iri: "pw:IcpSegment", label: "ICP Segment", layer: "L4", subClassOf: "pw:PmfConstruct" },
+  { iri: "pw:Persona", label: "Persona", comment: "A buyer persona type within an ICP company.", layer: "L4", subClassOf: "pw:PmfConstruct" },
   { iri: "pw:BuyerRole", label: "Buyer Role", layer: "L4", equivalentClassOneOf: ["pw:RoleEconomicBuyer", "pw:RoleChampion", "pw:RolePowerUser", "pw:RoleBlocker", "pw:RoleEndUser"] },
-  { iri: "pw:PmfMatrixCell", label: "PMF Matrix Cell", comment: "The intersection: Brand × Product × Module × ValueClaim ↔ IcpSegment × Persona.", layer: "L4" },
-  { iri: "pw:TargetingRule", label: "Targeting Rule", comment: "Explainable rule: if signals X+Y+Z then target with message M via channel C.", layer: "L4" },
-  { iri: "pw:MessagingPillar", label: "Messaging Pillar", layer: "L4" },
+  { iri: "pw:PmfMatrixCell", label: "PMF Matrix Cell", comment: "The intersection: Brand × Product × Module × ValueClaim ↔ IcpSegment × Persona.", layer: "L4", subClassOf: "pw:PmfConstruct" },
+  { iri: "pw:TargetingRule", label: "Targeting Rule", comment: "Explainable rule: if signals X+Y+Z then target with message M via channel C.", layer: "L4", subClassOf: "pw:PmfConstruct" },
+  { iri: "pw:MessagingPillar", label: "Messaging Pillar", layer: "L4", subClassOf: "pw:PmfConstruct" },
   { iri: "pw:AiAgentGuideline", label: "AI Agent Guideline", layer: "L4" },
   { iri: "pw:IntentTrigger", label: "Intent Trigger", layer: "L4" },
   { iri: "pw:SegmentationLogic", label: "Segmentation Logic", layer: "L4" },
 
-  // Step 3.8 — CRM Execution Classes (L5)
+  // Step 3.8 — CRM Execution Classes (L5) — Phase 1 subClassOf pw:CrmEntity
   { iri: "pw:FunnelStage", label: "Funnel Stage", layer: "L5", equivalentClassOneOf: ["pw:StageAwareness", "pw:StageConsideration", "pw:StageConversion"] },
-  { iri: "pw:Campaign", label: "Campaign", layer: "L5" },
+  { iri: "pw:Campaign", label: "Campaign", layer: "L5", subClassOf: "pw:CrmEntity" },
   { iri: "pw:Newsletter", label: "Newsletter", layer: "L5", subClassOf: "pw:Campaign" },
   { iri: "pw:Email", label: "Email", layer: "L5", subClassOf: "pw:Interaction" },
   { iri: "pw:CallLog", label: "Call Log", layer: "L5", subClassOf: "pw:Interaction" },
-  { iri: "pw:Deal", label: "Deal", layer: "L5" },
+  { iri: "pw:Deal", label: "Deal", layer: "L5", subClassOf: "pw:CrmEntity" },
   { iri: "pw:DealStage", label: "Deal Stage", layer: "L5", equivalentClassOneOf: ["pw:DealStageProposalRequested", "pw:DealStageProposalShared", "pw:DealStageProposalRevision", "pw:DealStageItDueDiligence", "pw:DealStageNegotiation", "pw:DealStageWon", "pw:DealStageLost", "pw:DealStageWentCold"] },
-  { iri: "pw:EngagementEvent", label: "Engagement Event", layer: "L5" },
-  { iri: "pw:Qualification", label: "Qualification", layer: "L5" },
-  { iri: "pw:SendingDomain", label: "Sending Domain", layer: "L5" },
-  { iri: "pw:Collateral", label: "Collateral", layer: "L5" },
-  { iri: "pw:Task", label: "Task", layer: "L5" },
+  { iri: "pw:EngagementEvent", label: "Engagement Event", layer: "L5", subClassOf: "pw:CrmEntity" },
+  { iri: "pw:Qualification", label: "Qualification", layer: "L5", subClassOf: "pw:CrmEntity" },
+  { iri: "pw:SendingDomain", label: "Sending Domain", layer: "L5", subClassOf: "pw:CrmEntity" },
+  { iri: "pw:Collateral", label: "Collateral", layer: "L5", subClassOf: "pw:CrmEntity" },
+  { iri: "pw:Task", label: "Task", layer: "L5", subClassOf: "pw:CrmEntity" },
   { iri: "pw:Agent", label: "Agent", layer: "L5" },
-  { iri: "pw:CompanyReadinessScore", label: "Company Readiness Score", comment: "Composite score from 3 signal tranches.", layer: "L5" },
-  { iri: "pw:ContactScore", label: "Contact Score", comment: "Composite engagement + trait score per contact.", layer: "L5" },
-  { iri: "pw:CampaignSequence", label: "Campaign Sequence", layer: "L5" },
-  { iri: "pw:SequenceStep", label: "Sequence Step", layer: "L5" },
-  { iri: "pw:FollowUpRule", label: "Follow-Up Rule", layer: "L5" },
-  { iri: "pw:PersonalizationContext", label: "Personalization Context", comment: "Assembled context bundle: segment messaging + company signals + person profile + value claims.", layer: "L5" },
-  { iri: "pw:ChannelExecution", label: "Channel Execution", layer: "L5" },
+  { iri: "pw:CompanyReadinessScore", label: "Company Readiness Score", comment: "Composite score from 3 signal tranches.", layer: "L5", subClassOf: "pw:CrmEntity" },
+  { iri: "pw:ContactScore", label: "Contact Score", comment: "Composite engagement + trait score per contact.", layer: "L5", subClassOf: "pw:CrmEntity" },
+  { iri: "pw:CampaignSequence", label: "Campaign Sequence", layer: "L5", subClassOf: "pw:CrmEntity" },
+  { iri: "pw:SequenceStep", label: "Sequence Step", layer: "L5", subClassOf: "pw:CampaignSequence" },
+  { iri: "pw:FollowUpRule", label: "Follow-Up Rule", layer: "L5", subClassOf: "pw:CrmEntity" },
+  { iri: "pw:PersonalizationContext", label: "Personalization Context", comment: "Assembled context bundle: segment messaging + company signals + person profile + value claims.", layer: "L5", subClassOf: "pw:CrmEntity" },
+  { iri: "pw:ChannelExecution", label: "Channel Execution", layer: "L5", subClassOf: "pw:CrmEntity" },
   { iri: "pw:DomainDeliverability", label: "Domain Deliverability", layer: "L5" },
   { iri: "pw:MarketSignal", label: "Market Signal", layer: "L1" },
 
-  // Step 3.8b — ESG & Sustainability Classes (L6)
-  { iri: "pw:EsgDomain", label: "ESG Domain", comment: "Top-level ESG domain: Environmental, Social, or Governance.", layer: "L6", equivalentClassOneOf: ["pw:DomainEnvironmental", "pw:DomainSocial", "pw:DomainGovernance"] },
-  { iri: "pw:EsgCategoryGroup", label: "ESG Category Group", comment: "Second-order grouping of ESG categories (e.g. Air Emissions, Human Rights).", layer: "L6" },
-  { iri: "pw:EsgCategory", label: "ESG Category", comment: "Specific ESG assessment category from the common taxonomy (64 categories).", layer: "L6" },
-  { iri: "pw:SdgTarget", label: "SDG Target", comment: "A UN Sustainable Development Goal (SDG 1–17).", layer: "L6", subClassOf: "sdgo:goal" },
-  { iri: "pw:AssessmentNode", label: "Assessment Node", comment: "An ESG assessment instance linked to an organization and ESG categories.", layer: "L6" },
-  { iri: "pw:AssessmentScore", label: "Assessment Score", layer: "L6" },
-  { iri: "pw:CalculatedValue", label: "Calculated Value", comment: "A computed ESG metric value derived from a performance indicator.", layer: "L6" },
-  { iri: "pw:ReportingValue", label: "Reporting Value", comment: "A value formatted for disclosure under GRI/ESRS/BRSR standards.", layer: "L6" },
-  { iri: "pw:EsgPerformanceIndicator", label: "ESG Performance Indicator", comment: "A KPI from GRI, ESRS, or SASB used to evaluate ESG performance.", layer: "L6" },
-  { iri: "pw:DisclosureStandard", label: "Disclosure Standard", comment: "An ESG reporting standard (e.g. GRI, ESRS, SASB, BRSR).", layer: "L6", equivalentClassOneOf: ["pw:StandardGRI", "pw:StandardESRS", "pw:StandardSASB", "pw:StandardBRSR"] },
-  { iri: "pw:CategoryMaturity", label: "Category Maturity", comment: "Maturity assessment for a specific ESG category within an organization.", layer: "L6" },
-  { iri: "pw:DomainMaturity", label: "Domain Maturity", comment: "Aggregate maturity for an ESG domain (E, S, or G).", layer: "L6" },
-  { iri: "pw:MaturityLevel", label: "Maturity Level", comment: "ESG maturity level (0=Nonexistent, 1=Reactive, 2=Structured, 3=Integrated, 4=Optimized).", layer: "L6", equivalentClassOneOf: ["pw:MaturityLevel0", "pw:MaturityLevel1", "pw:MaturityLevel2", "pw:MaturityLevel3", "pw:MaturityLevel4"] },
-  { iri: "pw:MaturityScore", label: "Maturity Score", layer: "L6" },
-  { iri: "pw:MaturityIndicator", label: "Maturity Indicator", layer: "L6" },
-  { iri: "pw:ResourceUnit", label: "Resource Unit", comment: "An operational resource tracking unit for water, waste, energy.", layer: "L6" },
-  { iri: "pw:WaterUsage", label: "Water Usage", layer: "L6" },
-  { iri: "pw:WasteOutput", label: "Waste Output", layer: "L6" },
+  // Step 3.8b — ESG & Sustainability Classes (L6) — Phase 1 subClassOf EsgTaxonomy/EsgAssessment/EsgMaturity/EsgResource
+  { iri: "pw:EsgDomain", label: "ESG Domain", comment: "Top-level ESG domain: Environmental, Social, or Governance.", layer: "L6", subClassOf: "pw:EsgTaxonomy", equivalentClassOneOf: ["pw:DomainEnvironmental", "pw:DomainSocial", "pw:DomainGovernance"] },
+  { iri: "pw:EsgCategoryGroup", label: "ESG Category Group", comment: "Second-order grouping of ESG categories (e.g. Air Emissions, Human Rights).", layer: "L6", subClassOf: "pw:EsgTaxonomy" },
+  { iri: "pw:EsgCategory", label: "ESG Category", comment: "Specific ESG assessment category from the common taxonomy (64 categories).", layer: "L6", subClassOf: "pw:EsgTaxonomy" },
+  { iri: "pw:SdgTarget", label: "SDG Target", comment: "A UN Sustainable Development Goal (SDG 1–17).", layer: "L6", subClassOf: "pw:EsgTaxonomy" },
+  { iri: "pw:AssessmentNode", label: "Assessment Node", comment: "An ESG assessment instance linked to an organization and ESG categories.", layer: "L6", subClassOf: "pw:EsgAssessment" },
+  { iri: "pw:AssessmentScore", label: "Assessment Score", layer: "L6", subClassOf: "pw:EsgAssessment" },
+  { iri: "pw:CalculatedValue", label: "Calculated Value", comment: "A computed ESG metric value derived from a performance indicator.", layer: "L6", subClassOf: "pw:EsgAssessment" },
+  { iri: "pw:ReportingValue", label: "Reporting Value", comment: "A value formatted for disclosure under GRI/ESRS/BRSR standards.", layer: "L6", subClassOf: "pw:EsgAssessment" },
+  { iri: "pw:EsgPerformanceIndicator", label: "ESG Performance Indicator", comment: "A KPI from GRI, ESRS, or SASB used to evaluate ESG performance.", layer: "L6", subClassOf: "pw:EsgAssessment" },
+  { iri: "pw:DisclosureStandard", label: "Disclosure Standard", comment: "An ESG reporting standard (e.g. GRI, ESRS, SASB, BRSR, IFRS).", layer: "L6", subClassOf: "pw:EsgAssessment", equivalentClassOneOf: ["pw:StandardGRI", "pw:StandardESRS", "pw:StandardSASB", "pw:StandardBRSR", "pw:StandardIFRS"] },
+  { iri: "pw:CategoryMaturity", label: "Category Maturity", comment: "Maturity assessment for a specific ESG category within an organization.", layer: "L6", subClassOf: "pw:EsgMaturity" },
+  { iri: "pw:DomainMaturity", label: "Domain Maturity", comment: "Aggregate maturity for an ESG domain (E, S, or G).", layer: "L6", subClassOf: "pw:EsgMaturity" },
+  { iri: "pw:MaturityLevel", label: "Maturity Level", comment: "ESG maturity level (0=Nonexistent, 1=Reactive, 2=Structured, 3=Integrated, 4=Optimized).", layer: "L6", subClassOf: "pw:EsgMaturity", equivalentClassOneOf: ["pw:MaturityLevel0", "pw:MaturityLevel1", "pw:MaturityLevel2", "pw:MaturityLevel3", "pw:MaturityLevel4"] },
+  { iri: "pw:MaturityScore", label: "Maturity Score", layer: "L6", subClassOf: "pw:EsgMaturity" },
+  { iri: "pw:MaturityIndicator", label: "Maturity Indicator", layer: "L6", subClassOf: "pw:EsgMaturity" },
+  { iri: "pw:ResourceUnit", label: "Resource Unit", comment: "An operational resource tracking unit for water, waste, energy.", layer: "L6", subClassOf: "pw:EsgResource" },
+  { iri: "pw:WaterUsage", label: "Water Usage", layer: "L6", subClassOf: "pw:EsgResource" },
+  { iri: "pw:WasteOutput", label: "Waste Output", layer: "L6", subClassOf: "pw:EsgResource" },
   { iri: "pw:EsgOperationalUnit", label: "ESG Operational Unit", comment: "A business unit or facility with ESG data collection capabilities.", layer: "L6" },
   { iri: "pw:EsgAction", label: "ESG Action", comment: "A recommended or implemented action to improve ESG performance.", layer: "L6" },
   { iri: "pw:CausalRelationship", label: "Causal Relationship", comment: "A cause-effect relationship between ESG activities and outcomes.", layer: "L6" },
@@ -182,14 +191,14 @@ export const OWL_CLASS_DECLARATIONS: OwlClassDeclaration[] = [
   { iri: "pw:ResolutionStrategy", label: "Resolution Strategy", comment: "5-strategy hierarchy for contradiction resolution: manual_override > source_priority > confidence > recency > consensus.", layer: "Versioning", equivalentClassOneOf: ["pw:StrategyManualOverride", "pw:StrategySourcePriority", "pw:StrategyConfidence", "pw:StrategyRecency", "pw:StrategyConsensus"] },
   { iri: "pw:TermAction", label: "Term Action", comment: "Lifecycle action for a terminology change event.", layer: "Versioning", equivalentClassOneOf: ["pw:ActionTermCreated", "pw:ActionTermRenamed", "pw:ActionTermDeprecated", "pw:ActionTermRemoved"] },
 
-  // Step 3.8d — Temporal Reasoning Classes
-  { iri: "pw:TemporalInstant", label: "Temporal Instant", comment: "A point in time; used for timestamps on signals, interactions, and state changes. See Phase 0 Step 0.5.", layer: "Temporal" },
-  { iri: "pw:TemporalInterval", label: "Temporal Interval", comment: "A bounded time span with start and end; used for funnel stage tenure, interaction duration, and statement validity windows. See Phase 0 Step 0.5.", layer: "Temporal" },
-  { iri: "pw:AllenRelation", label: "Allen Relation", comment: "One of 7 qualitative temporal relations between intervals (before, meets, overlaps, starts, during, finishes, equals). See Phase 1 §1.10.", layer: "Temporal", equivalentClassOneOf: ["pw:AllenBefore", "pw:AllenMeets", "pw:AllenOverlaps", "pw:AllenStarts", "pw:AllenDuring", "pw:AllenFinishes", "pw:AllenEquals"] },
-  { iri: "pw:DecayProfile", label: "Decay Profile", comment: "Configurable signal freshness decay function with half-life and function type. Governs how signal weights diminish over time for scoring. See Phase 0 Step 0.5.", layer: "Temporal" },
-  { iri: "pw:StateTransitionRule", label: "State Transition Rule", comment: "An event calculus rule governing valid state transitions for funnel stages and deal stages. Initiates or terminates fluents. See Phase 0 Step 0.5.", layer: "Temporal" },
-  { iri: "pw:StateLog", label: "State Log", comment: "An audit trail entry recording a fluent state change (initiated/terminated) with timestamps. See Phase 0 Step 0.5.", layer: "Temporal" },
-  { iri: "pw:FunnelStageTenure", label: "Funnel Stage Tenure", comment: "Tracks time a contact spends in each funnel stage (enteredAt/exitedAt). Enables velocity analysis and stuck-contact detection. See Phase 0 Step 0.5.", layer: "Temporal" },
+  // Step 3.8d — Temporal Reasoning Classes — Phase 1 subClassOf pw:TemporalConstruct
+  { iri: "pw:TemporalInstant", label: "Temporal Instant", comment: "A point in time; used for timestamps on signals, interactions, and state changes. See Phase 0 Step 0.5.", layer: "Temporal", subClassOf: "pw:TemporalConstruct" },
+  { iri: "pw:TemporalInterval", label: "Temporal Interval", comment: "A bounded time span with start and end; used for funnel stage tenure, interaction duration, and statement validity windows. See Phase 0 Step 0.5.", layer: "Temporal", subClassOf: "pw:TemporalConstruct" },
+  { iri: "pw:AllenRelation", label: "Allen Relation", comment: "One of 13 qualitative temporal relations between intervals (7 base + 6 inverses per Phase 0 §0.5.2).", layer: "Temporal", subClassOf: "pw:TemporalConstruct", equivalentClassOneOf: ["pw:AllenBefore", "pw:AllenAfter", "pw:AllenMeets", "pw:AllenMetBy", "pw:AllenOverlaps", "pw:AllenOverlappedBy", "pw:AllenStarts", "pw:AllenStartedBy", "pw:AllenDuring", "pw:AllenContains", "pw:AllenFinishes", "pw:AllenFinishedBy", "pw:AllenEquals"] },
+  { iri: "pw:DecayProfile", label: "Decay Profile", comment: "Configurable signal freshness decay function with half-life and function type. Governs how signal weights diminish over time for scoring. See Phase 0 Step 0.5.", layer: "Temporal", subClassOf: "pw:TemporalConstruct" },
+  { iri: "pw:StateTransitionRule", label: "State Transition Rule", comment: "An event calculus rule governing valid state transitions for funnel stages and deal stages. Initiates or terminates fluents. See Phase 0 Step 0.5.", layer: "Temporal", subClassOf: "pw:TemporalConstruct" },
+  { iri: "pw:StateLog", label: "State Log", comment: "An audit trail entry recording a fluent state change (initiated/terminated) with timestamps. See Phase 0 Step 0.5.", layer: "Temporal", subClassOf: "pw:TemporalConstruct" },
+  { iri: "pw:FunnelStageTenure", label: "Funnel Stage Tenure", comment: "Tracks time a contact spends in each funnel stage (enteredAt/exitedAt). Enables velocity analysis and stuck-contact detection. See Phase 0 Step 0.5.", layer: "Temporal", subClassOf: "pw:TemporalConstruct" },
 ];
 
 export interface ObjectPropertyDeclaration {
@@ -302,6 +311,11 @@ export const OBJECT_PROPERTY_DECLARATIONS: ObjectPropertyDeclaration[] = [
   { iri: "pw:sdgAlignmentInforms", label: "sdgAlignmentInforms", domain: "pw:SdgTarget", range: "pw:MessagingPillar" },
   { iri: "pw:esgCategoryAligns", label: "esgCategoryAligns", domain: "pw:EsgCategory", range: "pw:Feature" },
   { iri: "pw:contributesToDisclosure", label: "contributesToDisclosure", domain: "pw:ReportingValue", range: "pw:DisclosureStandard" },
+  { iri: "pw:hasAssessmentScore", label: "hasAssessmentScore", comment: "Links assessment node to its computed score (Phase 1 ESG assessment hierarchy).", domain: "pw:AssessmentNode", range: "pw:AssessmentScore" },
+  { iri: "pw:meetsPerformanceIndicator", label: "meetsPerformanceIndicator", comment: "Assessment score satisfies a specific ESG performance indicator (Phase 1).", domain: "pw:AssessmentScore", range: "pw:EsgPerformanceIndicator" },
+  { iri: "pw:hasDomainMaturity", label: "hasDomainMaturity", comment: "Links company to aggregate ESG domain maturity (Phase 1 §5 class hierarchy).", domain: "pw:Company", range: "pw:DomainMaturity" },
+  { iri: "pw:enrichesSustainabilitySignal", label: "enrichesSustainabilitySignal", comment: "ESG assessment data enriches L2A sustainability signals (Phase 1 cross-layer bridge).", domain: "pw:AssessmentNode", range: "pw:SustainabilitySignal" },
+  { iri: "pw:hasDecayFunctionType", label: "hasDecayFunctionType", comment: "Links decay profile to its mathematical function type (Phase 1 §1.10).", domain: "pw:DecayProfile", range: "pw:DecayFunctionType", functional: true },
 
   // Statement Versioning & Contradiction (Cross-cutting)
   { iri: "pw:hasStatement", label: "hasStatement", comment: "Wraps any entity (L1–L6) with a versioned statement. Cross-cutting across all layers.", domain: "owl:Thing", range: "pw:Statement" },
@@ -425,6 +439,23 @@ export const DATA_PROPERTY_DECLARATIONS: DataPropertyDeclaration[] = [
   { iri: "pw:validUntil", label: "validUntil", comment: "Assessment expiry; must be >= assessedAt.", domain: "pw:AssessmentNode", range: "xsd:dateTime", functional: true },
   { iri: "pw:executedAt", label: "executedAt", comment: "Required: when outreach was executed on this channel.", domain: "pw:ChannelExecution", range: "xsd:dateTime", functional: true },
   { iri: "pw:nextEligibleAt", label: "nextEligibleAt", comment: "Earliest re-contact timestamp; prevents over-contact (Phase 0 §0.5).", domain: "pw:Contact", range: "xsd:dateTime", functional: true },
+
+  // Phase 1 ESG Data Properties
+  { iri: "pw:esgAssessmentValue", label: "esgAssessmentValue", comment: "Numeric value of an ESG assessment score or calculated metric (Phase 1 §5).", domain: "owl:unionOf(pw:AssessmentScore,pw:CalculatedValue)", range: "xsd:decimal", functional: true },
+  { iri: "pw:esgReportingDate", label: "esgReportingDate", comment: "Date when the ESG reporting value was captured (Phase 1 §5).", domain: "pw:ReportingValue", range: "xsd:date", functional: true },
+  { iri: "pw:esgCategoryLabel", label: "esgCategoryLabel", comment: "Display label for an ESG category or category group (Phase 1 §5).", domain: "owl:unionOf(pw:EsgCategory,pw:EsgCategoryGroup)", range: "xsd:string", functional: true },
+  { iri: "pw:sdgNumber", label: "sdgNumber", comment: "UN SDG number (1-17) for a Sustainable Development Goal target (Phase 1 §5).", domain: "pw:SdgTarget", range: "xsd:integer", functional: true },
+  { iri: "pw:sdgLabel", label: "sdgLabel", comment: "Display label for a UN SDG target (Phase 1 §5).", domain: "pw:SdgTarget", range: "xsd:string", functional: true },
+  { iri: "pw:maturityLevelValue", label: "maturityLevelValue", comment: "Numeric value of a maturity level (0-4) (Phase 1 §5).", domain: "pw:MaturityLevel", range: "xsd:integer", functional: true },
+  { iri: "pw:maturityLevelLabel", label: "maturityLevelLabel", comment: "Display label for a maturity level (Phase 1 §5).", domain: "pw:MaturityLevel", range: "xsd:string", functional: true },
+  { iri: "pw:currentMaturityValue", label: "currentMaturityValue", comment: "Current maturity score for a category maturity assessment (Phase 1 §5).", domain: "pw:CategoryMaturity", range: "xsd:decimal", functional: true },
+  { iri: "pw:targetMaturityValue", label: "targetMaturityValue", comment: "Target maturity score for a category maturity assessment (Phase 1 §5).", domain: "pw:CategoryMaturity", range: "xsd:decimal", functional: true },
+  { iri: "pw:esgWeightValue", label: "esgWeightValue", comment: "Numeric weight for an ESG category in scoring (Phase 1 §5).", domain: "pw:EsgWeight", range: "xsd:float", functional: true },
+  { iri: "pw:disclosureStandardName", label: "disclosureStandardName", comment: "Name of the disclosure standard (GRI, ESRS, SASB, BRSR, IFRS) (Phase 1 §5).", domain: "pw:DisclosureStandard", range: "xsd:string", functional: true },
+  { iri: "pw:waterUsageVolume", label: "waterUsageVolume", comment: "Water consumption volume in cubic meters (Phase 1 ESG resource tracking).", domain: "pw:WaterUsage", range: "xsd:decimal", functional: true },
+  { iri: "pw:wasteOutputVolume", label: "wasteOutputVolume", comment: "Waste output volume in metric tonnes (Phase 1 ESG resource tracking).", domain: "pw:WasteOutput", range: "xsd:decimal", functional: true },
+  { iri: "pw:energyConsumption", label: "energyConsumption", comment: "Energy consumption in MWh for resource unit tracking (Phase 1 ESG resource tracking).", domain: "pw:ResourceUnit", range: "xsd:decimal", functional: true },
+  { iri: "pw:floorWeight", label: "floorWeight", comment: "Minimum weight floor for decay profile; signal never drops below this value (Phase 0 §0.5).", domain: "pw:DecayProfile", range: "xsd:float", functional: true },
 ];
 
 export interface NamedIndividualDeclaration {
@@ -524,11 +555,12 @@ export const NAMED_INDIVIDUAL_DECLARATIONS: NamedIndividualDeclaration[] = [
   { iri: "pw:MaturityLevel3", label: "Level 3: Integrated", classIri: "pw:MaturityLevel" },
   { iri: "pw:MaturityLevel4", label: "Level 4: Optimized", classIri: "pw:MaturityLevel" },
 
-  // Disclosure Standards (4)
+  // Disclosure Standards (5 — Phase 1 adds IFRS)
   { iri: "pw:StandardGRI", label: "GRI Standards", classIri: "pw:DisclosureStandard" },
   { iri: "pw:StandardESRS", label: "ESRS", classIri: "pw:DisclosureStandard" },
   { iri: "pw:StandardSASB", label: "SASB Standards", classIri: "pw:DisclosureStandard" },
   { iri: "pw:StandardBRSR", label: "BRSR (India)", classIri: "pw:DisclosureStandard" },
+  { iri: "pw:StandardIFRS", label: "IFRS Sustainability Disclosure Standards", classIri: "pw:DisclosureStandard" },
 
   // SDG Targets (15)
   { iri: "pw:SDG1", label: "SDG 1: No Poverty", classIri: "pw:SdgTarget" },
@@ -588,6 +620,12 @@ export const NAMED_INDIVIDUAL_DECLARATIONS: NamedIndividualDeclaration[] = [
   { iri: "pw:DecayTechStack", label: "Tech Stack Decay (validity window + 1yr grace, step)", classIri: "pw:DecayProfile" },
   { iri: "pw:DecayRegulatoryCompliance", label: "Regulatory Compliance Decay (~21d to 50%, logarithmic)", classIri: "pw:DecayProfile" },
 
+  // Decay Function Types — 4 (Phase 1 §1.10)
+  { iri: "pw:DecayExponential", label: "Exponential Decay", classIri: "pw:DecayFunctionType" },
+  { iri: "pw:DecayLinear", label: "Linear Decay", classIri: "pw:DecayFunctionType" },
+  { iri: "pw:DecayLogarithmic", label: "Logarithmic Decay", classIri: "pw:DecayFunctionType" },
+  { iri: "pw:DecayStep", label: "Step Function Decay", classIri: "pw:DecayFunctionType" },
+
   // Event Calculus Predicates — 5 (Phase 0 §0.5.5)
   { iri: "pw:ECHappens", label: "Happens(event, time)", classIri: "pw:StateTransitionRule" },
   { iri: "pw:ECInitiates", label: "Initiates(event, fluent, time)", classIri: "pw:StateTransitionRule" },
@@ -595,7 +633,7 @@ export const NAMED_INDIVIDUAL_DECLARATIONS: NamedIndividualDeclaration[] = [
   { iri: "pw:ECHoldsAt", label: "HoldsAt(fluent, time)", classIri: "pw:StateTransitionRule" },
   { iri: "pw:ECClipped", label: "Clipped(t1, fluent, t2)", classIri: "pw:StateTransitionRule" },
 
-  // Source Systems — 8 (Phase 0 §0.4.1 provenance)
+  // Source Systems — 12 (Phase 0 §0.4.1 base + Phase 1 CR-1-VER-06 expanded vocabulary)
   { iri: "pw:SourceManual", label: "Manual (priority 1)", classIri: "pw:StatementStatus" },
   { iri: "pw:SourceNotion", label: "Notion (priority 2)", classIri: "pw:StatementStatus" },
   { iri: "pw:SourceSupabase", label: "Supabase (priority 3)", classIri: "pw:StatementStatus" },
@@ -604,6 +642,10 @@ export const NAMED_INDIVIDUAL_DECLARATIONS: NamedIndividualDeclaration[] = [
   { iri: "pw:SourceUnipile", label: "Unipile (priority 6)", classIri: "pw:StatementStatus" },
   { iri: "pw:SourceLlm", label: "LLM (priority 7)", classIri: "pw:StatementStatus" },
   { iri: "pw:SourceScraper", label: "Scraper (priority 8)", classIri: "pw:StatementStatus" },
+  { iri: "pw:SourceApollo", label: "Apollo (Phase 1 CR-1-VER-06)", classIri: "pw:StatementStatus" },
+  { iri: "pw:SourcePinecone", label: "Pinecone (Phase 1 CR-1-VER-06)", classIri: "pw:StatementStatus" },
+  { iri: "pw:SourceMailwarm", label: "Mailwarm (Phase 1 CR-1-VER-06)", classIri: "pw:StatementStatus" },
+  { iri: "pw:SourceQev", label: "QEV Analytics (Phase 1 CR-1-VER-06)", classIri: "pw:StatementStatus" },
 
   // Domain Modules — 8 (Phase 0 modularization plan)
   { iri: "pw:ModuleMarket", label: "pw-market", classIri: "pw:Organization" },
@@ -683,32 +725,108 @@ export const SNOWKAP_PREDICATE_ALIGNMENTS: { snowkap: string; pw: string }[] = [
 
 export const SERIALIZATION_STATISTICS = {
   namespaces: 13,
-  classes: 118,
-  objectProperties: 113,
-  dataProperties: 67,
-  namedIndividuals: 156,
+  classes: 128,
+  objectProperties: 118,
+  dataProperties: 82,
+  namedIndividuals: 165,
   snowkapBridgeMappings: 33,
-  functionalPropertyMarkers: 19,
-  equivalentClassEnumerated: 12,
+  functionalPropertyMarkers: 35,
+  equivalentClassEnumerated: 13,
   esgClasses: 22,
-  esgObjectProperties: 24,
-  esgNamedIndividuals: 28,
+  esgObjectProperties: 29,
+  esgNamedIndividuals: 29,
   versioningClasses: 7,
   versioningObjectProperties: 5,
   versioningDataProperties: 8,
   versioningNamedIndividuals: 13,
-  temporalClasses: 7,
-  temporalObjectProperties: 7,
-  temporalDataProperties: 15,
-  temporalNamedIndividuals: 40,
+  temporalClasses: 8,
+  temporalObjectProperties: 8,
+  temporalDataProperties: 16,
+  temporalNamedIndividuals: 44,
   phase0Constraints: 38,
   phase0ConstraintPerspectives: 7,
+  phase1Constraints: 47,
+  phase1ConstraintPerspectives: 7,
   allenRelations: 13,
   decayProfiles: 5,
+  decayFunctionTypes: 4,
   eventCalculusPredicates: 5,
-  sourceSystemIndividuals: 8,
+  sourceSystemIndividuals: 12,
   domainModuleIndividuals: 8,
   stateTransitionRules: 11,
   cascadingInvalidationChains: 6,
-  totalTurtleStatements: 960,
+  phase1SuperclassDeclarations: 9,
+  totalTurtleStatements: 1120,
 };
+
+export interface Phase1Constraint {
+  id: string;
+  perspective: string;
+  description: string;
+  table: string;
+  constraintType: string;
+  extendsPhase0?: string;
+}
+
+export const PHASE1_CONSTRAINTS: Phase1Constraint[] = [
+  // Internet Research (6)
+  { id: "CR-1-IR-01", perspective: "Internet Research", description: "Porter's force values must use canonical 5-force enum URIs", table: "porters_analysis", constraintType: "CHECK enum" },
+  { id: "CR-1-IR-02", perspective: "Internet Research", description: "PESTEL factor values must use canonical 6-factor enum URIs", table: "pestel_analysis", constraintType: "CHECK enum" },
+  { id: "CR-1-IR-03", perspective: "Internet Research", description: "BMC block values must use canonical 9-block enum URIs", table: "bmc_analysis", constraintType: "CHECK enum" },
+  { id: "CR-1-IR-04", perspective: "Internet Research", description: "Signal tranche assignment must use canonical tranche URIs", table: "signal", constraintType: "CHECK enum" },
+  { id: "CR-1-IR-05", perspective: "Internet Research", description: "SASB classification must reference valid SASB industry code", table: "sasb_classification", constraintType: "FK + CHECK" },
+  { id: "CR-1-IR-06", perspective: "Internet Research", description: "News article source system must use Phase 1 expanded vocabulary", table: "news_article", constraintType: "CHECK enum", extendsPhase0: "CR-0-VER-02" },
+
+  // PMF Qualification (5)
+  { id: "CR-1-PMF-01", perspective: "PMF Qualification", description: "Buyer role values must use canonical 5-role enum URIs", table: "persona_mapping", constraintType: "CHECK enum" },
+  { id: "CR-1-PMF-02", perspective: "PMF Qualification", description: "Brand references must use canonical brand URIs (Onesource, Snowkap, Procure)", table: "icp_segment", constraintType: "CHECK enum" },
+  { id: "CR-1-PMF-03", perspective: "PMF Qualification", description: "PMF matrix cell must reference valid segment FK", table: "pmf_matrix_cell", constraintType: "FK + NOT NULL" },
+  { id: "CR-1-PMF-04", perspective: "PMF Qualification", description: "PMF matrix cell must reference valid persona FK", table: "pmf_matrix_cell", constraintType: "FK + NOT NULL" },
+  { id: "CR-1-PMF-05", perspective: "PMF Qualification", description: "Targeting rule must reference valid PMF matrix cell FK", table: "targeting_rule", constraintType: "FK + NOT NULL" },
+
+  // Segmentation (5)
+  { id: "CR-1-SEG-01", perspective: "Segmentation", description: "Class names must follow PascalCase naming convention", table: "ontology_class", constraintType: "TRIGGER (naming)" },
+  { id: "CR-1-SEG-02", perspective: "Segmentation", description: "Property names must follow camelCase naming convention", table: "ontology_property", constraintType: "TRIGGER (naming)" },
+  { id: "CR-1-SEG-03", perspective: "Segmentation", description: "Each canonical class must have exactly one canonical label (no duplicates)", table: "ontology_class", constraintType: "UNIQUE" },
+  { id: "CR-1-SEG-04", perspective: "Segmentation", description: "Each synonym alias must be unique within its domain module", table: "synonym_mapping", constraintType: "UNIQUE" },
+  { id: "CR-1-SEG-05", perspective: "Segmentation", description: "Module namespace assignment must use canonical module URIs (pw-core, pw-market, etc.)", table: "ontology_class", constraintType: "CHECK enum" },
+
+  // Campaigns (5)
+  { id: "CR-1-CMP-01", perspective: "Campaigns", description: "Funnel stage values must use canonical 3-stage enum URIs", table: "sending_domain", constraintType: "CHECK enum" },
+  { id: "CR-1-CMP-02", perspective: "Campaigns", description: "Engagement event type values must use canonical event type vocabulary", table: "engagement_event", constraintType: "CHECK enum" },
+  { id: "CR-1-CMP-03", perspective: "Campaigns", description: "Channel type values must use canonical channel vocabulary (email, linkedin, phone, sms)", table: "channel_execution", constraintType: "CHECK enum" },
+  { id: "CR-1-CMP-04", perspective: "Campaigns", description: "Execution status values must use canonical status vocabulary (pending, sent, delivered, bounced, failed)", table: "channel_execution", constraintType: "CHECK enum" },
+  { id: "CR-1-CMP-05", perspective: "Campaigns", description: "Warmup status values must use canonical warmup vocabulary (cold, warming, warm, hot)", table: "sending_domain", constraintType: "CHECK enum" },
+
+  // CRM Activity (12)
+  { id: "CR-1-CRM-01", perspective: "CRM Activity", description: "Deal stage values must use canonical 8-stage enum URIs", table: "deal", constraintType: "CHECK enum" },
+  { id: "CR-1-CRM-02", perspective: "CRM Activity", description: "Big Five trait names must use canonical 5-trait enum URIs", table: "big_five_profile", constraintType: "CHECK enum" },
+  { id: "CR-1-CRM-03", perspective: "CRM Activity", description: "Communication style values must use canonical 4-style enum URIs", table: "person_profile", constraintType: "CHECK enum" },
+  { id: "CR-1-CRM-04", perspective: "CRM Activity", description: "Decision pattern values must use canonical 4-pattern enum URIs", table: "person_profile", constraintType: "CHECK enum" },
+  { id: "CR-1-CRM-05", perspective: "CRM Activity", description: "ESG domain values must use canonical 3-domain enum URIs", table: "esg_assessment", constraintType: "CHECK enum" },
+  { id: "CR-1-CRM-06", perspective: "CRM Activity", description: "Maturity level values must use canonical 5-level enum URIs (0-4)", table: "category_maturity", constraintType: "CHECK enum" },
+  { id: "CR-1-CRM-07", perspective: "CRM Activity", description: "SDG target references must use canonical SDG URIs (SDG1-SDG17)", table: "esg_category", constraintType: "CHECK enum" },
+  { id: "CR-1-CRM-08", perspective: "CRM Activity", description: "Disclosure standard references must use canonical standard URIs (GRI, ESRS, SASB, BRSR, IFRS)", table: "reporting_value", constraintType: "CHECK enum" },
+  { id: "CR-1-CRM-09", perspective: "CRM Activity", description: "Seniority level values must use canonical seniority vocabulary (C-level, VP, Director, Manager, Individual Contributor)", table: "person_profile", constraintType: "CHECK enum" },
+  { id: "CR-1-CRM-10", perspective: "CRM Activity", description: "Company readiness score components must be valid JSON with required signal tranche keys", table: "company_readiness_score", constraintType: "CHECK (JSON)" },
+  { id: "CR-1-CRM-11", perspective: "CRM Activity", description: "Contact score value must be between 0 and 100", table: "contact_score", constraintType: "CHECK range" },
+  { id: "CR-1-CRM-12", perspective: "CRM Activity", description: "ESG assessment validation view: all categories assessed with valid maturity levels", table: "esg_assessment", constraintType: "VIEW (validation)" },
+
+  // Temporal Reasoning (7)
+  { id: "CR-1-TMP-01", perspective: "Temporal Reasoning", description: "Allen relation values must use canonical 13-relation enum URIs", table: "temporal_relation", constraintType: "CHECK enum" },
+  { id: "CR-1-TMP-02", perspective: "Temporal Reasoning", description: "Decay function type must use canonical 4-type enum URIs (exponential, linear, logarithmic, step)", table: "decay_profile", constraintType: "CHECK enum" },
+  { id: "CR-1-TMP-03", perspective: "Temporal Reasoning", description: "Decay half-life must be positive (> 0)", table: "decay_profile", constraintType: "CHECK range", extendsPhase0: "CR-0-TMP-03" },
+  { id: "CR-1-TMP-04", perspective: "Temporal Reasoning", description: "FunnelStageTenure enteredAt must precede exitedAt (when both present)", table: "funnel_stage_tenure", constraintType: "CHECK interval" },
+  { id: "CR-1-TMP-05", perspective: "Temporal Reasoning", description: "StateLog initiatedAt must precede terminatedAt (when both present)", table: "state_log", constraintType: "CHECK interval" },
+  { id: "CR-1-TMP-06", perspective: "Temporal Reasoning", description: "Interaction startedAt must precede endedAt (when both present)", table: "interaction", constraintType: "CHECK interval" },
+  { id: "CR-1-TMP-07", perspective: "Temporal Reasoning", description: "Bi-temporal consistency: supersededAt must be >= validFrom", table: "statement", constraintType: "CHECK interval", extendsPhase0: "CR-0-TMP-01" },
+
+  // Term Versioning & Contradiction (7)
+  { id: "CR-1-VER-01", perspective: "Term Versioning", description: "Statement status must use canonical Phase 1 enum URIs (StatusActive, StatusSuperseded, StatusContested, StatusRetracted)", table: "statement", constraintType: "CHECK enum", extendsPhase0: "CR-0-VER-03" },
+  { id: "CR-1-VER-02", perspective: "Term Versioning", description: "Resolution strategy must use canonical Phase 1 enum URIs", table: "contradiction_log", constraintType: "CHECK enum", extendsPhase0: "CR-0-VER-07" },
+  { id: "CR-1-VER-03", perspective: "Term Versioning", description: "Term version log actions must use canonical vocabulary (TermCreated, TermRenamed, TermDeprecated, TermRemoved)", table: "term_version_log", constraintType: "CHECK enum" },
+  { id: "CR-1-VER-04", perspective: "Term Versioning", description: "Deprecated terms must have a redirect to replacement canonical term", table: "term_version_log", constraintType: "CHECK (conditional NOT NULL)" },
+  { id: "CR-1-VER-05", perspective: "Term Versioning", description: "No orphan synonyms: every synonym must resolve to a non-deprecated canonical class", table: "synonym_mapping", constraintType: "VIEW (validation)" },
+  { id: "CR-1-VER-06", perspective: "Term Versioning", description: "Source system values must use Phase 1 expanded vocabulary (adds apollo, pinecone, mailwarm, qev)", table: "statement", constraintType: "CHECK enum", extendsPhase0: "CR-0-VER-02" },
+  { id: "CR-1-VER-07", perspective: "Term Versioning", description: "Term version log entries must carry a timestamp and author for audit trail", table: "term_version_log", constraintType: "CHECK (NOT NULL audit)" },
+];

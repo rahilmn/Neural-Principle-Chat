@@ -9,6 +9,7 @@ import {
   NAMED_INDIVIDUAL_DECLARATIONS,
   SNOWKAP_BRIDGE_MAPPINGS,
   SNOWKAP_PREDICATE_ALIGNMENTS,
+  PHASE1_CONSTRAINTS,
 } from "@shared/ontology";
 
 function escapeString(s: string): string {
@@ -221,14 +222,24 @@ export function generateTurtle(): string {
 }
 
 export function getSerializationStats() {
+  const classesWithSubClass = OWL_CLASS_DECLARATIONS.filter(c => c.subClassOf).length;
+  const classesWithEquivalent = OWL_CLASS_DECLARATIONS.filter(c => c.equivalentClassOneOf).length;
+  const functionalObjProps = OBJECT_PROPERTY_DECLARATIONS.filter(p => p.functional).length;
+  const functionalDataProps = DATA_PROPERTY_DECLARATIONS.filter(p => p.functional).length;
+
   return {
     namespaces: Object.keys(NAMESPACES).length,
     classes: OWL_CLASS_DECLARATIONS.length,
+    classesWithSubClassOf: classesWithSubClass,
+    classesWithEquivalentClass: classesWithEquivalent,
     objectProperties: OBJECT_PROPERTY_DECLARATIONS.length,
     dataProperties: DATA_PROPERTY_DECLARATIONS.length,
+    functionalObjectProperties: functionalObjProps,
+    functionalDataProperties: functionalDataProps,
     namedIndividuals: NAMED_INDIVIDUAL_DECLARATIONS.length,
     snowkapBridgeMappings: SNOWKAP_BRIDGE_MAPPINGS.length,
     snowkapPredicateAlignments: SNOWKAP_PREDICATE_ALIGNMENTS.length,
+    phase1Constraints: PHASE1_CONSTRAINTS.length,
     version: ONTOLOGY_VERSION,
   };
 }

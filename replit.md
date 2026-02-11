@@ -8,7 +8,7 @@ The application serves three brands: **Onesource**, **Snowkap**, and **Procure**
 1. **Knowledge Graph Workbench** - AI query chat and 3D visualization for ontology exploration
 2. **CRM Execution Space** - Managing companies, contacts, deals, and campaigns
 
-The ontology follows a 6-layer information architecture (Phases 0-3) with 136 OWL classes, 123 object properties, 65 data properties, 156 named individuals (102 Phase 3 + 51 Phase 0 + 3 Phase 1), full OWL 2 QL Turtle serialization, 38 SQL constraints across 7 perspectives, 5-strategy contradiction resolution, Allen's 13 Interval Relations, Event Calculus fluents, and 5 temporal decay profiles. Intelligence flows: L1 (Market) → L2 (Company/Product/Sales) → L3 (Person) → L4 (PMF Convergence) → L5 (CRM Action), with L6 (ESG) enriching L2 and L4.
+The ontology follows a 6-layer information architecture (Phases 0-3) with 128+ OWL classes (including 9 Phase 1 superclass declarations), 118 object properties, 82 data properties, 165 named individuals, full OWL 2 QL Turtle serialization, 38 Phase 0 SQL constraints + 47 Phase 1 SHACL-SQL constraints across 7 perspectives each, 5-strategy contradiction resolution, Allen's 13 Interval Relations, Event Calculus fluents, 5 temporal decay profiles, and 4 decay function types. Intelligence flows: L1 (Market) → L2 (Company/Product/Sales) → L3 (Person) → L4 (PMF Convergence) → L5 (CRM Action), with L6 (ESG) enriching L2 and L4.
 
 ## User Preferences
 
@@ -37,6 +37,15 @@ Preferred communication style: Simple, everyday language.
   - 38 SQL constraints across 7 perspectives (Internet Research, PMF Qualification, Segmentation, Campaigns, CRM Activity, Statement Versioning, Temporal Reasoning) + 6 cascading invalidation chains
   - 15+ Phase 0 API endpoints: contradiction logs, state transition rules, state logs, decay profiles, temporal computation (Allen relations, decay weights), constraint/cascade reference data
   - OntologyPage Phase 0 Constraints panel: expandable section showing all 38 constraints, source priority ranking, cascading invalidation chains
+- **Phase 1 Terminology Normalization Implementation**: Complete terminology layer with:
+  - 9 Phase 1 superclass declarations in `shared/ontology.ts`: Analysis, PmfConstruct, CrmEntity, EsgTaxonomy, EsgAssessment, EsgMaturity, EsgResource, TemporalConstruct, DecayFunctionType
+  - Full class hierarchy with subClassOf relationships: Analysis → PortersFiveForces/PestelAnalysis/SwotAnalysis/BMC/SASB; PmfConstruct → ICP/Persona/PmfMatrixCell/TargetingRule/MessagingPillar; CrmEntity → Campaign/Deal/EngagementEvent/Collateral/Task etc.; EsgTaxonomy → EsgDomain/EsgCategoryGroup/EsgCategory/SdgTarget; EsgAssessment → AssessmentNode/AssessmentScore/CalculatedValue/ReportingValue/DisclosureStandard; EsgMaturity → CategoryMaturity/DomainMaturity/MaturityLevel/MaturityScore; EsgResource → ResourceUnit/WaterUsage/WasteOutput; TemporalConstruct → TemporalInstant/TemporalInterval/AllenRelation/DecayProfile/StateTransitionRule/StateLog/FunnelStageTenure
+  - 5 new Phase 1 object properties: hasAssessmentScore, meetsPerformanceIndicator, hasDomainMaturity, enrichesSustainabilitySignal, hasDecayFunctionType
+  - 16 new Phase 1 data properties: esgAssessmentValue, esgReportingDate, esgCategoryLabel, sdgNumber, sdgLabel, maturityLevelValue, maturityLevelLabel, currentMaturityValue, targetMaturityValue, esgWeightValue, disclosureStandardName, waterUsageVolume, wasteOutputVolume, energyConsumption, floorWeight
+  - 9 new Phase 1 named individuals: StandardIFRS (5th disclosure standard), DecayExponential/DecayLinear/DecayLogarithmic/DecayStep (4 decay function types), SourceApollo/SourcePinecone/SourceMailwarm/SourceQev (4 expanded source systems per CR-1-VER-06)
+  - 47 Phase 1 SHACL-SQL constraints across 7 perspectives (Internet Research: 6, PMF Qualification: 5, Segmentation: 5, Campaigns: 5, CRM Activity: 12, Temporal Reasoning: 7, Term Versioning: 7) with Phase 0 extension tracking
+  - AllenRelation equivalentClassOneOf expanded from 7 to 13 (all base + inverse relations)
+  - OntologyPage Phase 1 Constraints panel: expandable section showing all 47 constraints grouped by perspective with Phase 0 extension indicators
 
 ## System Architecture
 
