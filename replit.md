@@ -1,28 +1,52 @@
-# PMF Ontology Workbench
+# Powerweave Unified Ontology Workbench
 
 ## Overview
 
-A knowledge graph and ontology management application built for AI-assisted Product-Market Fit analysis. The system models PMF concepts through an OWL ontology centered on ProductMarketFit as the dominant node, enabling users to ingest unstructured text, parse it into structured graph nodes/edges, and query the knowledge base through conversational AI.
+A knowledge graph and ontology management application built for AI-assisted Product-Market Fit analysis with integrated CRM execution capabilities. The system models PMF concepts through an OWL ontology centered on ProductMarketFit as the dominant node, enabling users to ingest unstructured text, parse it into structured graph nodes/edges, and query the knowledge base through conversational AI.
 
-The application serves as a workbench for building and exploring semantic knowledge graphs covering CRM, GTM, Multi-Channel Marketing, Research, and Product domains — all connected to a central PMF nexus.
+The application serves three brands: **Onesource**, **Snowkap**, and **Procure**, with two primary spaces:
+1. **Knowledge Graph Workbench** - AI query chat and 3D visualization for ontology exploration
+2. **CRM Execution Space** - Managing companies, contacts, deals, and campaigns
+
+The ontology spans 8 domains (Market Intelligence, Company Intelligence, Person Intelligence, Product Intelligence, Sales Intelligence, PMF Layer, CRM Execution, ESG Intelligence) with 80+ node types, statement versioning for temporal validity, and multi-source conflict resolution.
 
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes (Feb 2026)
+
+- Migrated from inline top-bar navigation to Shadcn SidebarProvider layout
+- Added CRM Execution pages: Companies, Contacts, Deals, Campaigns
+- Added CRM database tables with graph_node_iri linkage for visualization integration
+- Added statement versioning table with temporal bounds, confidence scoring, source system tracking
+- Expanded ontology to 80+ node types across 8 domains
+- Removed legacy AppTopBar from all pages (Workbench, GraphExplorer, OntologyPage, SettingsPage)
+
 ## System Architecture
 
 ### Frontend Architecture
 - **React 18** with TypeScript, using Vite for bundling and HMR
-- **Wouter** for lightweight client-side routing (pages: Workbench, GraphExplorer, OntologyPage, SettingsPage)
+- **Wouter** for lightweight client-side routing
+- **Shadcn SidebarProvider** layout with AppSidebar component grouping navigation into Knowledge Graph, CRM Execution, and System sections
 - **TanStack Query v5** for server state management with custom hooks in `/client/src/hooks/`
 - **Shadcn/ui** components built on Radix UI primitives, styled with Tailwind CSS
-- Dark-mode-first design with glass-morphism aesthetic (CSS custom properties in `index.css`)
+- Dark-mode-first design (CSS custom properties in `index.css`)
 - Path aliases: `@/` → `client/src/`, `@shared/` → `shared/`
+
+### Pages
+- `/` - Workbench (Query/Embed modes + 3D graph)
+- `/graph` - Graph Explorer (dedicated graph analysis)
+- `/ontology` - Ontology reference and document editor
+- `/settings` - UX controls and API reference
+- `/crm/companies` - Company management (CRUD + search)
+- `/crm/contacts` - Contact management (CRUD + search + company linking)
+- `/crm/deals` - Deal pipeline (CRUD + search + stage tracking)
+- `/crm/campaigns` - Campaign management (CRUD + search + status tracking)
 
 ### Backend Architecture
 - **Express 5** server with TypeScript, compiled via esbuild for production
-- RESTful API pattern with typed route definitions in `shared/routes.ts`
+- RESTful API pattern with typed route definitions
 - SSE (Server-Sent Events) for streaming chat responses from OpenAI
 - Route handlers in `server/routes.ts` with Zod validation
 - Static file serving handled by `server/static.ts` (production) or Vite middleware (development)
@@ -31,27 +55,34 @@ Preferred communication style: Simple, everyday language.
 - **PostgreSQL** database with connection via `pg` Pool
 - **Drizzle ORM** for type-safe queries and schema management
 - Schema defined in `shared/schema.ts` with `drizzle-zod` for runtime validation
-- Tables: `users`, `conversations`, `messages`, `ontologyDocuments`, `graphNodes`, `graphEdges`
+- Tables: `users`, `conversations`, `messages`, `ontologyDocuments`, `graphNodes`, `graphEdges`, `companies`, `contacts`, `deals`, `campaigns`, `engagementEvents`, `statements`
 - Storage abstraction in `server/storage.ts` implementing `IStorage` interface
 
-### Graph & Ontology Model (PMF-Centered)
-- OWL-inspired type system with 44 node types organized by domain:
-  - **PMF Central** (dominant): ProductMarketFit, PMFEvidence, PMFScore
-  - **Product**: Product, ProductVersion, Feature, UserStory, PainPoint, Benefit, Experiment, UsabilityTest, Prototype
-  - **Core**: Actor, Person, Organization, Role, Process, Activity, Artifact, Metric, State, Event
-  - **CRM & Sales**: Lead, Contact, Account, Opportunity, SalesRep, Interaction
-  - **GTM & Ops**: GTMStrategy, SalesPlay, ChannelPartner, Budget
-  - **Multi-Channel Marketing**: Channel, Campaign, Touchpoint, CreativeAsset, AttributionModel
-  - **Research**: Geography, Industry, CompanyProfile, PersonProfile, Survey, Dataset, DataSource
-- Nodes have IRI identifiers (URN format: `urn:pmf:<kind>:<hash>`), labels, descriptions, and JSON data blobs
-- Edges connect nodes via PMF ontology predicates (contributesToPMF, hasEvidence, hasPMFScore, measuredBy, addresses, testedBy, etc.)
-- Parse endpoint (`POST /api/graph/parse`) uses OpenAI to extract structured triples aligned to PMF ontology
+### CRM Integration
+- CRM entities (companies, contacts, deals, campaigns) have dedicated tables with full CRUD
+- Each CRM entity auto-creates a graph node via `graphNodeIri` field on POST
+- Graph nodes use `urn:pw:<Type>:<hash>` IRI format
+- Multi-source tracking via `sourceSystem` field (manual, hubspot, brevo, notion, supabase, llm, scraper)
+- Three brands supported: Onesource, Snowkap, Procure
+- Deal stages: discovery, proposal_requested, proposal_shared, revision, it_due_diligence, negotiation, won, lost, cold
+- Campaign statuses: draft, scheduled, active, paused, completed
+
+### Statement Versioning
+- `statements` table tracks versioned facts with temporal bounds (valid_from, valid_to)
+- Confidence scoring (0-100) and source system provenance
+- Multi-source conflict resolution with priority: manual > notion > supabase > hubspot > brevo > llm > scraper
+
+### Graph & Ontology Model (Powerweave 8-Domain)
+- OWL-inspired type system with 80+ node types organized by 8 domains
+- VIBGYOR color mapping for visual differentiation in 3D graph
+- Nodes have IRI identifiers (URN format), labels, descriptions, and JSON data blobs
+- Edges connect nodes via ontology predicates
+- Parse endpoint (`POST /api/graph/parse`) uses OpenAI to extract structured triples
 
 ### AI Integration
 - OpenAI API via Replit AI Integrations (`AI_INTEGRATIONS_OPENAI_API_KEY`, `AI_INTEGRATIONS_OPENAI_BASE_URL`)
 - Chat completions for query answering and knowledge extraction
 - Streaming responses via SSE for real-time user feedback
-- Audio processing utilities available in `server/replit_integrations/audio/` (speech-to-text, text-to-speech)
 
 ## External Dependencies
 
@@ -61,11 +92,7 @@ Preferred communication style: Simple, everyday language.
 - Schema migrations managed by Drizzle Kit (`npm run db:push`)
 
 ### AI Services
-- **OpenAI API** (or compatible endpoint) for:
-  - Chat completions (streaming SSE responses)
-  - Text parsing into PMF-aligned OWL triples
-  - Image generation via `gpt-image-1` model
-  - Speech-to-text and text-to-speech capabilities
+- **OpenAI API** (or compatible endpoint) for chat completions, text parsing, image generation
 - Environment variables: `AI_INTEGRATIONS_OPENAI_API_KEY`, `AI_INTEGRATIONS_OPENAI_BASE_URL`
 
 ### NPM Packages (Key)
@@ -79,57 +106,27 @@ Preferred communication style: Simple, everyday language.
 
 ## UI Layout
 
-### Workbench Layout (Optimized for MacBook Air 13" / 16:10)
-- **Top bar**: 40px height (h-10), ultra-compact navigation with icons
-- **Main content**: Full viewport minus top bar (`100vh - 2.5rem`)
-- **Left panel** (34%): Mode toggle (Query/Embed) + chat panel with horizontal session tabs
-- **Right panel** (66%): Graph canvas + node details sidebar
-- **Scroll areas**: Message content scrolls within fixed-height containers; input areas always visible at bottom
-- **Compact styling**: Extra-small text (text-[10px], text-[11px]), minimal padding (p-1.5), tight spacing throughout
-- **Tested resolutions**: 1440x900 (MacBook Air 13"), 1280x720 (16:9)
+### App Shell
+- **Sidebar**: 14rem width, Shadcn SidebarProvider with collapsible toggle
+- **Header**: 40px height with sidebar trigger and "Powerweave Ontology Workbench" text
+- **Main content**: Full remaining viewport, overflow hidden, content scrolls within pages
 
-### Chat Panels (QueryChatPanel, EmbedAnalyzePanel)
-- Horizontal session tabs (max 5 visible) below header
-- Scrollable message area with auto-scroll on new messages
-- Fixed input area at bottom with textarea + action buttons
-- Sessions stored per mode type (query vs analyze) in database
+### Workbench Layout
+- **Left panel** (34%): Mode toggle (Query/Embed) + chat panel with horizontal session tabs
+- **Right panel** (66%): Graph canvas + node details sidebar + filter panel
+- **Compact styling**: Extra-small text, minimal padding, tight spacing throughout
+
+### CRM Pages Layout
+- Consistent pattern: Header with title + count + create button, search bar, card list
+- Create dialogs with proper form validation
+- Cards with hover-elevate effect showing entity details and badges
 
 ### 3D Graph Visualization (GraphCanvas3D)
-- **Technology**: Three.js via react-three-fiber with drei helpers
-- **Used in**: Both Workbench (/) and Graph Explorer (/graph) pages
-- **Node Display**: Spherical nodes with size based on degree centrality (sqrt normalization, 0.7-1.4 scale)
-- **VIBGYOR Coloring**: Nodes colored by type using domain-based rainbow spectrum:
-  - PMF Central: Violet/Purple (#8B5CF6, #A78BFA, #7C3AED)
-  - Product: Indigo/Blue (#6366F1, #3B82F6, #60A5FA)
-  - Pain/Benefit: Red (#EF4444) / Green (#22C55E)
-  - Core Actors: Orange/Amber (#F97316, #FB923C, #F59E0B)
-  - CRM: Sky Blue (#0EA5E9, #38BDF8)
-  - GTM: Pink (#EC4899, #F472B6)
-  - Marketing: Emerald/Green (#34D399, #4ADE80)
-  - Research: Teal/Cyan (#0891B2, #0E7490)
-- **Layout**: Ring-based positioning by node type with height layers + force-repulsion collision avoidance
-- **Labels**: Hidden by default to keep the view clean; labels appear on hover (showing node name, type, and link count) or when a node is selected
-- **Interactions**:
-  - Drag: Rotate view (OrbitControls)
-  - Scroll: Zoom in/out
-  - Right-click drag: Pan
-  - Hover: Shows tooltip with node name
-  - Click: Opens modal (z-index 9999) with node details, IRI, connections, and embedded data
-- **Selection/Highlight**: Selected nodes show cyan glow, highlighted show white glow while keeping VIBGYOR base color
-- **WebGL Fallback**: Pre-checks WebGL support; shows clickable VIBGYOR-colored node buttons when WebGL unavailable
-- **Error Handling**: WebGLErrorBoundary catches runtime errors and shows fallback UI
-- **Label Z-Index**: Html labels use zIndexRange [10, 0] to stay below modal overlay
+- Three.js via react-three-fiber with drei helpers
+- VIBGYOR domain-based coloring scheme
+- Ring-based positioning with force-repulsion collision avoidance
+- WebGL fallback for unsupported browsers
 
 ### Two-Phase Knowledge Extraction Pipeline
-- **Phase 1** (internal): Segments input text into semantic chunks, classifies by conceptual role and abstraction level
-- **Phase 2** (output): Maps chunks to PMF ontology nodes with full traceability metadata
-- **Traceability fields** stored in JSONB `data` column: sourceChunk (exact original text), abstractionLevel (high/mid/detail), conceptualRole (definition/claim/process/example/constraint/evidence/metric/strategy)
-- **Token limit**: max_completion_tokens set to 8000 for LLM responses; includes JSON recovery for truncated responses
-- **Batch processing**: `scripts/process_gtm_batch.mjs` processes .docx files via mammoth library, chunks by section headers, and sends through `/api/graph/parse`
-
-### Capability Test Results (Feb 2026 - GTM Document)
-- **549 nodes** across 33 types, **451 edges** with 16 predicates
-- **98% traceability coverage** (537/549 nodes have sourceChunk, abstractionLevel, conceptualRole)
-- **Top node types**: Process (62), Feature (54), PainPoint (54), Benefit (43), Metric (38), SalesPlay (30)
-- **Abstraction levels**: detail (279), mid (188), high (70)
-- **Conceptual roles**: definition (128), claim (114), strategy (77), process (71), example (48)
+- Phase 1: Segments input text into semantic chunks
+- Phase 2: Maps chunks to ontology nodes with traceability metadata

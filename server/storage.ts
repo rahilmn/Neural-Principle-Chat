@@ -1,4 +1,4 @@
-import { eq, ilike, or } from "drizzle-orm";
+import { eq, ilike, or, desc } from "drizzle-orm";
 import { db } from "./db";
 import {
   conversations,
@@ -6,48 +6,88 @@ import {
   ontologyDocuments,
   graphNodes,
   graphEdges,
+  companies,
+  contacts,
+  deals,
+  campaigns,
+  engagementEvents,
+  statements,
   type Conversation,
   type Message,
   type OntologyDocument,
   type GraphNode,
   type GraphEdge,
+  type Company,
+  type Contact,
+  type Deal,
+  type Campaign,
+  type EngagementEvent,
+  type Statement,
   type CreateConversationRequest,
   type CreateMessageRequest,
   type CreateOntologyDocumentRequest,
   type CreateGraphNodeRequest,
   type CreateGraphEdgeRequest,
   type UpdateGraphNodeRequest,
+  type CreateCompanyRequest,
+  type CreateContactRequest,
+  type CreateDealRequest,
+  type CreateCampaignRequest,
+  type CreateEngagementEventRequest,
+  type CreateStatementRequest,
 } from "@shared/schema";
 
 export interface IStorage {
-  // Conversations
   listConversations(): Promise<Conversation[]>;
   getConversation(id: number): Promise<Conversation | undefined>;
   createConversation(input: CreateConversationRequest): Promise<Conversation>;
   deleteConversation(id: number): Promise<void>;
 
-  // Messages
   listMessages(conversationId: number): Promise<Message[]>;
   createMessage(input: CreateMessageRequest): Promise<Message>;
 
-  // Ontology
   getOntology(): Promise<OntologyDocument | undefined>;
   upsertOntology(input: CreateOntologyDocumentRequest): Promise<OntologyDocument>;
 
-  // Graph
   getGraphSnapshot(): Promise<{ nodes: GraphNode[]; edges: GraphEdge[] }>;
   listNodes(filter?: { type?: string; q?: string }): Promise<GraphNode[]>;
   createNode(input: CreateGraphNodeRequest): Promise<GraphNode>;
   updateNode(id: number, updates: UpdateGraphNodeRequest): Promise<GraphNode>;
   deleteNode(id: number): Promise<void>;
 
-  listEdges(filter?: {
-    from?: string;
-    to?: string;
-    predicate?: string;
-  }): Promise<GraphEdge[]>;
+  listEdges(filter?: { from?: string; to?: string; predicate?: string }): Promise<GraphEdge[]>;
   createEdge(input: CreateGraphEdgeRequest): Promise<GraphEdge>;
   deleteEdge(id: number): Promise<void>;
+
+  listCompanies(): Promise<Company[]>;
+  getCompany(id: number): Promise<Company | undefined>;
+  createCompany(input: CreateCompanyRequest): Promise<Company>;
+  updateCompany(id: number, updates: Partial<CreateCompanyRequest>): Promise<Company>;
+  deleteCompany(id: number): Promise<void>;
+
+  listContacts(companyId?: number): Promise<Contact[]>;
+  getContact(id: number): Promise<Contact | undefined>;
+  createContact(input: CreateContactRequest): Promise<Contact>;
+  updateContact(id: number, updates: Partial<CreateContactRequest>): Promise<Contact>;
+  deleteContact(id: number): Promise<void>;
+
+  listDeals(companyId?: number): Promise<Deal[]>;
+  getDeal(id: number): Promise<Deal | undefined>;
+  createDeal(input: CreateDealRequest): Promise<Deal>;
+  updateDeal(id: number, updates: Partial<CreateDealRequest>): Promise<Deal>;
+  deleteDeal(id: number): Promise<void>;
+
+  listCampaigns(): Promise<Campaign[]>;
+  getCampaign(id: number): Promise<Campaign | undefined>;
+  createCampaign(input: CreateCampaignRequest): Promise<Campaign>;
+  updateCampaign(id: number, updates: Partial<CreateCampaignRequest>): Promise<Campaign>;
+  deleteCampaign(id: number): Promise<void>;
+
+  listEngagementEvents(contactId?: number): Promise<EngagementEvent[]>;
+  createEngagementEvent(input: CreateEngagementEventRequest): Promise<EngagementEvent>;
+
+  listStatements(entityId: string, entityType: string): Promise<Statement[]>;
+  createStatement(input: CreateStatementRequest): Promise<Statement>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -56,10 +96,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getConversation(id: number): Promise<Conversation | undefined> {
-    const [row] = await db
-      .select()
-      .from(conversations)
-      .where(eq(conversations.id, id));
+    const [row] = await db.select().from(conversations).where(eq(conversations.id, id));
     return row;
   }
 
@@ -73,11 +110,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async listMessages(conversationId: number): Promise<Message[]> {
-    return await db
-      .select()
-      .from(messages)
-      .where(eq(messages.conversationId, conversationId))
-      .orderBy(messages.createdAt);
+    return await db.select().from(messages).where(eq(messages.conversationId, conversationId)).orderBy(messages.createdAt);
   }
 
   async createMessage(input: CreateMessageRequest): Promise<Message> {
@@ -86,54 +119,33 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getOntology(): Promise<OntologyDocument | undefined> {
-    const [row] = await db
-      .select()
-      .from(ontologyDocuments)
-      .orderBy(ontologyDocuments.createdAt);
+    const [row] = await db.select().from(ontologyDocuments).orderBy(ontologyDocuments.createdAt);
     return row;
   }
 
-  async upsertOntology(
-    input: CreateOntologyDocumentRequest,
-  ): Promise<OntologyDocument> {
+  async upsertOntology(input: CreateOntologyDocumentRequest): Promise<OntologyDocument> {
     const existing = await this.getOntology();
     if (existing) {
-      const [row] = await db
-        .update(ontologyDocuments)
-        .set({
-          title: input.title,
-          sourceFilename: input.sourceFilename ?? null,
-          rawText: input.rawText,
-        })
-        .where(eq(ontologyDocuments.id, existing.id))
-        .returning();
+      const [row] = await db.update(ontologyDocuments).set({ title: input.title, sourceFilename: input.sourceFilename ?? null, rawText: input.rawText }).where(eq(ontologyDocuments.id, existing.id)).returning();
       return row;
     }
-
     const [row] = await db.insert(ontologyDocuments).values(input).returning();
     return row;
   }
 
   async getGraphSnapshot(): Promise<{ nodes: GraphNode[]; edges: GraphEdge[] }> {
-    const [nodes, edges] = await Promise.all([
-      db.select().from(graphNodes),
-      db.select().from(graphEdges),
-    ]);
+    const [nodes, edges] = await Promise.all([db.select().from(graphNodes), db.select().from(graphEdges)]);
     return { nodes, edges };
   }
 
   async listNodes(filter?: { type?: string; q?: string }): Promise<GraphNode[]> {
-    if (!filter?.type && !filter?.q) {
-      return await db.select().from(graphNodes);
-    }
-
+    if (!filter?.type && !filter?.q) return await db.select().from(graphNodes);
     const conditions: any[] = [];
     if (filter?.type) conditions.push(eq(graphNodes.type, filter.type));
     if (filter?.q) {
       const q = `%${filter.q}%`;
       conditions.push(or(ilike(graphNodes.label, q), ilike(graphNodes.iri, q)));
     }
-
     const where = conditions.length === 1 ? conditions[0] : (or as any)(...conditions);
     return await db.select().from(graphNodes).where(where);
   }
@@ -144,35 +156,20 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateNode(id: number, updates: UpdateGraphNodeRequest): Promise<GraphNode> {
-    const [row] = await db
-      .update(graphNodes)
-      .set(updates)
-      .where(eq(graphNodes.id, id))
-      .returning();
+    const [row] = await db.update(graphNodes).set(updates).where(eq(graphNodes.id, id)).returning();
     return row;
   }
 
   async deleteNode(id: number): Promise<void> {
     await db.delete(graphNodes).where(eq(graphNodes.id, id));
-    // edges are not FK constrained; cascade manually
-    await db.delete(graphEdges).where(eq(graphEdges.fromNodeIri, String(id)) as any);
-    await db.delete(graphEdges).where(eq(graphEdges.toNodeIri, String(id)) as any);
   }
 
-  async listEdges(filter?: {
-    from?: string;
-    to?: string;
-    predicate?: string;
-  }): Promise<GraphEdge[]> {
-    if (!filter?.from && !filter?.to && !filter?.predicate) {
-      return await db.select().from(graphEdges);
-    }
-
+  async listEdges(filter?: { from?: string; to?: string; predicate?: string }): Promise<GraphEdge[]> {
+    if (!filter?.from && !filter?.to && !filter?.predicate) return await db.select().from(graphEdges);
     const conditions: any[] = [];
     if (filter?.from) conditions.push(eq(graphEdges.fromNodeIri, filter.from));
     if (filter?.to) conditions.push(eq(graphEdges.toNodeIri, filter.to));
     if (filter?.predicate) conditions.push(eq(graphEdges.predicate, filter.predicate));
-
     const where = conditions.length === 1 ? conditions[0] : (or as any)(...conditions);
     return await db.select().from(graphEdges).where(where);
   }
@@ -184,6 +181,125 @@ export class DatabaseStorage implements IStorage {
 
   async deleteEdge(id: number): Promise<void> {
     await db.delete(graphEdges).where(eq(graphEdges.id, id));
+  }
+
+  // === CRM: Companies ===
+  async listCompanies(): Promise<Company[]> {
+    return await db.select().from(companies).orderBy(desc(companies.createdAt));
+  }
+
+  async getCompany(id: number): Promise<Company | undefined> {
+    const [row] = await db.select().from(companies).where(eq(companies.id, id));
+    return row;
+  }
+
+  async createCompany(input: CreateCompanyRequest): Promise<Company> {
+    const [row] = await db.insert(companies).values(input).returning();
+    return row;
+  }
+
+  async updateCompany(id: number, updates: Partial<CreateCompanyRequest>): Promise<Company> {
+    const [row] = await db.update(companies).set({ ...updates, updatedAt: new Date() }).where(eq(companies.id, id)).returning();
+    return row;
+  }
+
+  async deleteCompany(id: number): Promise<void> {
+    await db.delete(companies).where(eq(companies.id, id));
+  }
+
+  // === CRM: Contacts ===
+  async listContacts(companyId?: number): Promise<Contact[]> {
+    if (companyId) return await db.select().from(contacts).where(eq(contacts.companyId, companyId)).orderBy(desc(contacts.createdAt));
+    return await db.select().from(contacts).orderBy(desc(contacts.createdAt));
+  }
+
+  async getContact(id: number): Promise<Contact | undefined> {
+    const [row] = await db.select().from(contacts).where(eq(contacts.id, id));
+    return row;
+  }
+
+  async createContact(input: CreateContactRequest): Promise<Contact> {
+    const [row] = await db.insert(contacts).values(input).returning();
+    return row;
+  }
+
+  async updateContact(id: number, updates: Partial<CreateContactRequest>): Promise<Contact> {
+    const [row] = await db.update(contacts).set({ ...updates, updatedAt: new Date() }).where(eq(contacts.id, id)).returning();
+    return row;
+  }
+
+  async deleteContact(id: number): Promise<void> {
+    await db.delete(contacts).where(eq(contacts.id, id));
+  }
+
+  // === CRM: Deals ===
+  async listDeals(companyId?: number): Promise<Deal[]> {
+    if (companyId) return await db.select().from(deals).where(eq(deals.companyId, companyId)).orderBy(desc(deals.createdAt));
+    return await db.select().from(deals).orderBy(desc(deals.createdAt));
+  }
+
+  async getDeal(id: number): Promise<Deal | undefined> {
+    const [row] = await db.select().from(deals).where(eq(deals.id, id));
+    return row;
+  }
+
+  async createDeal(input: CreateDealRequest): Promise<Deal> {
+    const [row] = await db.insert(deals).values(input).returning();
+    return row;
+  }
+
+  async updateDeal(id: number, updates: Partial<CreateDealRequest>): Promise<Deal> {
+    const [row] = await db.update(deals).set({ ...updates, updatedAt: new Date() }).where(eq(deals.id, id)).returning();
+    return row;
+  }
+
+  async deleteDeal(id: number): Promise<void> {
+    await db.delete(deals).where(eq(deals.id, id));
+  }
+
+  // === CRM: Campaigns ===
+  async listCampaigns(): Promise<Campaign[]> {
+    return await db.select().from(campaigns).orderBy(desc(campaigns.createdAt));
+  }
+
+  async getCampaign(id: number): Promise<Campaign | undefined> {
+    const [row] = await db.select().from(campaigns).where(eq(campaigns.id, id));
+    return row;
+  }
+
+  async createCampaign(input: CreateCampaignRequest): Promise<Campaign> {
+    const [row] = await db.insert(campaigns).values(input).returning();
+    return row;
+  }
+
+  async updateCampaign(id: number, updates: Partial<CreateCampaignRequest>): Promise<Campaign> {
+    const [row] = await db.update(campaigns).set({ ...updates, updatedAt: new Date() }).where(eq(campaigns.id, id)).returning();
+    return row;
+  }
+
+  async deleteCampaign(id: number): Promise<void> {
+    await db.delete(campaigns).where(eq(campaigns.id, id));
+  }
+
+  // === CRM: Engagement Events ===
+  async listEngagementEvents(contactId?: number): Promise<EngagementEvent[]> {
+    if (contactId) return await db.select().from(engagementEvents).where(eq(engagementEvents.contactId, contactId)).orderBy(desc(engagementEvents.occurredAt));
+    return await db.select().from(engagementEvents).orderBy(desc(engagementEvents.occurredAt));
+  }
+
+  async createEngagementEvent(input: CreateEngagementEventRequest): Promise<EngagementEvent> {
+    const [row] = await db.insert(engagementEvents).values(input).returning();
+    return row;
+  }
+
+  // === Statements ===
+  async listStatements(entityId: string, entityType: string): Promise<Statement[]> {
+    return await db.select().from(statements).where(eq(statements.entityId, entityId)).orderBy(desc(statements.createdAt));
+  }
+
+  async createStatement(input: CreateStatementRequest): Promise<Statement> {
+    const [row] = await db.insert(statements).values(input).returning();
+    return row;
   }
 }
 

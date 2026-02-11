@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from "react";
 import { FileUp, ShieldCheck, TriangleAlert, Loader2, RefreshCw, FileText, ChevronDown, ChevronRight, ArrowRight, Network, Target, Users, Megaphone, BarChart3, FlaskConical, ShoppingCart, Globe } from "lucide-react";
-import AppTopBar from "@/components/AppTopBar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -210,40 +209,31 @@ export default function OntologyPage() {
   const canSave = useMemo(() => rawText.trim().length > 0 && title.trim().length > 0, [rawText, title]);
 
   return (
-    <div className="app-shell min-h-screen">
-      <div className="bg-atmosphere" />
-      <div className="grain" />
-      <AppTopBar />
-
+    <div className="h-full overflow-auto">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-4">
-        <div className="glass-panel p-5 border-card-border/70 enter-fade-up">
-          <div className="flex items-start justify-between gap-3 flex-wrap">
-            <div>
-              <h1 className="text-3xl">
-                <span className="text-grad">PMF Ontology</span>
-              </h1>
-              <p className="mt-2 text-sm text-muted-foreground leading-relaxed max-w-2xl">
-                This knowledge graph is built around <strong className="text-foreground/90">Product-Market Fit</strong> as the central concept.
-                Every domain — product, sales, marketing, research — connects back to PMF through typed nodes and semantic relationships.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              {existing && (
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-                  <span className="text-xs font-medium text-emerald-500">Loaded</span>
-                </div>
-              )}
-              <Button
-                variant="secondary"
-                className="rounded-xl"
-                onClick={() => setShowEditor(!showEditor)}
-                data-testid="btn-toggle-editor"
-              >
-                <FileText className="h-4 w-4" />
-                {showEditor ? "Hide Editor" : "Edit Document"}
-              </Button>
-            </div>
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <h1 className="text-lg font-semibold" data-testid="text-page-title">Powerweave Ontology</h1>
+            <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
+              This knowledge graph is built around <strong className="text-foreground/90">Product-Market Fit</strong> as the central concept.
+              Every domain connects back to PMF through typed nodes and semantic relationships.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {existing && (
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-emerald-500/10 border border-emerald-500/20">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+                <span className="text-xs font-medium text-emerald-500">Loaded</span>
+              </div>
+            )}
+            <Button
+              variant="secondary"
+              onClick={() => setShowEditor(!showEditor)}
+              data-testid="btn-toggle-editor"
+            >
+              <FileText className="h-4 w-4" />
+              {showEditor ? "Hide Editor" : "Edit Document"}
+            </Button>
           </div>
         </div>
 

@@ -7,9 +7,18 @@ import {
   insertGraphEdgeSchema,
   insertGraphNodeSchema,
   insertOntologyDocumentSchema,
+  insertCompanySchema,
+  insertContactSchema,
+  insertDealSchema,
+  insertCampaignSchema,
+  insertEngagementEventSchema,
+  insertStatementSchema,
   parseIntoOwlRequestSchema,
   type OwlType,
   owlTypeSchema,
+  DOMAIN_GROUPS,
+  OWL_TYPES,
+  ONTOLOGY_PREDICATES,
 } from "@shared/schema";
 import { storage } from "./storage";
 import OpenAI from "openai";
@@ -29,18 +38,8 @@ function zodErrorTo400(err: z.ZodError) {
 
 function stableIri(kind: string, label: string) {
   const h = crypto.createHash("sha256").update(`${kind}:${label}`).digest("hex").slice(0, 16);
-  return `urn:pmf:${kind}:${h}`;
+  return `urn:pw:${kind}:${h}`;
 }
-
-const DOMAIN_GROUPS: Record<string, string[]> = {
-  "PMF Central": ["ProductMarketFit", "PMFEvidence", "PMFScore"],
-  "Product": ["Product", "ProductVersion", "Feature", "UserStory", "PainPoint", "Benefit", "Experiment", "UsabilityTest", "Prototype"],
-  "Core": ["Actor", "Person", "Organization", "Role", "Process", "Activity", "Artifact", "Metric", "State", "Event"],
-  "CRM & Sales": ["Lead", "Contact", "Account", "Opportunity", "SalesRep", "Interaction"],
-  "GTM & Ops": ["GTMStrategy", "SalesPlay", "ChannelPartner", "Budget"],
-  "Multi-Channel Marketing": ["Channel", "Campaign", "Touchpoint", "CreativeAsset", "AttributionModel"],
-  "Research": ["Geography", "Industry", "CompanyProfile", "PersonProfile", "Survey", "Dataset", "DataSource"],
-};
 
 function buildGraphContext(
   nodes: { iri: string; label: string | null; type: string; description: string | null; data: Record<string, unknown> }[],
@@ -111,192 +110,22 @@ function buildGraphContext(
 }
 
 async function seedIfEmpty() {
-  const existingOntology = await storage.getOntology();
-  if (!existingOntology) {
-    const rawText = `@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix owl:  <http://www.w3.org/2002/07/owl#> .
-@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
-@prefix ex:   <http://example.org/pmf-ontology#> .
-
-ex:PMF_Ontology rdf:type owl:Ontology ;
-    rdfs:label "Product-Market-Fit centered Marketing & GTM ontology"@en ;
-    rdfs:comment "Ontology that centers ProductMarketFit nodes while keeping actors, actions, processes and measurement artifacts."@en .
-
-##### Classes
-# Core / Cross-cutting
-ex:Actor rdf:type owl:Class ; rdfs:label "Actor"@en ; rdfs:comment "Any intentional agent: Person, Organization, System"@en .
-ex:Person rdf:type owl:Class ; rdfs:subClassOf ex:Actor ; rdfs:label "Person"@en .
-ex:Organization rdf:type owl:Class ; rdfs:subClassOf ex:Actor ; rdfs:label "Organization"@en .
-ex:Role rdf:type owl:Class ; rdfs:label "Role"@en .
-ex:Process rdf:type owl:Class ; rdfs:label "Process"@en .
-ex:Activity rdf:type owl:Class ; rdfs:subClassOf ex:Process ; rdfs:label "Activity"@en .
-ex:Artifact rdf:type owl:Class ; rdfs:label "Artifact"@en .
-ex:Metric rdf:type owl:Class ; rdfs:label "Metric / KPI"@en .
-ex:State rdf:type owl:Class ; rdfs:label "State"@en .
-ex:Event rdf:type owl:Class ; rdfs:label "Event"@en .
-
-# Domain: CRM & Sales
-ex:Lead rdf:type owl:Class ; rdfs:subClassOf ex:Artifact ; rdfs:label "Lead"@en .
-ex:Contact rdf:type owl:Class ; rdfs:subClassOf ex:Actor ; rdfs:label "Contact"@en .
-ex:Account rdf:type owl:Class ; rdfs:subClassOf ex:Organization ; rdfs:label "Account (Company)"@en .
-ex:Opportunity rdf:type owl:Class ; rdfs:label "Opportunity"@en .
-ex:SalesRep rdf:type owl:Class ; rdfs:subClassOf ex:Person ; rdfs:label "SalesRep"@en .
-ex:Interaction rdf:type owl:Class ; rdfs:subClassOf ex:Activity ; rdfs:label "Interaction"@en .
-
-# Domain: GTM & Ops
-ex:GTMStrategy rdf:type owl:Class ; rdfs:label "GTM Strategy"@en .
-ex:SalesPlay rdf:type owl:Class ; rdfs:label "Sales Play"@en .
-ex:ChannelPartner rdf:type owl:Class ; rdfs:label "Channel Partner"@en .
-ex:Budget rdf:type owl:Class ; rdfs:label "Budget"@en .
-
-# Domain: Multi-Channel Marketing
-ex:Channel rdf:type owl:Class ; rdfs:label "Channel"@en .
-ex:Campaign rdf:type owl:Class ; rdfs:label "Campaign"@en .
-ex:Touchpoint rdf:type owl:Class ; rdfs:label "Touchpoint"@en .
-ex:CreativeAsset rdf:type owl:Class ; rdfs:label "Creative Asset"@en .
-ex:AttributionModel rdf:type owl:Class ; rdfs:label "Attribution Model"@en .
-
-# Domain: Research
-ex:Geography rdf:type owl:Class ; rdfs:label "Geography"@en .
-ex:Industry rdf:type owl:Class ; rdfs:label "Industry"@en .
-ex:CompanyProfile rdf:type owl:Class ; rdfs:label "Company Profile"@en .
-ex:PersonProfile rdf:type owl:Class ; rdfs:label "Person Profile"@en .
-ex:Survey rdf:type owl:Class ; rdfs:label "Survey"@en .
-ex:Dataset rdf:type owl:Class ; rdfs:label "Dataset"@en .
-ex:DataSource rdf:type owl:Class ; rdfs:label "Data Source"@en .
-
-# Domain: Product & PMF
-ex:Product rdf:type owl:Class ; rdfs:label "Product"@en .
-ex:ProductVersion rdf:type owl:Class ; rdfs:subClassOf ex:Artifact ; rdfs:label "Product Version"@en .
-ex:Feature rdf:type owl:Class ; rdfs:label "Feature"@en .
-ex:UserStory rdf:type owl:Class ; rdfs:label "User Story"@en .
-ex:PainPoint rdf:type owl:Class ; rdfs:label "Pain Point"@en .
-ex:Benefit rdf:type owl:Class ; rdfs:label "Benefit"@en .
-ex:Experiment rdf:type owl:Class ; rdfs:label "Experiment / A-B Test"@en .
-ex:UsabilityTest rdf:type owl:Class ; rdfs:label "Usability Test"@en .
-ex:Prototype rdf:type owl:Class ; rdfs:label "Prototype"@en .
-
-# Central PMF classes: dominant nodes
-ex:ProductMarketFit rdf:type owl:Class ; rdfs:label "ProductMarketFit"@en ;
-    rdfs:comment "Central concept: an evidence-backed relationship showing product meets market needs."@en .
-ex:PMFEvidence rdf:type owl:Class ; rdfs:label "PMF Evidence"@en ;
-    rdfs:comment "Any artifact (survey results, retention curve, usage signal) that supports PMF claims."@en .
-ex:PMFScore rdf:type owl:Class ; rdfs:label "PMF Score"@en ;
-    rdfs:comment "Quantified measurement indicating level of PMF for a (Product/Feature/Segment)"@en .
-
-##### Object properties
-ex:playsRole rdf:type owl:ObjectProperty ; rdfs:domain ex:Actor ; rdfs:range ex:Role ; rdfs:label "plays role"@en .
-ex:reportsTo rdf:type owl:ObjectProperty ; rdfs:domain ex:Person ; rdfs:range ex:Person ; rdfs:label "reports to"@en .
-ex:worksAt rdf:type owl:ObjectProperty ; rdfs:domain ex:Contact ; rdfs:range ex:Account ; rdfs:label "works at"@en .
-ex:ownsOpportunity rdf:type owl:ObjectProperty ; rdfs:domain ex:Account ; rdfs:range ex:Opportunity ; rdfs:label "owns opportunity"@en .
-ex:assignedTo rdf:type owl:ObjectProperty ; rdfs:domain ex:Opportunity ; rdfs:range ex:SalesRep ; rdfs:label "assigned to"@en .
-ex:hasInteraction rdf:type owl:ObjectProperty ; rdfs:domain ex:Account ; rdfs:range ex:Interaction ; rdfs:label "has interaction"@en .
-ex:definesPlay rdf:type owl:ObjectProperty ; rdfs:domain ex:GTMStrategy ; rdfs:range ex:SalesPlay ; rdfs:label "defines play"@en .
-ex:ownedBy rdf:type owl:ObjectProperty ; rdfs:domain ex:SalesPlay ; rdfs:range ex:Role ; rdfs:label "owned by"@en .
-ex:allocatesBudget rdf:type owl:ObjectProperty ; rdfs:domain ex:GTMStrategy ; rdfs:range ex:Budget ; rdfs:label "allocates budget"@en .
-ex:runsCampaign rdf:type owl:ObjectProperty ; rdfs:domain ex:Channel ; rdfs:range ex:Campaign ; rdfs:label "runs campaign"@en .
-ex:occursOn rdf:type owl:ObjectProperty ; rdfs:domain ex:Touchpoint ; rdfs:range ex:Channel ; rdfs:label "occurs on"@en .
-ex:usedIn rdf:type owl:ObjectProperty ; rdfs:domain ex:CreativeAsset ; rdfs:range ex:Campaign ; rdfs:label "used in"@en .
-ex:locatedIn rdf:type owl:ObjectProperty ; rdfs:domain ex:CompanyProfile ; rdfs:range ex:Geography ; rdfs:label "located in"@en .
-ex:operatesIn rdf:type owl:ObjectProperty ; rdfs:domain ex:CompanyProfile ; rdfs:range ex:Industry ; rdfs:label "operates in"@en .
-ex:hasRespondent rdf:type owl:ObjectProperty ; rdfs:domain ex:Survey ; rdfs:range ex:PersonProfile ; rdfs:label "has respondent"@en .
-ex:providedBy rdf:type owl:ObjectProperty ; rdfs:domain ex:Dataset ; rdfs:range ex:DataSource ; rdfs:label "provided by"@en .
-ex:addresses rdf:type owl:ObjectProperty ; rdfs:domain ex:Feature ; rdfs:range ex:PainPoint ; rdfs:label "addresses"@en .
-ex:testedBy rdf:type owl:ObjectProperty ; rdfs:domain ex:Feature ; rdfs:range ex:Experiment ; rdfs:label "tested by"@en .
-ex:hasEvidence rdf:type owl:ObjectProperty ; rdfs:domain ex:ProductMarketFit ; rdfs:range ex:PMFEvidence ; rdfs:label "has evidence"@en .
-ex:evidenceSupports rdf:type owl:ObjectProperty ; rdfs:domain ex:PMFEvidence ; rdfs:range ex:ProductMarketFit ; rdfs:label "evidence supports"@en .
-ex:contributesToPMF rdf:type owl:ObjectProperty ; rdfs:range ex:ProductMarketFit ; rdfs:label "contributes to PMF"@en .
-ex:hasPMFScore rdf:type owl:ObjectProperty ; rdfs:range ex:PMFScore ; rdfs:label "has PMF score"@en .
-ex:measuredBy rdf:type owl:ObjectProperty ; rdfs:domain ex:PMFScore ; rdfs:range ex:Metric ; rdfs:label "measured by"@en .
-ex:elicitedFrom rdf:type owl:ObjectProperty ; rdfs:domain ex:PMFEvidence ; rdfs:label "elicited from"@en .
-ex:performedBy rdf:type owl:ObjectProperty ; rdfs:domain ex:Activity ; rdfs:range ex:Actor ; rdfs:label "performed by"@en .
-ex:hasOutcome rdf:type owl:ObjectProperty ; rdfs:domain ex:Activity ; rdfs:range ex:Event ; rdfs:label "has outcome"@en .
-ex:records rdf:type owl:ObjectProperty ; rdfs:domain ex:Artifact ; rdfs:range ex:Dataset ; rdfs:label "records"@en .
-
-##### Datatype properties
-ex:hasValue rdf:type owl:DatatypeProperty ; rdfs:domain ex:Metric ; rdfs:range xsd:decimal ; rdfs:label "has value"@en .
-ex:asOfDate rdf:type owl:DatatypeProperty ; rdfs:domain ex:Metric ; rdfs:range xsd:dateTime ; rdfs:label "as of date"@en .
-ex:confidenceScore rdf:type owl:DatatypeProperty ; rdfs:domain ex:PMFEvidence ; rdfs:range xsd:decimal ; rdfs:label "confidence score"@en .
-ex:pmfScoreValue rdf:type owl:DatatypeProperty ; rdfs:domain ex:PMFScore ; rdfs:range xsd:decimal ; rdfs:label "PMF score value"@en .`;
-    await storage.upsertOntology({
-      title: "PMF-centered Marketing & GTM Ontology",
-      sourceFilename: "PMF_ontology_1770354110141.docx",
-      rawText,
-    });
-  }
-
   const graph = await storage.getGraphSnapshot();
   if (graph.nodes.length === 0) {
-    const top: Array<{ label: string; type: OwlType; description: string }> = [
-      { label: "ProductMarketFit", type: "ProductMarketFit", description: "Central nexus: evidence-backed relationship showing product meets market needs." },
-      { label: "PMF Evidence", type: "PMFEvidence", description: "Any artifact (survey results, retention curve, usage signal) that supports PMF claims." },
-      { label: "PMF Score", type: "PMFScore", description: "Quantified measurement indicating level of PMF for a Product/Feature/Segment." },
-      { label: "Product", type: "Product", description: "A product or service offering." },
-      { label: "Feature", type: "Feature", description: "A specific capability or characteristic of a product." },
-      { label: "Actor", type: "Actor", description: "Any intentional agent: Person, Organization, System." },
-      { label: "Campaign", type: "Campaign", description: "A marketing or sales campaign." },
-      { label: "GTM Strategy", type: "GTMStrategy", description: "Go-to-market strategy and planning." },
-      { label: "Channel", type: "Channel", description: "A marketing or distribution channel." },
-      { label: "Metric", type: "Metric", description: "A KPI or measurement artifact." },
-      { label: "PainPoint", type: "PainPoint", description: "A customer pain point or unmet need." },
-      { label: "Experiment", type: "Experiment", description: "An experiment or A/B test to validate assumptions." },
-    ];
-
-    for (const n of top) {
-      await storage.createNode({
-        iri: stableIri("class", n.label),
-        label: n.label,
-        type: n.type,
-        description: n.description,
-        data: {},
-      });
-    }
-
-    const nodesNow = await storage.listNodes();
-    const byLabel = new Map(nodesNow.map((n) => [n.label ?? n.iri, n]));
-
-    const edgePairs: Array<[string, string, string]> = [
-      ["Feature", "contributesToPMF", "ProductMarketFit"],
-      ["Product", "contributesToPMF", "ProductMarketFit"],
-      ["Campaign", "contributesToPMF", "ProductMarketFit"],
-      ["ProductMarketFit", "hasEvidence", "PMF Evidence"],
-      ["ProductMarketFit", "hasPMFScore", "PMF Score"],
-      ["PMF Score", "measuredBy", "Metric"],
-      ["Feature", "addresses", "PainPoint"],
-      ["Experiment", "contributesToPMF", "ProductMarketFit"],
-      ["GTM Strategy", "definesPlay", "Channel"],
-    ];
-
-    for (const [from, pred, to] of edgePairs) {
-      const f = byLabel.get(from);
-      const t = byLabel.get(to);
-      if (!f || !t) continue;
-      await storage.createEdge({
-        fromNodeIri: f.iri,
-        predicate: pred,
-        toNodeIri: t.iri,
-        confidence: 100,
-        evidence: "Seeded from PMF ontology structure.",
-      });
-    }
-
     const convoList = await storage.listConversations();
     if (convoList.length === 0) {
       const queryConvo = await storage.createConversation({ title: "Query Session", type: "query" });
       await storage.createMessage({
         conversationId: queryConvo.id,
         role: "assistant",
-        content:
-          "Ask me questions about the PMF (Product-Market Fit) knowledge graph. I can help you explore products, features, campaigns, metrics, evidence, and relationships in the ontology.",
+        content: "Ask me questions about the Powerweave unified knowledge graph. I can help you explore products, companies, contacts, deals, campaigns, market intelligence, PMF analysis, and relationships across all 8 domains.",
       });
 
       const analyzeConvo = await storage.createConversation({ title: "Embed Session", type: "analyze" });
       await storage.createMessage({
         conversationId: analyzeConvo.id,
         role: "assistant",
-        content:
-          "Paste text, upload files, images, or voice recordings. I will analyze the content, extract PMF-aligned nodes/edges (Products, Features, PainPoints, Experiments, Metrics, Evidence, Campaigns, etc.), and update the knowledge graph.",
+        content: "Paste text, upload files, images, or voice recordings. I will analyze the content, extract ontology-aligned nodes/edges across the 8 Powerweave domains (Market, Company, Person, Product, Sales, PMF, CRM, ESG), and update the knowledge graph.",
       });
     }
   }
@@ -304,20 +133,9 @@ ex:pmfScoreValue rdf:type owl:DatatypeProperty ; rdfs:domain ex:PMFScore ; rdfs:
 
 async function llmExtractTriples(text: string, ontologyText: string) {
   const system =
-    "You are a two-phase knowledge extraction agent. Phase 1: Segment the input text into coherent semantic chunks (paragraphs, concepts, claims). Phase 2: Map each chunk to PMF ontology nodes/edges. For each node, include the exact source text excerpt (sourceChunk) it was derived from, enabling traceability. Output STRICT JSON only.";
+    "You are a two-phase knowledge extraction agent for the Powerweave Unified Ontology. Phase 1: Segment the input text into coherent semantic chunks. Phase 2: Map each chunk to ontology nodes/edges across 8 domains (Market Intelligence, Company Intelligence, Person Intelligence, Product Intelligence, Sales Intelligence, PMF Layer, CRM Execution, ESG Intelligence). For each node, include the exact source text excerpt (sourceChunk) for traceability. Output STRICT JSON only.";
 
-  const pmfTypes = [
-    "ProductMarketFit", "PMFEvidence", "PMFScore",
-    "Product", "ProductVersion", "Feature", "UserStory", "PainPoint", "Benefit",
-    "Experiment", "UsabilityTest", "Prototype",
-    "Actor", "Person", "Organization", "Role",
-    "Process", "Activity", "Artifact", "Metric", "State", "Event",
-    "Lead", "Contact", "Account", "Opportunity", "SalesRep", "Interaction",
-    "GTMStrategy", "SalesPlay", "ChannelPartner", "Budget",
-    "Channel", "Campaign", "Touchpoint", "CreativeAsset", "AttributionModel",
-    "Geography", "Industry", "CompanyProfile", "PersonProfile",
-    "Survey", "Dataset", "DataSource",
-  ];
+  const typesList = [...OWL_TYPES];
 
   const schema = {
     type: "object",
@@ -331,10 +149,7 @@ async function llmExtractTriples(text: string, ontologyText: string) {
           properties: {
             iri: { type: "string" },
             label: { type: "string" },
-            type: {
-              type: "string",
-              enum: pmfTypes,
-            },
+            type: { type: "string", enum: typesList },
             description: { type: "string" },
             sourceChunk: { type: "string" },
             abstractionLevel: { type: "string", enum: ["high", "mid", "detail"] },
@@ -363,7 +178,10 @@ async function llmExtractTriples(text: string, ontologyText: string) {
     required: ["nodes", "edges", "summary"],
   } as const;
 
-  const prompt = `PMF (Product-Market Fit) ontology context (do not output it):\n\n${ontologyText}\n\nINPUT TEXT:\n${text}\n\nTask — Two-Phase Extraction:\n\nPHASE 1 — Text Segmentation & Classification (internal, do not output separately):\n- Segment the input text into coherent semantic chunks (headings, paragraphs, concepts, claims, lists).\n- For each chunk, determine:\n  * Conceptual role: definition, claim, process, example, constraint, evidence, metric, or strategy\n  * Abstraction level: high (parent concept), mid (supporting idea), detail (specific point or implication)\n  * Topical gravity: does other text depend on this chunk?\n- Arrange chunks into a discourse hierarchy based on semantic containment, aboutness, and explanation flow.\n\nPHASE 2 — PMF Ontology Mapping (this is what you output):\n- Map each chunk to a PMF ontology node. For each node you MUST include:\n  * sourceChunk: the EXACT original text excerpt (verbatim quote) from the input that this node was derived from. This is critical for traceability.\n  * abstractionLevel: "high", "mid", or "detail"\n  * conceptualRole: the role identified in Phase 1\n- ProductMarketFit is the central/dominant node type. Use it as a nexus connecting Features, Personas, Metrics, Evidence, and Experiments.\n- Preferred node types by domain:\n  * PMF Central: ProductMarketFit, PMFEvidence, PMFScore\n  * Product: Product, Feature, UserStory, PainPoint, Benefit, Experiment, UsabilityTest, Prototype\n  * CRM: Lead, Contact, Account, Opportunity, SalesRep, Interaction\n  * GTM: GTMStrategy, SalesPlay, ChannelPartner, Budget\n  * Marketing: Channel, Campaign, Touchpoint, CreativeAsset, AttributionModel\n  * Research: Geography, Industry, CompanyProfile, PersonProfile, Survey, Dataset, DataSource\n  * Core: Actor, Person, Organization, Role, Process, Activity, Artifact, Metric, State, Event\n- Use stable IRIs: urn:pmf:<kind>:<hash> style derived from label.\n- Use ontology predicates: contributesToPMF, hasEvidence, evidenceSupports, hasPMFScore, measuredBy, addresses, satisfies, testedBy, elicitedFrom, playsRole, worksAt, ownsOpportunity, assignedTo, hasInteraction, definesPlay, allocatesBudget, runsCampaign, occursOn, usedIn, locatedIn, operatesIn, hasRespondent, providedBy, performedBy, hasOutcome, records.\n- Keep it concise: under ~25 nodes unless the text truly requires more.\n- In "summary", describe the discourse structure discovered (hierarchy of concepts) and key PMF relationships.\n\nReturn JSON only.`;
+  const domainDesc = Object.entries(DOMAIN_GROUPS).map(([d, ts]) => `  * ${d}: ${ts.join(", ")}`).join("\n");
+  const predicateList = [...ONTOLOGY_PREDICATES].join(", ");
+
+  const prompt = `Powerweave Unified Ontology reference:\n${ontologyText.slice(0, 4000)}\n\nINPUT TEXT:\n${text}\n\nTask — Two-Phase Extraction:\n\nPHASE 1 — Text Segmentation & Classification (internal):\n- Segment the input into coherent semantic chunks.\n- For each chunk: conceptual role (definition/claim/process/example/constraint/evidence/metric/strategy), abstraction level (high/mid/detail).\n\nPHASE 2 — Powerweave Ontology Mapping (output):\n- Map each chunk to an ontology node. Include sourceChunk (exact verbatim quote), abstractionLevel, conceptualRole.\n- Use stable IRIs: urn:pw:<kind>:<hash>\n- Node types by domain:\n${domainDesc}\n- Use predicates: ${predicateList}\n- Connect nodes across domains where relationships exist.`;
 
   const resp = await openai.chat.completions.create({
     model: "gpt-5.2",
@@ -373,61 +191,36 @@ async function llmExtractTriples(text: string, ontologyText: string) {
     ],
     response_format: {
       type: "json_schema",
-      json_schema: {
-        name: "owl_extract",
-        schema,
-        strict: true,
-      },
+      json_schema: { name: "owl_extract", schema, strict: true },
     },
     max_completion_tokens: 8000,
   });
 
   const content = resp.choices[0]?.message?.content ?? "{}";
   let parsed: {
-    nodes: Array<{
-      iri: string;
-      label: string;
-      type: OwlType;
-      description?: string;
-      sourceChunk?: string;
-      abstractionLevel?: string;
-      conceptualRole?: string;
-    }>;
-    edges: Array<{
-      fromNodeIri: string;
-      predicate: string;
-      toNodeIri: string;
-      confidence?: number;
-      evidence?: string;
-    }>;
+    nodes: Array<{ iri: string; label: string; type: OwlType; description?: string; sourceChunk?: string; abstractionLevel?: string; conceptualRole?: string }>;
+    edges: Array<{ fromNodeIri: string; predicate: string; toNodeIri: string; confidence?: number; evidence?: string }>;
     summary?: string;
   };
   try {
     parsed = JSON.parse(content);
   } catch {
     console.error("LLM returned truncated JSON, attempting recovery...");
-    const nodesMatch = content.match(/"nodes"\s*:\s*\[([\s\S]*?)(?:\]\s*,|\]$)/);
-    if (nodesMatch) {
-      try {
-        let fixedJson = content;
-        if (!fixedJson.trimEnd().endsWith('}')) {
-          const lastComplete = fixedJson.lastIndexOf('}');
-          if (lastComplete > 0) {
-            fixedJson = fixedJson.substring(0, lastComplete + 1);
-            if (!fixedJson.includes('"edges"')) {
-              fixedJson = fixedJson.replace(/,?\s*$/, '') + ', "edges": [], "summary": "Partial extraction"}';
-            }
-            if (!fixedJson.trimEnd().endsWith('}')) {
-              fixedJson += '}';
-            }
+    try {
+      let fixedJson = content;
+      if (!fixedJson.trimEnd().endsWith('}')) {
+        const lastComplete = fixedJson.lastIndexOf('}');
+        if (lastComplete > 0) {
+          fixedJson = fixedJson.substring(0, lastComplete + 1);
+          if (!fixedJson.includes('"edges"')) {
+            fixedJson = fixedJson.replace(/,?\s*$/, '') + ', "edges": [], "summary": "Partial extraction"}';
           }
+          if (!fixedJson.trimEnd().endsWith('}')) fixedJson += '}';
         }
-        parsed = JSON.parse(fixedJson);
-      } catch {
-        parsed = { nodes: [], edges: [], summary: "JSON recovery failed" };
       }
-    } else {
-      parsed = { nodes: [], edges: [], summary: "Empty extraction" };
+      parsed = JSON.parse(fixedJson);
+    } catch {
+      parsed = { nodes: [], edges: [], summary: "JSON recovery failed" };
     }
   }
   return parsed;
@@ -440,14 +233,8 @@ async function llmDescribeImage(base64Data: string): Promise<string> {
       {
         role: "user",
         content: [
-          {
-            type: "text",
-            text: "Describe this image in detail. Extract any text, diagrams, relationships, entities, concepts, or knowledge that could be mapped to a knowledge graph. Be thorough.",
-          },
-          {
-            type: "image_url",
-            image_url: { url: `data:image/png;base64,${base64Data}` },
-          },
+          { type: "text", text: "Describe this image in detail. Extract any text, diagrams, relationships, entities, or knowledge that could be mapped to a knowledge graph." },
+          { type: "image_url", image_url: { url: `data:image/png;base64,${base64Data}` } },
         ],
       },
     ],
@@ -456,22 +243,14 @@ async function llmDescribeImage(base64Data: string): Promise<string> {
   return resp.choices[0]?.message?.content ?? "";
 }
 
-async function llmTranscribeVoice(base64Data: string): Promise<string> {
-  // For voice, we'll use a text description since OpenAI's audio API requires different handling
-  // In production, you'd use Whisper API with proper audio file handling
-  return `[Voice input received - ${base64Data.length} characters of base64 data. Please paste the transcript or text content instead for accurate processing.]`;
-}
-
 export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
   await seedIfEmpty();
 
-  // Conversations - now with type filter
+  // ==================== Conversations ====================
   app.get(api.conversations.list.path, async (req, res) => {
     const typeFilter = typeof req.query.type === "string" ? req.query.type : undefined;
     let rows = await storage.listConversations();
-    if (typeFilter) {
-      rows = rows.filter((c) => c.type === typeFilter);
-    }
+    if (typeFilter) rows = rows.filter((c) => c.type === typeFilter);
     res.json(rows);
   });
 
@@ -486,15 +265,10 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   app.post(api.conversations.create.path, async (req, res) => {
     try {
       const input = api.conversations.create.input.parse(req.body);
-      const convo = await storage.createConversation({
-        title: input.title || "New Chat",
-        type: input.type || "query",
-      });
+      const convo = await storage.createConversation({ title: input.title || "New Chat", type: input.type || "query" });
       res.status(201).json(convo);
     } catch (err) {
-      if (err instanceof z.ZodError) {
-        return res.status(400).json(zodErrorTo400(err));
-      }
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
       throw err;
     }
   });
@@ -507,7 +281,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.status(204).send();
   });
 
-  // SSE message send - handles both query and analyze modes
+  // ==================== SSE Messages ====================
   app.post(api.conversations.sendMessage.path, async (req, res) => {
     const conversationId = Number(req.params.id);
     const convo = await storage.getConversation(conversationId);
@@ -517,13 +291,10 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     try {
       input = api.conversations.sendMessage.input.parse(req.body);
     } catch (err) {
-      if (err instanceof z.ZodError) {
-        return res.status(400).json(zodErrorTo400(err));
-      }
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
       throw err;
     }
 
-    // Process multimedia if present
     let contentToProcess = input.content || "";
     let sourceLabel = "user-input";
 
@@ -533,23 +304,18 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         contentToProcess += `\n\n[Image Analysis]:\n${imageDesc}`;
         sourceLabel = input.multimedia.filename || "uploaded-image";
       } else if (input.multimedia.type === "voice") {
-        const transcript = await llmTranscribeVoice(input.multimedia.data);
-        contentToProcess += `\n\n[Voice Transcript]:\n${transcript}`;
+        contentToProcess += `\n\n[Voice input received]`;
         sourceLabel = "voice-recording";
       } else if (input.multimedia.type === "file") {
-        // File data is base64, decode it
         const decoded = Buffer.from(input.multimedia.data, "base64").toString("utf8");
         contentToProcess += `\n\n[File Content - ${input.multimedia.filename}]:\n${decoded}`;
         sourceLabel = input.multimedia.filename || "uploaded-file";
       }
     }
 
-    if (!contentToProcess.trim()) {
-      return res.status(400).json({ message: "No content provided" });
-    }
+    if (!contentToProcess.trim()) return res.status(400).json({ message: "No content provided" });
 
     await storage.createMessage({ conversationId, role: "user", content: contentToProcess });
-
     const history = await storage.listMessages(conversationId);
     const ontology = await storage.getOntology();
     const ontologyText = ontology?.rawText ?? "";
@@ -561,13 +327,11 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     const isAnalyzeMode = convo.type === "analyze";
 
     if (isAnalyzeMode) {
-      // Analyze mode: extract nodes/edges and provide summary
       res.write(`data: ${JSON.stringify({ type: "token", content: "Analyzing content and extracting knowledge graph elements...\n\n" })}\n\n`);
 
       try {
         const extracted = await llmExtractTriples(contentToProcess, ontologyText);
 
-        // Upsert nodes
         let createdNodes = 0;
         for (const n of extracted.nodes) {
           try {
@@ -584,16 +348,11 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
               data: nodeData,
             });
             createdNodes++;
-          } catch {
-            // ignore duplicates
-          }
+          } catch { /* ignore duplicates */ }
         }
 
-        // Create edges
         const existingEdges = await storage.listEdges();
-        const existingKey = new Set(
-          existingEdges.map((e) => `${e.fromNodeIri}|${e.predicate}|${e.toNodeIri}`),
-        );
+        const existingKey = new Set(existingEdges.map((e) => `${e.fromNodeIri}|${e.predicate}|${e.toNodeIri}`));
 
         let createdEdges = 0;
         for (const e of extracted.edges) {
@@ -609,50 +368,33 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
             });
             existingKey.add(key);
             createdEdges++;
-          } catch {
-            // ignore
-          }
+          } catch { /* ignore */ }
         }
 
         const summary = extracted.summary || "Analysis complete.";
         const fullResponse = `**Embedded ${createdNodes} new nodes and ${createdEdges} new edges into the knowledge graph.**\n\n### Analysis Summary\n${summary}\n\n### Extracted Nodes\n${extracted.nodes.map((n) => `- **${n.label}** (${n.type}): ${n.description || "No description"}`).join("\n")}\n\n### New Relationships\n${extracted.edges.map((e) => `- ${e.fromNodeIri.split(":").pop()} → *${e.predicate}* → ${e.toNodeIri.split(":").pop()}`).join("\n")}`;
 
-        // Stream the response
         const words = fullResponse.split(" ");
         for (const word of words) {
           res.write(`data: ${JSON.stringify({ type: "token", content: word + " " })}\n\n`);
         }
 
-        // Store the message with analysis summary
-        await storage.createMessage({
-          conversationId,
-          role: "assistant",
-          content: fullResponse,
-          analysisSummary: summary,
-        });
-
+        await storage.createMessage({ conversationId, role: "assistant", content: fullResponse, analysisSummary: summary });
         res.write(`data: ${JSON.stringify({ type: "summary", createdNodes, createdEdges, summary })}\n\n`);
         res.write(`data: ${JSON.stringify({ type: "done" })}\n\n`);
       } catch (err: any) {
         res.write(`data: ${JSON.stringify({ type: "error", message: err?.message || "Analysis failed" })}\n\n`);
       }
     } else {
-      // Query mode: answer questions using full graph data
       const graphSnapshot = await storage.getGraphSnapshot();
       const graphContext = buildGraphContext(graphSnapshot.nodes, graphSnapshot.edges);
 
-      const system = `You are an AI analyst with direct access to a PMF (Product-Market Fit) knowledge graph. The complete graph data is provided below. You can fetch, filter, analyze, summarize, and cross-reference any data in the graph. When the user asks you to list, count, fetch, or analyze anything, use the graph data below to give precise, data-driven answers with specific node names, relationships, and evidence. Always cite exact node labels and relationship predicates from the data. Be thorough, specific, and analytical.`;
+      const system = `You are an AI analyst with direct access to the Powerweave Unified Knowledge Graph spanning 8 domains: Market Intelligence, Company Intelligence, Person Intelligence, Product Intelligence, Sales Intelligence, PMF Layer, CRM Execution, and ESG Intelligence. The brands in scope are Onesource, Snowkap, and Procure. The complete graph data is provided below. You can fetch, filter, analyze, summarize, and cross-reference any data in the graph. When the user asks you to list, count, fetch, or analyze anything, use the graph data below to give precise, data-driven answers with specific node names, relationships, and evidence. Always cite exact node labels and relationship predicates from the data.`;
 
       const messagesForModel = [
         { role: "system" as const, content: system },
-        {
-          role: "system" as const,
-          content: graphContext,
-        },
-        ...(ontologyText ? [{
-          role: "system" as const,
-          content: `Ontology reference:\n${ontologyText.slice(0, 4000)}`,
-        }] : []),
+        { role: "system" as const, content: graphContext },
+        ...(ontologyText ? [{ role: "system" as const, content: `Ontology reference:\n${ontologyText.slice(0, 4000)}` }] : []),
         ...history.map((m) => ({
           role: (m.role === "assistant" ? "assistant" : "user") as "user" | "assistant",
           content: m.content,
@@ -681,7 +423,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.end();
   });
 
-  // Ontology
+  // ==================== Ontology ====================
   app.get(api.ontology.get.path, async (_req, res) => {
     const o = await storage.getOntology();
     if (!o) return res.status(404).json({ message: "Ontology not found" });
@@ -694,20 +436,17 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       const row = await storage.upsertOntology(input);
       res.status(201).json(row);
     } catch (err) {
-      if (err instanceof z.ZodError) {
-        return res.status(400).json(zodErrorTo400(err));
-      }
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
       throw err;
     }
   });
 
-  // Graph
+  // ==================== Graph ====================
   app.get(api.graph.snapshot.path, async (_req, res) => {
     const snap = await storage.getGraphSnapshot();
     res.json(snap);
   });
 
-  // Parse text into nodes/edges using ontology
   app.post(api.graph.parse.path, async (req, res) => {
     let input: { text?: string; sourceLabel?: string; multimedia?: { type: string; data: string; filename?: string } };
     try {
@@ -718,8 +457,6 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
 
     let textToProcess = input.text || "";
-
-    // Handle multimedia
     if (input.multimedia) {
       if (input.multimedia.type === "image") {
         const imageDesc = await llmDescribeImage(input.multimedia.data);
@@ -730,16 +467,12 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       }
     }
 
-    if (!textToProcess.trim()) {
-      return res.status(400).json({ message: "No content to parse" });
-    }
+    if (!textToProcess.trim()) return res.status(400).json({ message: "No content to parse" });
 
     const ontology = await storage.getOntology();
     const ontologyText = ontology?.rawText ?? "";
-
     const extracted = await llmExtractTriples(textToProcess, ontologyText);
 
-    // Upsert nodes by iri (unique)
     let createdNodes = 0;
     for (const n of extracted.nodes) {
       try {
@@ -756,17 +489,11 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           data: nodeData,
         });
         createdNodes++;
-      } catch {
-        // ignore duplicates or invalid
-      }
+      } catch { /* ignore */ }
     }
 
-    // Create edges (no uniqueness constraints; basic de-dupe in memory)
     const existingEdges = await storage.listEdges();
-    const existingKey = new Set(
-      existingEdges.map((e) => `${e.fromNodeIri}|${e.predicate}|${e.toNodeIri}`),
-    );
-
+    const existingKey = new Set(existingEdges.map((e) => `${e.fromNodeIri}|${e.predicate}|${e.toNodeIri}`));
     let createdEdges = 0;
     for (const e of extracted.edges) {
       const key = `${e.fromNodeIri}|${e.predicate}|${e.toNodeIri}`;
@@ -781,15 +508,238 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         });
         existingKey.add(key);
         createdEdges++;
-      } catch {
-        // ignore
-      }
+      } catch { /* ignore */ }
     }
 
+    res.json({ createdNodes, createdEdges, summary: extracted.summary || "Extraction complete." });
+  });
+
+  // ==================== CRM: Companies ====================
+  app.get("/api/companies", async (_req, res) => {
+    const rows = await storage.listCompanies();
+    res.json(rows);
+  });
+
+  app.get("/api/companies/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const row = await storage.getCompany(id);
+    if (!row) return res.status(404).json({ message: "Company not found" });
+    res.json(row);
+  });
+
+  app.post("/api/companies", async (req, res) => {
+    try {
+      const input = insertCompanySchema.parse(req.body);
+      const iri = stableIri("Company", input.name);
+      const company = await storage.createCompany({ ...input, graphNodeIri: iri });
+      try {
+        await storage.createNode({ iri, label: input.name, type: "Company", description: `${input.industry || ""} company${input.hqCountry ? ` in ${input.hqCountry}` : ""}`.trim(), domainModule: "pw-core", data: { companyId: company.id } });
+      } catch { /* graph node may already exist */ }
+      res.status(201).json(company);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  app.patch("/api/companies/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await storage.getCompany(id);
+    if (!existing) return res.status(404).json({ message: "Company not found" });
+    const updated = await storage.updateCompany(id, req.body);
+    res.json(updated);
+  });
+
+  app.delete("/api/companies/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deleteCompany(id);
+    res.status(204).send();
+  });
+
+  // ==================== CRM: Contacts ====================
+  app.get("/api/contacts", async (req, res) => {
+    const companyId = req.query.companyId ? Number(req.query.companyId) : undefined;
+    const rows = await storage.listContacts(companyId);
+    res.json(rows);
+  });
+
+  app.get("/api/contacts/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const row = await storage.getContact(id);
+    if (!row) return res.status(404).json({ message: "Contact not found" });
+    res.json(row);
+  });
+
+  app.post("/api/contacts", async (req, res) => {
+    try {
+      const input = insertContactSchema.parse(req.body);
+      const iri = stableIri("Contact", input.name + (input.email || ""));
+      const contact = await storage.createContact({ ...input, graphNodeIri: iri });
+      try {
+        await storage.createNode({ iri, label: input.name, type: "Contact", description: `${input.designation || ""} ${input.department ? `(${input.department})` : ""}`.trim(), domainModule: "pw-crm", data: { contactId: contact.id } });
+        if (input.companyId) {
+          const company = await storage.getCompany(input.companyId);
+          if (company?.graphNodeIri) {
+            await storage.createEdge({ fromNodeIri: company.graphNodeIri, predicate: "hasContact", toNodeIri: iri, confidence: 100, evidence: "CRM linkage" });
+          }
+        }
+      } catch { /* ignore */ }
+      res.status(201).json(contact);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  app.patch("/api/contacts/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await storage.getContact(id);
+    if (!existing) return res.status(404).json({ message: "Contact not found" });
+    const updated = await storage.updateContact(id, req.body);
+    res.json(updated);
+  });
+
+  app.delete("/api/contacts/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deleteContact(id);
+    res.status(204).send();
+  });
+
+  // ==================== CRM: Deals ====================
+  app.get("/api/deals", async (req, res) => {
+    const companyId = req.query.companyId ? Number(req.query.companyId) : undefined;
+    const rows = await storage.listDeals(companyId);
+    res.json(rows);
+  });
+
+  app.get("/api/deals/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const row = await storage.getDeal(id);
+    if (!row) return res.status(404).json({ message: "Deal not found" });
+    res.json(row);
+  });
+
+  app.post("/api/deals", async (req, res) => {
+    try {
+      const input = insertDealSchema.parse(req.body);
+      const iri = stableIri("Deal", input.title);
+      const deal = await storage.createDeal({ ...input, graphNodeIri: iri });
+      try {
+        await storage.createNode({ iri, label: input.title, type: "Deal", description: `${input.stage} deal${input.brand ? ` for ${input.brand}` : ""}`, domainModule: "pw-crm", data: { dealId: deal.id } });
+        if (input.companyId) {
+          const company = await storage.getCompany(input.companyId);
+          if (company?.graphNodeIri) {
+            await storage.createEdge({ fromNodeIri: iri, predicate: "convertsToDeal", toNodeIri: company.graphNodeIri, confidence: 100, evidence: "CRM deal linkage" });
+          }
+        }
+      } catch { /* ignore */ }
+      res.status(201).json(deal);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  app.patch("/api/deals/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await storage.getDeal(id);
+    if (!existing) return res.status(404).json({ message: "Deal not found" });
+    const updated = await storage.updateDeal(id, req.body);
+    res.json(updated);
+  });
+
+  app.delete("/api/deals/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deleteDeal(id);
+    res.status(204).send();
+  });
+
+  // ==================== CRM: Campaigns ====================
+  app.get("/api/campaigns", async (_req, res) => {
+    const rows = await storage.listCampaigns();
+    res.json(rows);
+  });
+
+  app.get("/api/campaigns/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const row = await storage.getCampaign(id);
+    if (!row) return res.status(404).json({ message: "Campaign not found" });
+    res.json(row);
+  });
+
+  app.post("/api/campaigns", async (req, res) => {
+    try {
+      const input = insertCampaignSchema.parse(req.body);
+      const iri = stableIri("Campaign", input.name);
+      const campaign = await storage.createCampaign({ ...input, graphNodeIri: iri });
+      try {
+        await storage.createNode({ iri, label: input.name, type: "Campaign", description: `${input.channel || ""} campaign${input.brand ? ` for ${input.brand}` : ""}`.trim(), domainModule: "pw-crm", data: { campaignId: campaign.id } });
+      } catch { /* ignore */ }
+      res.status(201).json(campaign);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  app.patch("/api/campaigns/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await storage.getCampaign(id);
+    if (!existing) return res.status(404).json({ message: "Campaign not found" });
+    const updated = await storage.updateCampaign(id, req.body);
+    res.json(updated);
+  });
+
+  app.delete("/api/campaigns/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deleteCampaign(id);
+    res.status(204).send();
+  });
+
+  // ==================== CRM: Engagement Events ====================
+  app.get("/api/engagement-events", async (req, res) => {
+    const contactId = req.query.contactId ? Number(req.query.contactId) : undefined;
+    const rows = await storage.listEngagementEvents(contactId);
+    res.json(rows);
+  });
+
+  app.post("/api/engagement-events", async (req, res) => {
+    try {
+      const input = insertEngagementEventSchema.parse(req.body);
+      const event = await storage.createEngagementEvent(input);
+      res.status(201).json(event);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  // ==================== Statements ====================
+  app.get("/api/statements", async (req, res) => {
+    const entityId = typeof req.query.entityId === "string" ? req.query.entityId : "";
+    const entityType = typeof req.query.entityType === "string" ? req.query.entityType : "";
+    if (!entityId) return res.status(400).json({ message: "entityId required" });
+    const rows = await storage.listStatements(entityId, entityType);
+    res.json(rows);
+  });
+
+  app.post("/api/statements", async (req, res) => {
+    try {
+      const input = insertStatementSchema.parse(req.body);
+      const statement = await storage.createStatement(input);
+      res.status(201).json(statement);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  // ==================== Metadata ====================
+  app.get("/api/ontology-meta", async (_req, res) => {
     res.json({
-      createdNodes,
-      createdEdges,
-      summary: extracted.summary || "Extraction complete.",
+      domains: DOMAIN_GROUPS,
+      nodeTypes: [...OWL_TYPES],
+      predicates: [...ONTOLOGY_PREDICATES],
     });
   });
 

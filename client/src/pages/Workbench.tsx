@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
-import { Sparkles, TriangleAlert, MessageSquare, Brain, RefreshCw, Network } from "lucide-react";
-import { Link } from "wouter";
+import { Sparkles, TriangleAlert, MessageSquare, Brain, RefreshCw } from "lucide-react";
 import QueryChatPanel from "@/components/chat/QueryChatPanel";
 import EmbedAnalyzePanel from "@/components/chat/EmbedAnalyzePanel";
 import GraphCanvas3D from "@/components/graph/GraphCanvas3D";
@@ -58,26 +57,8 @@ export default function Workbench() {
   }, [edges, selectedNode]);
 
   return (
-    <div style={{ height: "100vh", width: "100vw", display: "flex", flexDirection: "column", overflow: "hidden", background: "hsl(222 47% 5%)" }}>
-      <header style={{ height: "40px", flexShrink: 0, borderBottom: "1px solid hsl(220 30% 16% / 0.5)", background: "hsl(222 47% 5% / 0.6)", backdropFilter: "blur(12px)", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 12px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <div style={{ width: "24px", height: "24px", borderRadius: "6px", background: "linear-gradient(135deg, hsl(188 92% 52% / 0.25), hsl(268 92% 68% / 0.2))", display: "grid", placeItems: "center" }}>
-            <Network style={{ width: "14px", height: "14px", color: "hsl(188 92% 52%)" }} />
-          </div>
-          <div>
-            <div style={{ fontSize: "10px", color: "hsl(215 20% 70%)", lineHeight: 1 }}>PMF Ontology</div>
-            <div style={{ fontSize: "12px", color: "hsl(210 40% 98%)", lineHeight: 1 }}>OWL Workbench</div>
-          </div>
-        </div>
-        <nav style={{ display: "flex", gap: "4px" }}>
-          <Link href="/" style={{ padding: "4px 8px", borderRadius: "6px", fontSize: "11px", color: "hsl(188 92% 52%)", background: "hsl(188 92% 52% / 0.15)", textDecoration: "none" }} data-testid="nav-workbench">Workbench</Link>
-          <Link href="/graph" style={{ padding: "4px 8px", borderRadius: "6px", fontSize: "11px", color: "hsl(215 20% 70%)", textDecoration: "none" }} data-testid="nav-graph">Graph</Link>
-          <Link href="/ontology" style={{ padding: "4px 8px", borderRadius: "6px", fontSize: "11px", color: "hsl(215 20% 70%)", textDecoration: "none" }} data-testid="nav-ontology">Ontology</Link>
-          <Link href="/settings" style={{ padding: "4px 8px", borderRadius: "6px", fontSize: "11px", color: "hsl(215 20% 70%)", textDecoration: "none" }} data-testid="nav-settings">Settings</Link>
-        </nav>
-      </header>
-
-      <main style={{ flex: 1, display: "flex", overflow: "hidden", padding: "6px", gap: "6px" }}>
+    <div style={{ height: "100%", width: "100%", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <div style={{ flex: 1, display: "flex", overflow: "hidden", padding: "6px", gap: "6px" }}>
         <div style={{ width: "34%", minWidth: "280px", display: "flex", flexDirection: "column", overflow: "hidden" }}>
           <div style={{ display: "flex", gap: "4px", marginBottom: "6px", flexShrink: 0 }}>
             <Button
@@ -192,7 +173,7 @@ export default function Workbench() {
             )}
           </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 }
