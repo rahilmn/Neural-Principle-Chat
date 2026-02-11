@@ -14,6 +14,10 @@ Phase 3 adds OWL 2 QL Turtle serialization with 43 SHACL-SQL constraints across 
 
 Phase 4 adds formal class hierarchy (83 rdfs:subClassOf axioms: 46 core + 23 ESG + 7 versioning + 7 temporal), disjointness axioms (12 groups, ~331 pairs), covering axioms (5), OWL restriction axioms (67 total: 25 existential + 15 universal + 5 exact cardinality + 18 min/max cardinality + 4 hasValue), 16 defined classes (7 core + 3 ESG + 3 versioning + 3 temporal), and 45 SHACL-SQL constraints across 7 perspectives. Phase 4 introduces ~330 new axioms. Cumulative total: 223 constraints across all 5 phases (0-4).
 
+Phase 5 adds property chains (24 chains for AI agent traversal), inverse properties (17 pairs), property characteristics (44 rows including symmetric/transitive/reflexive/irreflexive/asymmetric), domain/range refinements, 9 SPARQL agent traversal examples, and 45 SHACL-SQL constraints across 7 perspectives. Cumulative total: 268 constraints across phases 0-5.
+
+Phase 6 adds exhaustive data property definitions with XSD facet restrictions: 137 total data properties (102 core + 11 versioning + 24 temporal) across 11 intelligence layers (Core, Company, Market, Product, Person, Sales, CRM, ESG, PMF, Versioning, Temporal). Includes 107 functional properties, 10 multi-valued, 27 regex patterns, 38 numeric ranges, 26 string lengths. ~489 new axioms. 45 SHACL-SQL constraints across 7 perspectives. Cumulative total: 313 constraints, ~1,659 running axiom total across Phases 3-6.
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
