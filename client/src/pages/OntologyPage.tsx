@@ -4,7 +4,8 @@ import {
   ChevronDown, ChevronRight, ArrowRight, BarChart3, Network, Target,
   Users, Megaphone, FlaskConical, Globe, Building2, Phone, Leaf,
   GitBranch, Clock, Layers, Download, AlertTriangle, Database, Scale,
-  Timer, Activity, Link2, Search,
+  Timer, Activity, Link2, Search, Rocket, ArrowRightLeft, Milestone,
+  History, Server,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,7 +16,7 @@ import { useOntology, useUpsertOntology } from "@/hooks/use-ontology";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { ONTOLOGY_PREDICATES, PHASE0_CONSTRAINTS, CASCADING_INVALIDATION_CHAINS, SOURCE_SYSTEM_PRIORITY } from "@shared/schema";
-import { PHASE1_CONSTRAINTS, PHASE2_CONSTRAINTS, SERIALIZATION_STATISTICS, CROSS_LAYER_RELATIONSHIP_MATRIX, FUNCTIONAL_PROPERTIES_SUMMARY, EXACT_CARDINALITY_CONSTRAINTS, LAYER_STATISTICS, LAYER_STATISTICS_TOTALS, AGENT_TRAVERSAL_PATHS, PHASE2_CONSTRAINT_SUMMARY, PHASE3_CONSTRAINTS, PHASE3_CONSTRAINT_SUMMARY, PHASE3_ENUMERATION_COUNTS, PHASE3_FUNCTIONAL_PROPERTIES, PHASE3_SUBCLASS_HIERARCHIES, PHASE3_SERIALIZATION_STATISTICS, PHASE4_CLASS_HIERARCHY, PHASE4_DISJOINTNESS_GROUPS, PHASE4_COVERING_AXIOMS, PHASE4_RESTRICTION_AXIOMS, PHASE4_HASVALUE_RESTRICTIONS, PHASE4_DEFINED_CLASSES, PHASE4_AXIOM_STATISTICS, PHASE4_PHASE_SUMMARY, PHASE4_CONSTRAINTS, PHASE4_CONSTRAINT_SUMMARY, PHASE5_PROPERTY_CHARACTERISTICS, PHASE5_INVERSE_PROPERTIES, PHASE5_PROPERTY_CHAINS, PHASE5_TRANSITIVE_PROPERTIES, PHASE5_DOMAIN_RANGE_REFINEMENTS, PHASE5_AGENT_TRAVERSAL_EXAMPLES, PHASE5_AXIOM_STATISTICS, PHASE5_PHASE_SUMMARY, PHASE5_CONSTRAINTS, PHASE5_CONSTRAINT_SUMMARY, PHASE6_DATA_PROPERTIES, PHASE6_FACET_SUMMARY, PHASE6_AXIOM_STATISTICS, PHASE6_PHASE_SUMMARY, PHASE6_CONSTRAINTS, PHASE6_CONSTRAINT_SUMMARY, PHASE7_NAMED_INDIVIDUALS, PHASE7_LINK_ASSERTIONS, PHASE7_REASONER_INFERENCES, PHASE7_ABOX_STATISTICS, PHASE7_PHASE_SUMMARY, PHASE7_CONSTRAINTS, PHASE7_CONSTRAINT_SUMMARY, PHASE8_SWRL_RULES, PHASE8_RULE_PRIORITY_GROUPS, PHASE8_INFERRED_FLAGS, PHASE8_RULE_STATISTICS, PHASE8_PHASE_SUMMARY, PHASE8_CONSTRAINTS, PHASE8_CONSTRAINT_SUMMARY, PHASE9_COMPETENCY_QUESTIONS, PHASE9_CHAIN_TESTS, PHASE9_VALIDATION_SUMMARY, PHASE9_CONSTRAINTS, PHASE9_CONSTRAINT_SUMMARY, PHASE9_PHASE_SUMMARY } from "@shared/ontology";
+import { PHASE1_CONSTRAINTS, PHASE2_CONSTRAINTS, SERIALIZATION_STATISTICS, CROSS_LAYER_RELATIONSHIP_MATRIX, FUNCTIONAL_PROPERTIES_SUMMARY, EXACT_CARDINALITY_CONSTRAINTS, LAYER_STATISTICS, LAYER_STATISTICS_TOTALS, AGENT_TRAVERSAL_PATHS, PHASE2_CONSTRAINT_SUMMARY, PHASE3_CONSTRAINTS, PHASE3_CONSTRAINT_SUMMARY, PHASE3_ENUMERATION_COUNTS, PHASE3_FUNCTIONAL_PROPERTIES, PHASE3_SUBCLASS_HIERARCHIES, PHASE3_SERIALIZATION_STATISTICS, PHASE4_CLASS_HIERARCHY, PHASE4_DISJOINTNESS_GROUPS, PHASE4_COVERING_AXIOMS, PHASE4_RESTRICTION_AXIOMS, PHASE4_HASVALUE_RESTRICTIONS, PHASE4_DEFINED_CLASSES, PHASE4_AXIOM_STATISTICS, PHASE4_PHASE_SUMMARY, PHASE4_CONSTRAINTS, PHASE4_CONSTRAINT_SUMMARY, PHASE5_PROPERTY_CHARACTERISTICS, PHASE5_INVERSE_PROPERTIES, PHASE5_PROPERTY_CHAINS, PHASE5_TRANSITIVE_PROPERTIES, PHASE5_DOMAIN_RANGE_REFINEMENTS, PHASE5_AGENT_TRAVERSAL_EXAMPLES, PHASE5_AXIOM_STATISTICS, PHASE5_PHASE_SUMMARY, PHASE5_CONSTRAINTS, PHASE5_CONSTRAINT_SUMMARY, PHASE6_DATA_PROPERTIES, PHASE6_FACET_SUMMARY, PHASE6_AXIOM_STATISTICS, PHASE6_PHASE_SUMMARY, PHASE6_CONSTRAINTS, PHASE6_CONSTRAINT_SUMMARY, PHASE7_NAMED_INDIVIDUALS, PHASE7_LINK_ASSERTIONS, PHASE7_REASONER_INFERENCES, PHASE7_ABOX_STATISTICS, PHASE7_PHASE_SUMMARY, PHASE7_CONSTRAINTS, PHASE7_CONSTRAINT_SUMMARY, PHASE8_SWRL_RULES, PHASE8_RULE_PRIORITY_GROUPS, PHASE8_INFERRED_FLAGS, PHASE8_RULE_STATISTICS, PHASE8_PHASE_SUMMARY, PHASE8_CONSTRAINTS, PHASE8_CONSTRAINT_SUMMARY, PHASE9_COMPETENCY_QUESTIONS, PHASE9_CHAIN_TESTS, PHASE9_VALIDATION_SUMMARY, PHASE9_CONSTRAINTS, PHASE9_CONSTRAINT_SUMMARY, PHASE9_PHASE_SUMMARY, PHASE10_ARCHITECTURE_LAYERS, PHASE10_VERSIONING_ARCHITECTURE, PHASE10_VERSIONED_ASSERTION_FLOW, PHASE10_TEMPORAL_ARCHITECTURE, PHASE10_TEMPORAL_ASSERTION_FLOW, PHASE10_INFRA_STACK, PHASE10_FILE_ORGANIZATION, PHASE10_SHACL_SHAPES, PHASE10_SHAPE_PROPERTIES, PHASE10_SEMVER_RULES, PHASE10_VERSION_HISTORY, PHASE10_CHANGE_PROCESS, PHASE10_RACI, PHASE10_GOVERNANCE_PRINCIPLES, PHASE10_MONITORING_METRICS, PHASE10_HEALTH_DASHBOARD_ITEMS, PHASE10_MIGRATION_PHASES, PHASE10_ROADMAP_MILESTONES, PHASE10_FINAL_SUMMARY, PHASE10_AXIOM_CATEGORIES, PHASE10_CONSTRAINTS, PHASE10_CONSTRAINT_SUMMARY, PHASE10_CUMULATIVE_CONSTRAINT_GATE, PHASE10_PHASE_SUMMARY } from "@shared/ontology";
 
 const LAYERS = [
   {
@@ -515,6 +516,7 @@ export default function OntologyPage() {
   const [phase7Open, setPhase7Open] = useState(false);
   const [phase8Open, setPhase8Open] = useState(false);
   const [phase9Open, setPhase9Open] = useState(false);
+  const [phase10Open, setPhase10Open] = useState(false);
 
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -2734,6 +2736,426 @@ export default function OntologyPage() {
                       <div className="divide-y divide-border/30">
                         {constraints.map((c) => (
                           <div key={c.id} className="flex items-start gap-3 px-3 py-2 text-xs" data-testid={`phase9-constraint-${c.id}`}>
+                            <span className="font-mono text-primary/80 whitespace-nowrap min-w-[110px]">{c.id}</span>
+                            <span className="flex-1 text-muted-foreground">{c.description}</span>
+                            <span className="font-mono text-[10px] text-muted-foreground/60 whitespace-nowrap">{c.constraintType}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          )}
+        </div>
+
+        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-phase10-constraints">
+          <div className="flex items-center gap-2 mb-1 cursor-pointer" onClick={() => setPhase10Open(!phase10Open)} data-testid="btn-toggle-phase10">
+            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+              <Rocket className="h-4 w-4 text-primary" />
+            </div>
+            <h2 className="text-lg font-semibold">Phase 10: Deployment, Governance & Evolution Plan</h2>
+            <span className="ml-2 text-xs text-muted-foreground">
+              {PHASE10_CONSTRAINTS.length} constraints, {PHASE10_PHASE_SUMMARY.shaclShapes} SHACL shapes
+            </span>
+            <span className="ml-auto">{phase10Open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</span>
+          </div>
+
+          {phase10Open && (
+            <div className="space-y-3 mt-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                <div className="p-2 rounded-lg bg-background/40 border border-border/30">
+                  <div className="text-muted-foreground">Architecture Layers</div>
+                  <div className="font-bold text-foreground mt-0.5">{PHASE10_PHASE_SUMMARY.architectureLayers} layers</div>
+                </div>
+                <div className="p-2 rounded-lg bg-background/40 border border-border/30">
+                  <div className="text-muted-foreground">SHACL Shapes</div>
+                  <div className="font-bold text-foreground mt-0.5">{PHASE10_PHASE_SUMMARY.shaclShapes} ({PHASE10_PHASE_SUMMARY.shaclShapeBreakdown})</div>
+                </div>
+                <div className="p-2 rounded-lg bg-background/40 border border-border/30">
+                  <div className="text-muted-foreground">Monitoring Metrics</div>
+                  <div className="font-bold text-foreground mt-0.5">{PHASE10_PHASE_SUMMARY.monitoringMetrics} metrics</div>
+                </div>
+                <div className="p-2 rounded-lg bg-background/40 border border-border/30">
+                  <div className="text-muted-foreground">Cumulative Constraints</div>
+                  <div className="font-bold text-foreground mt-0.5">{PHASE10_PHASE_SUMMARY.cumulativeConstraints} (v1.3)</div>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-summary-stats">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <BarChart3 className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Phase Summary</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-2 text-xs">
+                  {[
+                    { label: "Arch Layers", value: PHASE10_PHASE_SUMMARY.architectureLayers },
+                    { label: "Infra Components", value: PHASE10_PHASE_SUMMARY.infraComponents },
+                    { label: "SHACL Shapes", value: PHASE10_PHASE_SUMMARY.shaclShapes },
+                    { label: "Version History", value: PHASE10_PHASE_SUMMARY.versionHistoryEntries },
+                    { label: "RACI Activities", value: PHASE10_PHASE_SUMMARY.raciActivities },
+                    { label: "Gov Principles", value: PHASE10_PHASE_SUMMARY.governancePrinciples },
+                    { label: "Metrics", value: PHASE10_PHASE_SUMMARY.monitoringMetrics },
+                    { label: "Migration Phases", value: PHASE10_PHASE_SUMMARY.migrationPhases },
+                    { label: "Roadmap", value: PHASE10_PHASE_SUMMARY.roadmapMilestones },
+                    { label: "Phase 10 Cnstr", value: PHASE10_PHASE_SUMMARY.phase10Constraints },
+                    { label: "Cumulative", value: PHASE10_PHASE_SUMMARY.cumulativeConstraints },
+                    { label: "Axiom Total", value: PHASE10_PHASE_SUMMARY.grandTotalAxioms },
+                  ].map((s) => (
+                    <div key={s.label} className="p-1.5 rounded bg-background/30 text-center">
+                      <div className="text-muted-foreground text-[10px]">{s.label}</div>
+                      <div className="font-bold text-foreground">{s.value}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-architecture-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Layers className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Deployment Architecture ({PHASE10_ARCHITECTURE_LAYERS.length} layers)</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Layer</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Components</th>
+                        <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Count</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE10_ARCHITECTURE_LAYERS.map((l) => (
+                        <tr key={l.layerName} data-testid={`phase10-arch-${l.layerName.replace(/\s+/g, "-").toLowerCase()}`}>
+                          <td className="px-3 py-1.5 font-medium text-foreground/90">{l.layerName}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground">{l.components.join(", ")}</td>
+                          <td className="px-3 py-1.5 text-right font-bold text-foreground">{l.componentCount}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-versioning-arch-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <GitBranch className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Versioning Architecture Extension ({PHASE10_VERSIONING_ARCHITECTURE.length} components)</span>
+                </div>
+                <div className="divide-y divide-border/30">
+                  {PHASE10_VERSIONING_ARCHITECTURE.map((c) => (
+                    <div key={c.component} className="px-3 py-2 text-xs" data-testid={`phase10-ver-arch-${c.component.replace(/\s+/g, "-").toLowerCase().slice(0, 30)}`}>
+                      <div className="font-medium text-foreground/90">{c.component}</div>
+                      <div className="text-muted-foreground/70 text-[10px] mt-0.5">{c.architectureLayer}</div>
+                      <div className="text-muted-foreground mt-1">{c.purpose}</div>
+                      <div className="text-primary/60 text-[10px] mt-0.5 font-mono">{c.keyClassesRules}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-temporal-arch-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Clock className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Temporal Architecture Extension ({PHASE10_TEMPORAL_ARCHITECTURE.length} components)</span>
+                </div>
+                <div className="divide-y divide-border/30">
+                  {PHASE10_TEMPORAL_ARCHITECTURE.map((c) => (
+                    <div key={c.component} className="px-3 py-2 text-xs" data-testid={`phase10-tmp-arch-${c.component.replace(/\s+/g, "-").toLowerCase().slice(0, 30)}`}>
+                      <div className="font-medium text-foreground/90">{c.component}</div>
+                      <div className="text-muted-foreground/70 text-[10px] mt-0.5">{c.architectureLayer}</div>
+                      <div className="text-muted-foreground mt-1">{c.purpose}</div>
+                      <div className="text-primary/60 text-[10px] mt-0.5 font-mono">{c.keyClassesRules}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-infra-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Server className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Infrastructure Stack ({PHASE10_INFRA_STACK.length} components)</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Component</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Technology</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Purpose</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Hosting</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE10_INFRA_STACK.map((i) => (
+                        <tr key={i.component} data-testid={`phase10-infra-${i.component.replace(/\s+/g, "-").toLowerCase().slice(0, 25)}`}>
+                          <td className="px-3 py-1.5 font-medium text-foreground/90">{i.component}</td>
+                          <td className="px-3 py-1.5 font-mono text-primary/80">{i.technology}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground">{i.purpose}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground/70">{i.hosting}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-shacl-shapes-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <ShieldCheck className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">SHACL Validation Shapes ({PHASE10_SHACL_SHAPES.length} shapes)</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Shape</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Target Class</th>
+                        <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Properties</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE10_SHACL_SHAPES.map((s) => (
+                        <tr key={s.shapeName} data-testid={`phase10-shacl-${s.shapeName.toLowerCase()}`}>
+                          <td className="px-3 py-1.5 font-medium text-foreground/90">{s.shapeName}</td>
+                          <td className="px-3 py-1.5 font-mono text-primary/80">{s.targetClass}</td>
+                          <td className="px-3 py-1.5 text-right font-bold text-foreground">{s.propertyCount}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-raci-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">RACI Governance Matrix ({PHASE10_RACI.length} activities)</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Activity</th>
+                        <th className="text-center px-2 py-2 font-semibold text-muted-foreground">Steward</th>
+                        <th className="text-center px-2 py-2 font-semibold text-muted-foreground">Dev</th>
+                        <th className="text-center px-2 py-2 font-semibold text-muted-foreground">POD</th>
+                        <th className="text-center px-2 py-2 font-semibold text-muted-foreground">Central</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE10_RACI.map((r) => (
+                        <tr key={r.activity} data-testid={`phase10-raci-${r.activity.replace(/\s+/g, "-").toLowerCase().slice(0, 30)}`}>
+                          <td className="px-3 py-1.5 text-foreground/90">{r.activity}</td>
+                          <td className={`px-2 py-1.5 text-center font-bold ${r.ontologySteward === "A" ? "text-primary" : r.ontologySteward === "R" ? "text-foreground" : "text-muted-foreground/50"}`}>{r.ontologySteward}</td>
+                          <td className={`px-2 py-1.5 text-center font-bold ${r.skunkworksDev === "A" ? "text-primary" : r.skunkworksDev === "R" ? "text-foreground" : "text-muted-foreground/50"}`}>{r.skunkworksDev}</td>
+                          <td className={`px-2 py-1.5 text-center font-bold ${r.podLeader === "A" ? "text-primary" : r.podLeader === "R" ? "text-foreground" : "text-muted-foreground/50"}`}>{r.podLeader}</td>
+                          <td className={`px-2 py-1.5 text-center font-bold ${r.centralIntelligence === "A" ? "text-primary" : r.centralIntelligence === "R" ? "text-foreground" : "text-muted-foreground/50"}`}>{r.centralIntelligence}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-governance-principles">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Scale className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Governance Principles ({PHASE10_GOVERNANCE_PRINCIPLES.length})</span>
+                </div>
+                <div className="divide-y divide-border/30">
+                  {PHASE10_GOVERNANCE_PRINCIPLES.map((p) => (
+                    <div key={p.id} className="flex items-start gap-3 px-3 py-2 text-xs" data-testid={`phase10-gov-${p.id}`}>
+                      <span className="font-mono text-primary/80 whitespace-nowrap">#{p.id}</span>
+                      <span className="text-muted-foreground">{p.text}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-monitoring-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Activity className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Monitoring Metrics ({PHASE10_MONITORING_METRICS.length})</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Metric</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Target</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Alert</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Source</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE10_MONITORING_METRICS.map((m) => (
+                        <tr key={m.metricName} data-testid={`phase10-metric-${m.metricName.replace(/\s+/g, "-").toLowerCase().slice(0, 25)}`}>
+                          <td className="px-3 py-1.5 font-medium text-foreground/90">{m.metricName}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground">{m.target}</td>
+                          <td className="px-3 py-1.5 text-destructive/80">{m.alertThreshold}</td>
+                          <td className="px-3 py-1.5 font-mono text-primary/60 text-[10px]">{m.source}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-migration-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <ArrowRightLeft className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Migration Plan ({PHASE10_MIGRATION_PHASES.length} phases)</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Phase</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Name</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Timeline</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Activities</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Success Criteria</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE10_MIGRATION_PHASES.map((p) => (
+                        <tr key={p.phaseId} data-testid={`phase10-migration-${p.phaseId.toLowerCase()}`}>
+                          <td className="px-3 py-1.5 font-mono font-bold text-primary/80">{p.phaseId}</td>
+                          <td className="px-3 py-1.5 font-medium text-foreground/90">{p.phaseName}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground whitespace-nowrap">{p.timeline}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground">{p.activities}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground/70">{p.successCriteria}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-roadmap-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Milestone className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Evolution Roadmap ({PHASE10_ROADMAP_MILESTONES.length} milestones)</span>
+                </div>
+                <div className="divide-y divide-border/30">
+                  {PHASE10_ROADMAP_MILESTONES.map((m) => (
+                    <div key={m.version} className="px-3 py-2 text-xs" data-testid={`phase10-roadmap-${m.version.replace(/\./g, "-")}`}>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono font-bold text-primary/80">{m.version}</span>
+                        <span className="text-muted-foreground/60">{m.targetDate}</span>
+                      </div>
+                      <div className="text-muted-foreground mt-1">{m.description}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-version-history-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <History className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Version History ({PHASE10_VERSION_HISTORY.length} releases)</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Version</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Date</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Description</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE10_VERSION_HISTORY.map((v) => (
+                        <tr key={v.version} data-testid={`phase10-version-${v.version.replace(/\./g, "-")}`}>
+                          <td className="px-3 py-1.5 font-mono font-bold text-primary/80">{v.version}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground whitespace-nowrap">{v.releaseDate}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground">{v.description}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-final-summary-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <FileText className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Final Ontology Summary ({PHASE10_FINAL_SUMMARY.length} phases)</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/30 bg-background/30">
+                        <th className="text-center px-3 py-2 font-semibold text-muted-foreground">Phase</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Deliverable</th>
+                        <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Key Counts</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/20">
+                      {PHASE10_FINAL_SUMMARY.map((s) => (
+                        <tr key={s.phaseNumber} className={s.phaseNumber === 10 ? "bg-primary/5 font-semibold" : ""} data-testid={`phase10-summary-phase-${s.phaseNumber}`}>
+                          <td className="px-3 py-1.5 text-center font-mono font-bold text-primary/80">{s.phaseNumber}</td>
+                          <td className="px-3 py-1.5 text-foreground/90">{s.deliverable}</td>
+                          <td className="px-3 py-1.5 text-muted-foreground">{s.keyCount}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-axiom-categories-table">
+                <div className="flex items-center gap-2 p-3 bg-background/40">
+                  <Database className="h-4 w-4 text-muted-foreground" />
+                  <span className="font-semibold text-sm">Cumulative Axiom Categories ({PHASE10_AXIOM_CATEGORIES.length})</span>
+                </div>
+                <div className="divide-y divide-border/30">
+                  {PHASE10_AXIOM_CATEGORIES.map((a) => (
+                    <div key={a.categoryName} className={`flex items-center justify-between px-3 py-1.5 text-xs ${a.categoryName === "Grand total axioms/assertions" ? "bg-primary/5 font-semibold" : ""}`} data-testid={`phase10-axiom-${a.categoryName.replace(/\s+/g, "-").toLowerCase().slice(0, 25)}`}>
+                      <span className="text-foreground/90">{a.categoryName}</span>
+                      <span className="font-mono text-primary/80">{a.countValue}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {(() => {
+                const grouped = PHASE10_CONSTRAINTS.reduce((acc, c) => {
+                  if (!acc[c.perspective]) acc[c.perspective] = [];
+                  acc[c.perspective].push(c);
+                  return acc;
+                }, {} as Record<string, typeof PHASE10_CONSTRAINTS>);
+
+                const icons: Record<string, typeof Database> = {
+                  "Internet Research": Globe,
+                  "PMF Qualification": Target,
+                  "Segmentation": Users,
+                  "Campaigns": Megaphone,
+                  "CRM Activity": Building2,
+                  "Statement Versioning": GitBranch,
+                  "Temporal Reasoning": Clock,
+                };
+
+                return Object.entries(grouped).map(([perspective, constraints]) => {
+                  const Icon = icons[perspective] ?? Database;
+                  const summary = PHASE10_CONSTRAINT_SUMMARY[perspective];
+                  return (
+                    <div key={perspective} className="rounded-xl border border-border/50 overflow-hidden" data-testid={`phase10-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
+                      <div className="flex items-center gap-2 p-3 bg-background/40">
+                        <Icon className="h-4 w-4 text-muted-foreground" />
+                        <span className="font-semibold text-sm">{perspective}</span>
+                        <span className="ml-auto text-xs text-muted-foreground">{constraints.length} constraints</span>
+                      </div>
+                      {summary && (
+                        <div className="px-3 py-1.5 text-[10px] text-muted-foreground/70 bg-background/20 border-b border-border/20">
+                          {summary.enforcement}
+                        </div>
+                      )}
+                      <div className="divide-y divide-border/30">
+                        {constraints.map((c) => (
+                          <div key={c.id} className="flex items-start gap-3 px-3 py-2 text-xs" data-testid={`phase10-constraint-${c.id}`}>
                             <span className="font-mono text-primary/80 whitespace-nowrap min-w-[110px]">{c.id}</span>
                             <span className="flex-1 text-muted-foreground">{c.description}</span>
                             <span className="font-mono text-[10px] text-muted-foreground/60 whitespace-nowrap">{c.constraintType}</span>
