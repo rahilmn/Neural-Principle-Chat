@@ -22,6 +22,8 @@ Phase 7 adds Named Individuals & ABox Assertions: 91 concrete individuals (64 co
 
 Phase 8 adds SWRL Rules & Inference Patterns: 60 SWRL rules across 11 categories (38 core + 5 ESG + 7 versioning + 10 temporal). Categories: Contact Scoring (3), Company Readiness (6), Person Intelligence (9), Sales Pipeline (3), CRM Execution (4), PMF Convergence (4), Sentiment & Transcript (6), Data Quality (3), ESG (5), Statement Versioning (7), Temporal Reasoning (10). 5 rule execution priority groups (P0 real-time through P4 weekly batch). 31 inferred-flag data properties (12 core + 3 ESG + 7 versioning + 9 temporal). ~190 new axioms. 45 SHACL-SQL constraints across 7 perspectives (IR:6, PMF:5, SEG:5, CMP:6, CRM:6, VER:7, TMP:10). Cumulative total: 403 constraints, ~1,855 running axiom total across Phases 3-8.
 
+Phase 9 adds Competency Questions & SPARQL Validation: 52 competency questions (35 original + 7 versioning + 10 temporal) across 12 intelligence categories (Company Intelligence, Person Intelligence, Sales Intelligence, CRM Execution, PMF Convergence, Product Intelligence, Cross-Layer/Agent Workflow, Data Quality & Governance, ESG & SDG Alignment, Statement Versioning & Contradiction, Temporal Reasoning). 22 property chain coverage tests (15 original + 2 versioning + 5 temporal). Each CQ includes validated SPARQL query, expected result against Phase 7 seed data, and phases exercised. Phase 9 adds no new axioms — it validates existing ontology structure through acceptance-test queries. 45 SHACL-SQL constraints across 7 perspectives (IR:6, PMF:5, SEG:5, CMP:6, CRM:6, VER:7, TMP:10). Cumulative total: 448 constraints, ~1,855 running axiom total across Phases 3-9.
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
