@@ -389,22 +389,71 @@ export type CreateStatementRequest = z.infer<typeof insertStatementSchema>;
 // 8-Domain OWL Node Types
 // =========================
 export const OWL_TYPES = [
-  // Domain 1: Market Intelligence
+  // Layer 1: Market Context
   "Industry",
   "Geography",
+  "IndustryGeography",
+  "PortersFiveForces",
   "PorterForce",
+  "PestelAnalysis",
+  "PestelFactor",
   "PESTELFactor",
+  "SwotAnalysis",
+  "SwotElement",
   "SWOTItem",
   "NewsArticle",
+  "CompetitorClass",
+  "MarketSizing",
   "MarketSignal",
-  // Domain 2: Company Intelligence
+  // Layer 2A: Company Intelligence
   "Company",
+  "Contact",
   "BusinessModelCanvas",
+  "BmcBlock",
+  "SasbClassification",
   "BusinessSignal",
   "SustainabilitySignal",
   "SupplyChainSignal",
+  "SignalTranche",
   "CompanyReadinessScore",
-  // Domain 3: Person Intelligence
+  "ContactScore",
+  // Layer 2B: Product Intelligence
+  "Brand",
+  "Product",
+  "Module",
+  "Feature",
+  "PainPoint",
+  "ValueClaim",
+  "ProofPoint",
+  "ProductNarrative",
+  "UserJourney",
+  "UserStory",
+  "Epic",
+  "Deliverable",
+  "Issue",
+  "FeatureDiscovery",
+  "BusinessAnalysis",
+  "BRD",
+  "FSD",
+  "InformationArchitecture",
+  "UIScreen",
+  // Layer 2C: Sales Intelligence
+  "Interaction",
+  "DiscoveryCall",
+  "DemoCall",
+  "Meeting",
+  "CallLog",
+  "Email",
+  "Transcript",
+  "Objection",
+  "Rebuttal",
+  "CompetitorMention",
+  "DemoTrack",
+  "DemoCliffMoment",
+  "SalesMotion",
+  "DiscoveryQuestion",
+  "FeatureRequest",
+  // Layer 3: Person Intelligence
   "PersonProfile",
   "WorkHistory",
   "WorkHistoryEntry",
@@ -414,34 +463,7 @@ export const OWL_TYPES = [
   "CommunicationStyle",
   "DomainExpertise",
   "DecisionPattern",
-  // Domain 4: Product Intelligence
-  "Brand",
-  "Product",
-  "Module",
-  "Feature",
-  "FeatureDiscovery",
-  "BusinessAnalysis",
-  "BRD",
-  "FSD",
-  "UserJourney",
-  "UserStory",
-  "Epic",
-  "Deliverable",
-  "Issue",
-  "InformationArchitecture",
-  "UIScreen",
-  "PainPoint",
-  "ValueClaim",
-  // Domain 5: Sales Intelligence
-  "Interaction",
-  "DiscoveryCall",
-  "DemoCall",
-  "Meeting",
-  "Transcript",
-  "Objection",
-  "CompetitorMention",
-  "FeatureRequest",
-  // Domain 6: PMF Layer
+  // Layer 4: Convergence & Targeting (PMF)
   "ICP",
   "ICPSegment",
   "Persona",
@@ -449,27 +471,58 @@ export const OWL_TYPES = [
   "TargetingRule",
   "SegmentationLogic",
   "MessagingPillar",
-  // Domain 7: CRM Execution
+  // Layer 5: Action & Feedback (CRM)
   "FunnelStage",
   "Campaign",
-  "Email",
-  "CallLog",
+  "CampaignSequence",
+  "SequenceStep",
+  "PersonalizationContext",
+  "ChannelExecution",
+  "SendingDomain",
   "Deal",
+  "DealStage",
   "EngagementEvent",
   "Qualification",
   "DomainDeliverability",
-  "Contact",
-  "SequenceStep",
   "FollowUpRule",
-  // Domain 8: ESG Intelligence
+  // Layer 6: ESG & Sustainability Intelligence
   "ESGDomain",
+  "EsgCategoryGroup",
   "ESGCategory",
   "SDGTarget",
   "AssessmentNode",
+  "AssessmentScore",
+  "CalculatedValue",
+  "ReportingValue",
+  "EsgPerformanceIndicator",
+  "DisclosureStandard",
+  "CategoryMaturity",
+  "DomainMaturity",
   "MaturityLevel",
-  "PerformanceIndicator",
+  "MaturityScore",
+  "MaturityIndicator",
+  "ResourceUnit",
+  "WaterUsage",
+  "WasteOutput",
+  "EsgOperationalUnit",
+  "EsgAction",
+  "CausalRelationship",
+  "EsgWeight",
   "EsgReadinessScore",
-  // Cross-cutting
+  "PerformanceIndicator",
+  // Cross-cutting: Versioning
+  "Statement",
+  "ContradictionLog",
+  "TermVersionLog",
+  // Cross-cutting: Temporal
+  "TemporalInstant",
+  "TemporalInterval",
+  "AllenRelation",
+  "DecayProfile",
+  "StateTransitionRule",
+  "StateLog",
+  "FunnelStageTenure",
+  // Cross-cutting: General
   "Organization",
   "Person",
   "Role",
@@ -477,22 +530,61 @@ export const OWL_TYPES = [
   "Activity",
   "Metric",
   "Event",
-  "Statement",
 ] as const;
 
 export type OwlType = (typeof OWL_TYPES)[number];
 export const owlTypeSchema = z.enum(OWL_TYPES);
 
 export const DOMAIN_GROUPS: Record<string, string[]> = {
-  "Market Intelligence": ["Industry", "Geography", "PorterForce", "PESTELFactor", "SWOTItem", "NewsArticle", "MarketSignal"],
-  "Company Intelligence": ["Company", "BusinessModelCanvas", "BusinessSignal", "SustainabilitySignal", "SupplyChainSignal", "CompanyReadinessScore"],
+  "Market Intelligence": ["Industry", "Geography", "IndustryGeography", "PortersFiveForces", "PorterForce", "PestelAnalysis", "PestelFactor", "PESTELFactor", "SwotAnalysis", "SwotElement", "SWOTItem", "NewsArticle", "CompetitorClass", "MarketSizing", "MarketSignal"],
+  "Company Intelligence": ["Company", "Contact", "BusinessModelCanvas", "BmcBlock", "SasbClassification", "BusinessSignal", "SustainabilitySignal", "SupplyChainSignal", "SignalTranche", "CompanyReadinessScore", "ContactScore"],
   "Person Intelligence": ["PersonProfile", "WorkHistory", "WorkHistoryEntry", "PersonaMapping", "BigFiveProfile", "BigFiveTrait", "CommunicationStyle", "DomainExpertise", "DecisionPattern"],
-  "Product Intelligence": ["Brand", "Product", "Module", "Feature", "FeatureDiscovery", "BusinessAnalysis", "BRD", "FSD", "UserJourney", "UserStory", "Epic", "Deliverable", "Issue", "InformationArchitecture", "UIScreen", "PainPoint", "ValueClaim"],
-  "Sales Intelligence": ["Interaction", "DiscoveryCall", "DemoCall", "Meeting", "Transcript", "Objection", "CompetitorMention", "FeatureRequest"],
+  "Product Intelligence": ["Brand", "Product", "Module", "Feature", "PainPoint", "ValueClaim", "ProofPoint", "ProductNarrative", "UserJourney", "UserStory", "Epic", "Deliverable", "Issue", "FeatureDiscovery", "BusinessAnalysis", "BRD", "FSD", "InformationArchitecture", "UIScreen"],
+  "Sales Intelligence": ["Interaction", "DiscoveryCall", "DemoCall", "Meeting", "CallLog", "Email", "Transcript", "Objection", "Rebuttal", "CompetitorMention", "DemoTrack", "DemoCliffMoment", "SalesMotion", "DiscoveryQuestion", "FeatureRequest"],
   "PMF Layer": ["ICP", "ICPSegment", "Persona", "PMFMatrixCell", "TargetingRule", "SegmentationLogic", "MessagingPillar"],
-  "CRM Execution": ["FunnelStage", "Campaign", "Email", "CallLog", "Deal", "EngagementEvent", "Qualification", "DomainDeliverability", "Contact", "SequenceStep", "FollowUpRule"],
-  "ESG Intelligence": ["ESGDomain", "ESGCategory", "SDGTarget", "AssessmentNode", "MaturityLevel", "PerformanceIndicator", "EsgReadinessScore"],
-  "Cross-cutting": ["Organization", "Person", "Role", "Process", "Activity", "Metric", "Event", "Statement"],
+  "CRM Execution": ["FunnelStage", "Campaign", "CampaignSequence", "SequenceStep", "PersonalizationContext", "ChannelExecution", "SendingDomain", "Email", "CallLog", "Deal", "DealStage", "EngagementEvent", "Qualification", "DomainDeliverability", "Contact", "FollowUpRule", "ContactScore"],
+  "ESG Intelligence": ["ESGDomain", "EsgCategoryGroup", "ESGCategory", "SDGTarget", "AssessmentNode", "AssessmentScore", "CalculatedValue", "ReportingValue", "EsgPerformanceIndicator", "DisclosureStandard", "CategoryMaturity", "DomainMaturity", "MaturityLevel", "MaturityScore", "MaturityIndicator", "ResourceUnit", "WaterUsage", "WasteOutput", "EsgOperationalUnit", "EsgAction", "CausalRelationship", "EsgWeight", "EsgReadinessScore", "PerformanceIndicator"],
+  "Cross-cutting": ["Organization", "Person", "Role", "Process", "Activity", "Metric", "Event", "Statement", "ContradictionLog", "TermVersionLog", "TemporalInstant", "TemporalInterval", "AllenRelation", "DecayProfile", "StateTransitionRule", "StateLog", "FunnelStageTenure"],
+};
+
+export const LAYER_GROUPS: Record<string, { description: string; sublayers?: Record<string, string[]>; types: string[] }> = {
+  "L1: Market Context": {
+    description: "Macro-level market intelligence that contextualizes every company and person in the graph.",
+    types: ["Industry", "Geography", "IndustryGeography", "PortersFiveForces", "PorterForce", "PestelAnalysis", "PestelFactor", "SwotAnalysis", "SwotElement", "NewsArticle", "CompetitorClass", "MarketSizing", "MarketSignal"]
+  },
+  "L2: Company, Product & Sales Intelligence": {
+    description: "Three parallel intelligence sub-layers that analyze companies, products, and sales interactions.",
+    sublayers: {
+      "L2A: Company Intelligence": ["Company", "Contact", "BusinessModelCanvas", "BmcBlock", "SasbClassification", "BusinessSignal", "SustainabilitySignal", "SupplyChainSignal", "SignalTranche", "CompanyReadinessScore"],
+      "L2B: Product Intelligence": ["Brand", "Product", "Module", "Feature", "PainPoint", "ValueClaim", "ProofPoint", "ProductNarrative", "UserJourney", "UserStory", "Epic", "Deliverable", "Issue", "FeatureDiscovery", "BusinessAnalysis", "BRD", "FSD", "InformationArchitecture", "UIScreen"],
+      "L2C: Sales Intelligence": ["Interaction", "DiscoveryCall", "DemoCall", "Meeting", "CallLog", "Email", "Transcript", "Objection", "Rebuttal", "CompetitorMention", "DemoTrack", "DemoCliffMoment", "SalesMotion", "DiscoveryQuestion", "FeatureRequest"]
+    },
+    types: []
+  },
+  "L3: Person Intelligence": {
+    description: "Enriches every Contact with structured intelligence — work history, personality traits, communication preferences, and decision-making style.",
+    types: ["PersonProfile", "WorkHistory", "WorkHistoryEntry", "PersonaMapping", "BigFiveProfile", "BigFiveTrait", "CommunicationStyle", "DomainExpertise", "DecisionPattern"]
+  },
+  "L4: Convergence & Targeting (PMF)": {
+    description: "The convergence layer where market intelligence, company signals, person profiles, and product value claims feed into targeting decisions.",
+    types: ["ICP", "ICPSegment", "Persona", "PMFMatrixCell", "TargetingRule", "SegmentationLogic", "MessagingPillar"]
+  },
+  "L5: Action & Feedback": {
+    description: "CRM execution layer — campaigns, sequences, emails, deals, engagement analytics, and feedback loops back to PMF.",
+    types: ["FunnelStage", "Campaign", "CampaignSequence", "SequenceStep", "PersonalizationContext", "ChannelExecution", "SendingDomain", "Deal", "DealStage", "EngagementEvent", "Qualification", "DomainDeliverability", "FollowUpRule", "ContactScore"]
+  },
+  "L6: ESG & Sustainability Intelligence": {
+    description: "Cross-cutting ESG intelligence — taxonomy, SDG targets, maturity assessment, and resource data.",
+    types: ["ESGDomain", "EsgCategoryGroup", "ESGCategory", "SDGTarget", "AssessmentNode", "AssessmentScore", "CalculatedValue", "ReportingValue", "EsgPerformanceIndicator", "DisclosureStandard", "CategoryMaturity", "DomainMaturity", "MaturityLevel", "MaturityScore", "MaturityIndicator", "ResourceUnit", "WaterUsage", "WasteOutput", "EsgOperationalUnit", "EsgAction", "CausalRelationship", "EsgWeight", "EsgReadinessScore", "PerformanceIndicator"]
+  },
+  "Cross-cutting: Versioning": {
+    description: "Statement versioning with temporal bounds, confidence scoring, multi-source conflict resolution, and term lifecycle tracking.",
+    types: ["Statement", "ContradictionLog", "TermVersionLog"]
+  },
+  "Cross-cutting: Temporal": {
+    description: "Time-aware intelligence — decay profiles, state transitions, funnel stage tenure, and temporal interval reasoning.",
+    types: ["TemporalInstant", "TemporalInterval", "AllenRelation", "DecayProfile", "StateTransitionRule", "StateLog", "FunnelStageTenure"]
+  }
 };
 
 export const ONTOLOGY_PREDICATES = [
@@ -548,6 +640,99 @@ export const ONTOLOGY_PREDICATES = [
   "performedBy",
   "belongsTo",
   "relatedTo",
+  // Phase 2 — Layer 1: Market Context
+  "hasPortersFiveForces",
+  "hasPestel",
+  "hasSwot",
+  "hasForce",
+  "hasFactor",
+  "hasElement",
+  "relatedToIndustry",
+  "relatedToGeography",
+  "operatesInIndustry",
+  "locatedInGeography",
+  // Phase 2 — Layer 2A: Company Intelligence
+  "hasBmc",
+  "hasSasbClassification",
+  "hasBusinessSignal",
+  "hasSustainabilitySignal",
+  "hasSupplyChainSignal",
+  "derivedFromFramework",
+  "hasCompanyReadinessScore",
+  // Phase 2 — Layer 2B: Product Intelligence
+  "hasProofPoint",
+  "discoveredVia",
+  "analyzedIn",
+  "specifiedIn",
+  "detailedIn",
+  "differentiatesFrom",
+  // Phase 2 — Layer 2C: Sales Intelligence
+  "extractsCompetitorMention",
+  // Phase 2 — Layer 3: Person Intelligence
+  "hasWorkHistoryEntry",
+  "hasBigFiveTrait",
+  "hasPersonaMapping",
+  "worksAtCompany",
+  "workedAtCompany",
+  "workedInIndustry",
+  // Phase 2 — Layer 4: Convergence & Targeting (PMF)
+  "matchesSegment",
+  "derivedFromPmf",
+  "hasMessagingPillar",
+  "hasBuyerRole",
+  "belongsToIcp",
+  // Phase 2 — Layer 5: Action & Feedback
+  "hasSequenceStep",
+  "assemblesContext",
+  "usesMessagingPillar",
+  "usesCompanySignals",
+  "usesPersonProfile",
+  "usesValueClaim",
+  "executesOnChannel",
+  "usesSendingDomain",
+  "hasEngagementEvent",
+  "triggersFollowUp",
+  "nextStep",
+  "updatesScore",
+  "atDealStage",
+  "feedsBackToPmf",
+  "hasContactScore",
+  // Phase 2 — Layer 6: ESG & Sustainability Intelligence
+  "hasDomain",
+  "impactsSdg",
+  "hasEsgCategory",
+  "hasAssessmentValue",
+  "isDerivedFromIndicator",
+  "guidesAction",
+  "hasRecommendedAction",
+  "hasCurrentCM",
+  "hasTargetCM",
+  "hasMaturityScore",
+  "meetsMI",
+  "consumesWater",
+  "generatesWaste",
+  "hasWeight",
+  "hasCause",
+  "hasEsgAssessment",
+  "hasOperationalUnit",
+  "esgMaturityFeedsSignal",
+  "sdgAlignmentInforms",
+  "esgCategoryAligns",
+  "contributesToDisclosure",
+  // Phase 2 — Cross-cutting: Versioning
+  "hasStatement",
+  "supersededBy",
+  "contradictsStatement",
+  "resolvedWithWinner",
+  "deprecatedInFavorOf",
+  // Phase 2 — Cross-cutting: Temporal
+  "hasDecayProfile",
+  "initiatesFluent",
+  "terminatesFluent",
+  "hasFunnelStageTenure",
+  "tenureInStage",
+  "hasStateLog",
+  "hasStateTransitionRule",
 ] as const;
 
 export type OntologyPredicate = (typeof ONTOLOGY_PREDICATES)[number];

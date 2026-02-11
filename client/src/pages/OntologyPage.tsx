@@ -1,5 +1,10 @@
 import { useMemo, useRef, useState } from "react";
-import { FileUp, ShieldCheck, TriangleAlert, Loader2, RefreshCw, FileText, ChevronDown, ChevronRight, ArrowRight, Network, Target, Users, Megaphone, BarChart3, FlaskConical, ShoppingCart, Globe } from "lucide-react";
+import {
+  FileUp, ShieldCheck, TriangleAlert, Loader2, RefreshCw, FileText,
+  ChevronDown, ChevronRight, ArrowRight, BarChart3, Network, Target,
+  Users, Megaphone, FlaskConical, Globe, Building2, Phone, Leaf,
+  GitBranch, Clock, Layers,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -7,133 +12,404 @@ import LoadingScreen from "@/components/LoadingScreen";
 import EmptyState from "@/components/EmptyState";
 import { useOntology, useUpsertOntology } from "@/hooks/use-ontology";
 import { useToast } from "@/hooks/use-toast";
+import { ONTOLOGY_PREDICATES } from "@shared/schema";
 
-const DOMAINS = [
+const LAYERS = [
   {
-    name: "PMF Central",
-    icon: Target,
-    description: "The heart of the ontology. ProductMarketFit is the dominant hub node that everything connects to. Evidence and scoring nodes quantify how well product meets market needs.",
-    color: "#8B5CF6",
+    name: "L1: Market Context",
+    icon: Globe,
+    description: "Macro-level market intelligence that contextualizes every company and person. Porter's Five Forces, PESTEL analysis, SWOT, industry x geography matrix, and news signals.",
+    color: "#EF4444",
     types: [
-      { name: "ProductMarketFit", color: "#8B5CF6", desc: "Central hub. Represents the degree of fit between a product and its target market." },
-      { name: "PMFEvidence", color: "#A78BFA", desc: "Qualitative or quantitative proof supporting (or refuting) product-market fit." },
-      { name: "PMFScore", color: "#7C3AED", desc: "A scored assessment of PMF strength, linked to metrics for measurement." },
+      { name: "Industry", color: "#EF4444", desc: "A business sector or vertical market (e.g., Pharma, FinTech, Manufacturing)." },
+      { name: "Geography", color: "#F97316", desc: "A geographic region or market area." },
+      { name: "IndustryGeography", color: "#DC2626", desc: "Industry x Geography intersection — the primary market context unit." },
+      { name: "PortersFiveForces", color: "#B91C1C", desc: "Porter's Five Forces analysis for an Industry x Geography." },
+      { name: "PorterForce", color: "#DC2626", desc: "One of the 5 competitive forces (supplier power, buyer power, rivalry, substitutes, new entrants)." },
+      { name: "PestelAnalysis", color: "#C2410C", desc: "PESTEL macro-environment analysis." },
+      { name: "PestelFactor", color: "#EA580C", desc: "One of the 6 PESTEL dimensions (Political, Economic, Social, Technological, Environmental, Legal)." },
+      { name: "SwotAnalysis", color: "#D97706", desc: "SWOT analysis for an industry/geography or company." },
+      { name: "SwotElement", color: "#F59E0B", desc: "A single Strength, Weakness, Opportunity, or Threat." },
+      { name: "NewsArticle", color: "#F87171", desc: "A news item tagged to industries, geographies, and companies." },
+      { name: "MarketSignal", color: "#FBBF24", desc: "A market-level signal derived from news or macro analysis." },
+      { name: "CompetitorClass", color: "#E11D48", desc: "A competitor category for competitive positioning." },
+      { name: "MarketSizing", color: "#FBBF24", desc: "TAM/SAM/SOM market size estimates." },
     ],
   },
   {
-    name: "Product",
+    name: "L2A: Company Intelligence",
+    icon: Building2,
+    description: "Company firmographics, BMC analysis, SASB classification, three signal tranches (business, sustainability, supply chain), and composite readiness scoring.",
+    color: "#F59E0B",
+    types: [
+      { name: "Company", color: "#F59E0B", desc: "A company entity with firmographics, contacts, and intelligence signals." },
+      { name: "Contact", color: "#E879F9", desc: "A person associated with a company in the CRM." },
+      { name: "BusinessModelCanvas", color: "#D97706", desc: "Business Model Canvas analysis for a company." },
+      { name: "BmcBlock", color: "#78350F", desc: "One of the 9 BMC building blocks." },
+      { name: "SasbClassification", color: "#A16207", desc: "SASB materiality classification for ESG reporting." },
+      { name: "BusinessSignal", color: "#B45309", desc: "Tranche 1: Business signals from Porter's, BMC, news." },
+      { name: "SustainabilitySignal", color: "#92400E", desc: "Tranche 2: Sustainability signals from SASB and ESG frameworks." },
+      { name: "SupplyChainSignal", color: "#CA8A04", desc: "Tranche 3: Supply chain intelligence signals." },
+      { name: "SignalTranche", color: "#854D0E", desc: "Signal grouping container (Tranche 1/2/3)." },
+      { name: "CompanyReadinessScore", color: "#EAB308", desc: "Composite readiness score from all 3 signal tranches." },
+      { name: "ContactScore", color: "#D97706", desc: "Engagement-weighted score for a contact." },
+    ],
+  },
+  {
+    name: "L2B: Product Intelligence",
     icon: FlaskConical,
-    description: "Captures what is being built and tested. Products have versions, features address pain points, and experiments validate assumptions.",
+    description: "Product hierarchy: Brand \u2192 Product \u2192 Module \u2192 Feature. Features solve PainPoints and enable ValueClaims. Full discovery-to-spec traceability chain.",
     color: "#3B82F6",
     types: [
-      { name: "Product", color: "#6366F1", desc: "A product or service offering being evaluated for market fit." },
-      { name: "ProductVersion", color: "#818CF8", desc: "A specific release or iteration of a product." },
-      { name: "Feature", color: "#3B82F6", desc: "A capability or function of the product that delivers value." },
-      { name: "UserStory", color: "#60A5FA", desc: "A requirement described from the end-user's perspective." },
-      { name: "PainPoint", color: "#EF4444", desc: "A problem or frustration experienced by users that the product aims to solve." },
-      { name: "Benefit", color: "#22C55E", desc: "A positive outcome or value delivered to users." },
-      { name: "Experiment", color: "#14B8A6", desc: "A structured test designed to validate a hypothesis about PMF." },
-      { name: "UsabilityTest", color: "#2DD4BF", desc: "A session observing real users interacting with the product." },
-      { name: "Prototype", color: "#06B6D4", desc: "An early model of the product used for testing and feedback." },
+      { name: "Brand", color: "#6366F1", desc: "A product brand (Onesource, Snowkap, Procure)." },
+      { name: "Product", color: "#3B82F6", desc: "A product or service offering." },
+      { name: "Module", color: "#818CF8", desc: "A functional module within a product." },
+      { name: "Feature", color: "#60A5FA", desc: "A specific capability of a product module." },
+      { name: "PainPoint", color: "#DC2626", desc: "A customer pain point that features solve." },
+      { name: "ValueClaim", color: "#22C55E", desc: "A benefit statement that features enable." },
+      { name: "ProofPoint", color: "#4338CA", desc: "Evidence backing a value claim." },
+      { name: "UserJourney", color: "#2563EB", desc: "End-to-end user experience flow." },
+      { name: "UserStory", color: "#1D4ED8", desc: "A requirement from the user's perspective." },
+      { name: "Epic", color: "#1E40AF", desc: "A large user story or feature group." },
+      { name: "FeatureDiscovery", color: "#93C5FD", desc: "Discovery phase artifact for a feature." },
+      { name: "BusinessAnalysis", color: "#4F46E5", desc: "Business analysis document." },
+      { name: "BRD", color: "#4338CA", desc: "Business Requirements Document." },
+      { name: "FSD", color: "#3730A3", desc: "Functional Specification Document." },
+      { name: "InformationArchitecture", color: "#312E81", desc: "Information architecture specification." },
+      { name: "UIScreen", color: "#4338CA", desc: "A UI screen design or wireframe." },
+      { name: "Deliverable", color: "#6366F1", desc: "A project deliverable artifact." },
+      { name: "Issue", color: "#EF4444", desc: "A tracked issue or bug." },
+      { name: "ProductNarrative", color: "#312E81", desc: "A narrative framing for product positioning." },
     ],
   },
   {
-    name: "Core Entities",
+    name: "L2C: Sales Intelligence",
+    icon: Phone,
+    description: "Sales interactions, call transcripts, NLP-extracted objections, feature requests, and competitor mentions. Enriches Company and Person intelligence.",
+    color: "#06B6D4",
+    types: [
+      { name: "Interaction", color: "#06B6D4", desc: "A recorded sales interaction (call, meeting, demo)." },
+      { name: "DiscoveryCall", color: "#0891B2", desc: "An initial discovery call with a prospect." },
+      { name: "DemoCall", color: "#0E7490", desc: "A product demonstration call." },
+      { name: "Meeting", color: "#155E75", desc: "A scheduled meeting." },
+      { name: "Transcript", color: "#22D3EE", desc: "Text transcript of an interaction." },
+      { name: "Objection", color: "#F43F5E", desc: "A sales objection extracted from transcripts." },
+      { name: "Rebuttal", color: "#0D9488", desc: "A counter-argument to an objection." },
+      { name: "CompetitorMention", color: "#E11D48", desc: "A competitor reference extracted from transcripts." },
+      { name: "FeatureRequest", color: "#67E8F9", desc: "A feature request from sales conversations." },
+      { name: "DemoTrack", color: "#14B8A6", desc: "A demo flow track demonstrating specific product capabilities." },
+      { name: "DemoCliffMoment", color: "#2DD4BF", desc: "A critical moment in a demo where interest drops or spikes." },
+      { name: "SalesMotion", color: "#0F766E", desc: "A repeatable sales motion pattern (inbound, outbound, partner-led)." },
+      { name: "DiscoveryQuestion", color: "#115E59", desc: "A structured discovery question for qualifying prospects." },
+      { name: "CallLog", color: "#67E8F9", desc: "A log entry for a call interaction." },
+    ],
+  },
+  {
+    name: "L3: Person Intelligence",
     icon: Users,
-    description: "Foundational building blocks. Actors, organizations, processes, and events that appear across all business domains.",
-    color: "#F97316",
+    description: "Structured intelligence profiles: work history, Big Five personality traits, communication style, domain expertise, decision patterns. Enables true personalization.",
+    color: "#84CC16",
     types: [
-      { name: "Actor", color: "#F97316", desc: "Any person or system that performs actions within the domain." },
-      { name: "Person", color: "#FB923C", desc: "An individual human participant (customer, stakeholder, team member)." },
-      { name: "Organization", color: "#F59E0B", desc: "A company, team, or institutional entity." },
-      { name: "Role", color: "#FBBF24", desc: "A function or position held by an actor within an organization." },
-      { name: "Process", color: "#EAB308", desc: "A repeatable sequence of activities producing an outcome." },
-      { name: "Activity", color: "#D97706", desc: "A single action or step within a process." },
-      { name: "Artifact", color: "#4F46E5", desc: "A document, deliverable, or tangible output of work." },
-      { name: "Metric", color: "#10B981", desc: "A quantitative measure used to track performance or progress." },
-      { name: "State", color: "#84CC16", desc: "A condition or status that an entity can be in at a point in time." },
-      { name: "Event", color: "#F43F5E", desc: "A notable occurrence that triggers state changes or actions." },
+      { name: "PersonProfile", color: "#84CC16", desc: "Comprehensive intelligence profile for a person." },
+      { name: "WorkHistory", color: "#65A30D", desc: "Career history container for a person." },
+      { name: "WorkHistoryEntry", color: "#4D7C0F", desc: "A single career entry (company, role, tenure)." },
+      { name: "PersonaMapping", color: "#A3E635", desc: "Mapping of a person to a buyer persona." },
+      { name: "BigFiveProfile", color: "#BEF264", desc: "OCEAN personality assessment (inferred from interactions)." },
+      { name: "BigFiveTrait", color: "#D9F99D", desc: "One of the 5 OCEAN traits with score." },
+      { name: "CommunicationStyle", color: "#FACC15", desc: "Inferred communication preference (analytical, expressive, etc.)." },
+      { name: "DomainExpertise", color: "#FDE047", desc: "Inferred areas of professional expertise." },
+      { name: "DecisionPattern", color: "#FEF08A", desc: "Inferred decision-making style (consensus, authority, committee)." },
     ],
   },
   {
-    name: "CRM & Sales",
-    icon: ShoppingCart,
-    description: "Customer relationship management. Tracks leads through the sales pipeline from first contact to closed opportunity.",
-    color: "#0EA5E9",
+    name: "L4: Convergence & Targeting",
+    icon: Target,
+    description: "The PMF convergence layer. ICP segments, personas, PMF matrix cells, targeting rules, and messaging pillars. Where intelligence becomes actionable.",
+    color: "#8B5CF6",
     types: [
-      { name: "Lead", color: "#0EA5E9", desc: "A potential customer who has shown initial interest." },
-      { name: "Contact", color: "#38BDF8", desc: "A known individual associated with a lead or account." },
-      { name: "Account", color: "#0284C7", desc: "A company or entity in the CRM system." },
-      { name: "Opportunity", color: "#059669", desc: "A qualified sales deal with estimated value and close date." },
-      { name: "SalesRep", color: "#D946EF", desc: "A salesperson responsible for managing opportunities." },
-      { name: "Interaction", color: "#C084FC", desc: "A recorded touchpoint between sales and a prospect (call, email, demo)." },
+      { name: "ICP", color: "#8B5CF6", desc: "Ideal Customer Profile definition." },
+      { name: "ICPSegment", color: "#A78BFA", desc: "A specific segment within an ICP." },
+      { name: "Persona", color: "#7C3AED", desc: "A buyer persona (Economic Buyer, Champion, Power User, etc.)." },
+      { name: "PMFMatrixCell", color: "#6D28D9", desc: "A cell in the Product x Segment x Persona PMF matrix." },
+      { name: "TargetingRule", color: "#5B21B6", desc: "A rule that triggers campaigns based on segment + signals." },
+      { name: "SegmentationLogic", color: "#C4B5FD", desc: "Logic defining how companies are assigned to segments." },
+      { name: "MessagingPillar", color: "#DDD6FE", desc: "A core messaging theme for a segment (segment-level personalization)." },
     ],
   },
   {
-    name: "GTM & Operations",
+    name: "L5: Action & Feedback",
     icon: Megaphone,
-    description: "Go-to-market strategy. Defines how the product reaches customers through sales plays, partnerships, and budget allocation.",
+    description: "CRM execution layer. Campaigns, sequences, personalized emails, deals, engagement events, funnel stages, and feedback loops back to PMF.",
     color: "#EC4899",
     types: [
-      { name: "GTMStrategy", color: "#EC4899", desc: "An overarching plan for bringing a product to market." },
-      { name: "SalesPlay", color: "#F472B6", desc: "A specific tactical approach for a segment or use case." },
-      { name: "ChannelPartner", color: "#FB7185", desc: "An external partner who helps distribute or sell the product." },
-      { name: "Budget", color: "#FCA5A1", desc: "Financial resources allocated to GTM activities." },
+      { name: "FunnelStage", color: "#EC4899", desc: "A stage in the sales funnel (MQL, SQL, SAL, etc.)." },
+      { name: "Campaign", color: "#F472B6", desc: "A marketing or sales campaign." },
+      { name: "CampaignSequence", color: "#A21CAF", desc: "An automated sequence of outreach steps within a campaign." },
+      { name: "SequenceStep", color: "#D946EF", desc: "A single step in a campaign sequence." },
+      { name: "PersonalizationContext", color: "#86198F", desc: "3-tier context assembly: segment messaging + company signals + person profile." },
+      { name: "Email", color: "#BE185D", desc: "An outreach email targeting a contact." },
+      { name: "ChannelExecution", color: "#9333EA", desc: "Execution of outreach on a specific channel." },
+      { name: "Deal", color: "#FB7185", desc: "A sales deal with stage, value, and probability." },
+      { name: "EngagementEvent", color: "#FDA4AF", desc: "A recorded engagement (open, click, reply, meeting)." },
+      { name: "FollowUpRule", color: "#C026D3", desc: "An automated follow-up rule based on engagement." },
+      { name: "SendingDomain", color: "#7E22CE", desc: "An email sending domain for deliverability management." },
+      { name: "DealStage", color: "#F472B6", desc: "A stage in the deal pipeline." },
+      { name: "Qualification", color: "#DB2777", desc: "A lead/deal qualification assessment." },
+      { name: "DomainDeliverability", color: "#A855F7", desc: "Deliverability metrics for a sending domain." },
     ],
   },
   {
-    name: "Multi-Channel Marketing",
-    icon: Network,
-    description: "Marketing execution across channels. Campaigns run on channels through touchpoints, with attribution models measuring effectiveness.",
-    color: "#34D399",
+    name: "L6: ESG & Sustainability",
+    icon: Leaf,
+    description: "Cross-cutting ESG intelligence. Taxonomy (E/S/G domains \u2192 category groups \u2192 categories), SDG targets, maturity assessment (Levels 0-4), and resource data.",
+    color: "#10B981",
     types: [
-      { name: "Channel", color: "#34D399", desc: "A medium for reaching customers (email, social, paid ads, events)." },
-      { name: "Campaign", color: "#4ADE80", desc: "A coordinated marketing initiative with goals and timeline." },
-      { name: "Touchpoint", color: "#86EFAC", desc: "A single point of interaction between brand and audience." },
-      { name: "CreativeAsset", color: "#A855F7", desc: "Content produced for marketing (ad copy, images, videos)." },
-      { name: "AttributionModel", color: "#E879F9", desc: "A framework for assigning credit to marketing channels for conversions." },
+      { name: "ESGDomain", color: "#10B981", desc: "Top-level ESG domain: Environmental, Social, or Governance." },
+      { name: "EsgCategoryGroup", color: "#047857", desc: "A group of ESG categories within a domain." },
+      { name: "ESGCategory", color: "#059669", desc: "A specific ESG assessment category." },
+      { name: "SDGTarget", color: "#047857", desc: "A UN Sustainable Development Goal target." },
+      { name: "AssessmentNode", color: "#065F46", desc: "An ESG assessment for an operational unit." },
+      { name: "CategoryMaturity", color: "#10B981", desc: "Current vs. target maturity level for an ESG category." },
+      { name: "MaturityLevel", color: "#34D399", desc: "A maturity level (0-4) in the ESG maturity model." },
+      { name: "EsgReadinessScore", color: "#A7F3D0", desc: "Composite ESG readiness score for a company." },
+      { name: "PerformanceIndicator", color: "#6EE7B7", desc: "A quantitative ESG performance indicator." },
+      { name: "AssessmentScore", color: "#064E3B", desc: "A scored assessment within an ESG evaluation." },
+      { name: "CalculatedValue", color: "#065F46", desc: "A derived/calculated ESG metric value." },
+      { name: "ReportingValue", color: "#059669", desc: "A value reported for ESG disclosure." },
+      { name: "EsgPerformanceIndicator", color: "#34D399", desc: "A specific ESG performance measurement indicator." },
+      { name: "DisclosureStandard", color: "#6EE7B7", desc: "An ESG disclosure standard (GRI, SASB, TCFD)." },
+      { name: "DomainMaturity", color: "#047857", desc: "Overall maturity level for an ESG domain." },
+      { name: "MaturityScore", color: "#059669", desc: "A numerical maturity score." },
+      { name: "MaturityIndicator", color: "#34D399", desc: "An indicator contributing to maturity assessment." },
+      { name: "ResourceUnit", color: "#A7F3D0", desc: "A unit of resource consumption measurement." },
+      { name: "WaterUsage", color: "#0EA5E9", desc: "Water consumption data for an operational unit." },
+      { name: "WasteOutput", color: "#F97316", desc: "Waste generation data for an operational unit." },
+      { name: "EsgOperationalUnit", color: "#065F46", desc: "An operational unit (facility, site) subject to ESG assessment." },
+      { name: "EsgAction", color: "#10B981", desc: "A recommended action to improve ESG performance." },
+      { name: "CausalRelationship", color: "#059669", desc: "A cause-effect relationship between ESG factors." },
+      { name: "EsgWeight", color: "#34D399", desc: "A weighting factor for ESG scoring." },
     ],
   },
   {
-    name: "Research & Data",
-    icon: Globe,
-    description: "Market intelligence. Geographic and industry context, company and person profiles, surveys, and data sources that inform PMF decisions.",
-    color: "#0891B2",
+    name: "Versioning (Cross-cutting)",
+    icon: GitBranch,
+    description: "Statement versioning with temporal bounds, confidence scoring, multi-source conflict resolution, and term lifecycle tracking.",
+    color: "#6B7280",
     types: [
-      { name: "Geography", color: "#F97316", desc: "A geographic region or market area." },
-      { name: "Industry", color: "#EA580C", desc: "A business sector or vertical market." },
-      { name: "CompanyProfile", color: "#0891B2", desc: "A detailed profile of a company in the market landscape." },
-      { name: "PersonProfile", color: "#0E7490", desc: "A detailed profile of an individual (customer, competitor contact)." },
-      { name: "Survey", color: "#7C3AED", desc: "A structured data collection instrument for gathering feedback." },
-      { name: "Dataset", color: "#6D28D9", desc: "A collection of structured data used for analysis." },
-      { name: "DataSource", color: "#5B21B6", desc: "An origin or provider of data (API, database, third-party feed)." },
+      { name: "Statement", color: "#6B7280", desc: "A versioned fact assertion with validFrom/validTo, confidence, and source system." },
+      { name: "ContradictionLog", color: "#EF4444", desc: "Records conflicting assertions about the same entity+property across sources." },
+      { name: "TermVersionLog", color: "#9CA3AF", desc: "Tracks term lifecycle (created, renamed, deprecated, removed)." },
+    ],
+  },
+  {
+    name: "Temporal (Cross-cutting)",
+    icon: Clock,
+    description: "Time-aware intelligence: signal freshness via decay profiles, state transition validity, funnel stage velocity, and temporal interval reasoning.",
+    color: "#6366F1",
+    types: [
+      { name: "DecayProfile", color: "#F59E0B", desc: "Configurable decay function (exponential/linear/step/sigmoid) with half-life for signal freshness." },
+      { name: "StateTransitionRule", color: "#EAB308", desc: "Rules governing valid state transitions (e.g., funnel stage progression)." },
+      { name: "StateLog", color: "#D97706", desc: "Event calculus fluent \u2014 records when states are initiated/terminated." },
+      { name: "FunnelStageTenure", color: "#EC4899", desc: "Tracks time spent in each funnel stage for velocity analysis." },
+      { name: "TemporalInstant", color: "#6366F1", desc: "A specific point in time." },
+      { name: "TemporalInterval", color: "#818CF8", desc: "A time interval with start and end." },
+      { name: "AllenRelation", color: "#A78BFA", desc: "An Allen temporal relation (before, during, overlaps, meets, etc.)." },
     ],
   },
 ];
 
-const PREDICATES = [
-  { name: "contributesToPMF", from: "Any node", to: "ProductMarketFit", desc: "Indicates that a node (Feature, Campaign, etc.) contributes evidence or value toward product-market fit." },
-  { name: "hasEvidence", from: "ProductMarketFit", to: "PMFEvidence", desc: "Links a PMF assessment to its supporting evidence." },
-  { name: "evidenceSupports", from: "PMFEvidence", to: "ProductMarketFit", desc: "Reverse link: evidence supporting a PMF claim." },
-  { name: "hasPMFScore", from: "Any node", to: "PMFScore", desc: "Associates a scored PMF assessment with an entity." },
-  { name: "measuredBy", from: "PMFScore", to: "Metric", desc: "Connects a PMF score to the metric used to calculate it." },
-  { name: "addresses", from: "Feature", to: "PainPoint", desc: "A feature that directly solves a user pain point." },
-  { name: "satisfies", from: "Feature", to: "UserStory", desc: "A feature fulfilling a user story requirement." },
-  { name: "testedBy", from: "Feature", to: "Experiment", desc: "A feature validated through an experiment." },
-  { name: "elicitedFrom", from: "UserStory", to: "Person", desc: "A user story gathered from a specific person." },
-  { name: "playsRole", from: "Person", to: "Role", desc: "A person holding a particular role." },
-  { name: "worksAt", from: "Person", to: "Organization", desc: "Employment relationship." },
-  { name: "ownsOpportunity", from: "SalesRep", to: "Opportunity", desc: "A sales rep responsible for a deal." },
-  { name: "definesPlay", from: "GTMStrategy", to: "SalesPlay", desc: "A GTM strategy that includes a particular sales play." },
-  { name: "allocatesBudget", from: "GTMStrategy", to: "Budget", desc: "Budget allocation within a go-to-market strategy." },
-  { name: "runsCampaign", from: "Channel", to: "Campaign", desc: "A campaign executed through a specific channel." },
-  { name: "occursOn", from: "Touchpoint", to: "Channel", desc: "A touchpoint happening on a particular channel." },
-  { name: "performedBy", from: "Activity", to: "Actor", desc: "An activity carried out by an actor." },
-  { name: "hasOutcome", from: "Process", to: "Artifact", desc: "The output or deliverable of a process." },
-  { name: "operatesIn", from: "Organization", to: "Industry", desc: "An organization active in an industry vertical." },
-  { name: "locatedIn", from: "Organization", to: "Geography", desc: "Geographic location of an organization." },
-  { name: "providedBy", from: "Dataset", to: "DataSource", desc: "Origin of a dataset." },
+const CROSS_LAYER_LINKS = [
+  { from: "L1", to: "L2", predicates: ["contextualizesMarketFor", "operatesInIndustry", "locatedInGeography", "relatedToCompany"], desc: "Market context enriches company intelligence" },
+  { from: "L2A", to: "L3", predicates: ["hasContact", "hasPersonProfile"], desc: "Company contacts feed person intelligence" },
+  { from: "L2A", to: "L4", predicates: ["matchesSegment", "hasCompanyReadinessScore"], desc: "Company signals feed targeting" },
+  { from: "L2B", to: "L4", predicates: ["resonatesWithPersona", "enablesValueClaim"], desc: "Product value claims feed PMF convergence" },
+  { from: "L2C", to: "L2A/L3", predicates: ["aboutCompany", "extractsFeatureRequest", "extractsObjection"], desc: "Sales transcripts enrich company and person data" },
+  { from: "L3", to: "L4", predicates: ["mapsToPersona", "hasContactScore"], desc: "Person intelligence feeds persona assignment" },
+  { from: "L4", to: "L5", predicates: ["triggersCampaign", "hasMessagingPillar"], desc: "Targeting rules trigger CRM campaigns" },
+  { from: "L5", to: "L4/L2", predicates: ["feedsBackToPmf", "updatesScore"], desc: "Engagement analytics feed back to PMF and company scores" },
+  { from: "L2A", to: "L6", predicates: ["hasEsgAssessment", "hasCategoryMaturity", "hasOperationalUnit"], desc: "Companies have ESG assessments" },
+  { from: "L6", to: "L2A/L4", predicates: ["esgMaturityFeedsSignal", "sdgAlignmentInforms", "esgCategoryAligns"], desc: "ESG maturity enriches company signals and targeting" },
 ];
+
+const PREDICATE_GROUPS: { label: string; predicates: string[] }[] = (() => {
+  const groups: { label: string; predicates: string[] }[] = [];
+  let current: { label: string; predicates: string[] } = { label: "General", predicates: [] };
+
+  const source = ONTOLOGY_PREDICATES as readonly string[];
+  const commentMap: Record<number, string> = {};
+
+  const rawLines = `contextualizesMarketFor
+hasIndustry
+hasGeography
+hasPorterForce
+hasPESTELFactor
+hasSWOTItem
+hasSignal
+informsSignal
+hasContact
+hasPersonProfile
+hasWorkHistory
+hasBigFiveProfile
+infersCommunicationStyle
+infersDomainExpertise
+infersDecisionPattern
+mapsToPersona
+hasProduct
+hasModule
+hasFeature
+hasUserStory
+hasEpic
+solvesPainPoint
+enablesValueClaim
+resonatesWithPersona
+hasTranscript
+extractsObjection
+extractsFeatureRequest
+linksToFeature
+aboutCompany
+mapsToICPSegment
+combinesProduct
+combinesSegment
+derivedFromPMF
+triggersCampaign
+sendsEmail
+targetsContact
+progressesThrough
+convertsToDeal
+feedsBackToPMF
+hasCategoryGroup
+contributesToSDG
+hasAssessmentNode
+meetsPerformanceIndicator
+hasCategoryMaturity
+enrichedByESG
+contributesToPMF
+hasEvidence
+measuredBy
+addresses
+performedBy
+belongsTo
+relatedTo
+hasPortersFiveForces
+hasPestel
+hasSwot
+hasForce
+hasFactor
+hasElement
+relatedToIndustry
+relatedToGeography
+operatesInIndustry
+locatedInGeography
+hasBmc
+hasSasbClassification
+hasBusinessSignal
+hasSustainabilitySignal
+hasSupplyChainSignal
+derivedFromFramework
+hasCompanyReadinessScore
+hasProofPoint
+discoveredVia
+analyzedIn
+specifiedIn
+detailedIn
+differentiatesFrom
+extractsCompetitorMention
+hasWorkHistoryEntry
+hasBigFiveTrait
+hasPersonaMapping
+worksAtCompany
+workedAtCompany
+workedInIndustry
+matchesSegment
+derivedFromPmf
+hasMessagingPillar
+hasBuyerRole
+belongsToIcp
+hasSequenceStep
+assemblesContext
+usesMessagingPillar
+usesCompanySignals
+usesPersonProfile
+usesValueClaim
+executesOnChannel
+usesSendingDomain
+hasEngagementEvent
+triggersFollowUp
+nextStep
+updatesScore
+atDealStage
+feedsBackToPmf
+hasContactScore
+hasDomain
+impactsSdg
+hasEsgCategory
+hasAssessmentValue
+isDerivedFromIndicator
+guidesAction
+hasRecommendedAction
+hasCurrentCM
+hasTargetCM
+hasMaturityScore
+meetsMI
+consumesWater
+generatesWaste
+hasWeight
+hasCause
+hasEsgAssessment
+hasOperationalUnit
+esgMaturityFeedsSignal
+sdgAlignmentInforms
+esgCategoryAligns
+contributesToDisclosure
+hasStatement
+supersededBy
+contradictsStatement
+resolvedWithWinner
+deprecatedInFavorOf
+hasDecayProfile
+initiatesFluent
+terminatesFluent
+hasFunnelStageTenure
+tenureInStage
+hasStateLog
+hasStateTransitionRule`;
+
+  void rawLines;
+
+  const layerBoundaries: [string, string][] = [
+    ["L1: Market Context", "hasPortersFiveForces"],
+    ["L2A: Company Intelligence", "hasBmc"],
+    ["L2B: Product Intelligence", "hasProofPoint"],
+    ["L2C: Sales Intelligence", "extractsCompetitorMention"],
+    ["L3: Person Intelligence", "hasWorkHistoryEntry"],
+    ["L4: Convergence & Targeting", "matchesSegment"],
+    ["L5: Action & Feedback", "hasSequenceStep"],
+    ["L6: ESG & Sustainability", "hasDomain"],
+    ["Versioning", "hasStatement"],
+    ["Temporal", "hasDecayProfile"],
+  ];
+
+  const boundaryMap = new Map<string, string>();
+  for (const [label, pred] of layerBoundaries) {
+    boundaryMap.set(pred, label);
+  }
+
+  for (const pred of source) {
+    const newLabel = boundaryMap.get(pred);
+    if (newLabel) {
+      if (current.predicates.length > 0) {
+        groups.push(current);
+      }
+      current = { label: newLabel, predicates: [] };
+    }
+    current.predicates.push(pred);
+  }
+  if (current.predicates.length > 0) {
+    groups.push(current);
+  }
+
+  return groups;
+})();
 
 function TypePill({ name, color }: { name: string; color: string }) {
   return (
@@ -148,37 +424,40 @@ function TypePill({ name, color }: { name: string; color: string }) {
   );
 }
 
-function DomainSection({ domain, defaultOpen }: { domain: typeof DOMAINS[number]; defaultOpen?: boolean }) {
+function LayerSection({ layer, defaultOpen }: { layer: typeof LAYERS[number]; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen ?? false);
-  const Icon = domain.icon;
+  const Icon = layer.icon;
 
   return (
-    <div className="glass-panel-soft border-card-border/70 overflow-visible" data-testid={`domain-${domain.name.replace(/\s+/g, "-").toLowerCase()}`}>
+    <div className="glass-panel-soft border-card-border/70 overflow-visible" data-testid={`layer-${layer.name.replace(/\s+/g, "-").toLowerCase()}`}>
       <button
         className="w-full flex items-center gap-3 p-4 text-left"
         onClick={() => setOpen(!open)}
-        data-testid={`btn-toggle-domain-${domain.name.replace(/\s+/g, "-").toLowerCase()}`}
+        data-testid={`btn-toggle-layer-${layer.name.replace(/\s+/g, "-").toLowerCase()}`}
       >
         <div
           className="h-9 w-9 rounded-xl grid place-items-center shrink-0"
-          style={{ backgroundColor: domain.color + "18", border: `1px solid ${domain.color}25` }}
+          style={{ backgroundColor: layer.color + "18", border: `1px solid ${layer.color}25` }}
         >
-          <Icon className="h-4 w-4" style={{ color: domain.color }} />
+          <Icon className="h-4 w-4" style={{ color: layer.color }} />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-sm font-semibold">{domain.name}</div>
-          <div className="text-xs text-muted-foreground line-clamp-1">{domain.description}</div>
+          <div className="text-sm font-semibold">{layer.name}</div>
+          <div className="text-xs text-muted-foreground line-clamp-1">{layer.description}</div>
         </div>
-        <div className="shrink-0 text-muted-foreground">
-          {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-[11px] text-muted-foreground">{layer.types.length} types</span>
+          <span className="text-muted-foreground">
+            {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+          </span>
         </div>
       </button>
 
       {open && (
         <div className="px-4 pb-4 space-y-2">
-          <p className="text-xs text-muted-foreground leading-relaxed">{domain.description}</p>
+          <p className="text-xs text-muted-foreground leading-relaxed">{layer.description}</p>
           <div className="space-y-1.5">
-            {domain.types.map((t) => (
+            {layer.types.map((t) => (
               <div key={t.name} className="flex items-start gap-2 py-1.5 px-2 rounded-lg bg-background/30">
                 <TypePill name={t.name} color={t.color} />
                 <span className="text-xs text-muted-foreground leading-relaxed pt-0.5">{t.desc}</span>
@@ -208,22 +487,24 @@ export default function OntologyPage() {
 
   const canSave = useMemo(() => rawText.trim().length > 0 && title.trim().length > 0, [rawText, title]);
 
+  const totalTypes = LAYERS.reduce((sum, l) => sum + l.types.length, 0);
+
   return (
     <div className="h-full overflow-auto">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-4">
+        {/* Section 1: Page Header */}
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
             <h1 className="text-lg font-semibold" data-testid="text-page-title">Powerweave Ontology</h1>
             <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
-              This knowledge graph is built around <strong className="text-foreground/90">Product-Market Fit</strong> as the central concept.
-              Every domain connects back to PMF through typed nodes and semantic relationships.
+              6-layer information architecture with 115+ classes, 130+ property axioms, and cross-cutting versioning and temporal reasoning.
             </p>
           </div>
           <div className="flex items-center gap-2">
             {existing && (
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-emerald-500/10 border border-emerald-500/20">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-                <span className="text-xs font-medium text-emerald-500">Loaded</span>
+                <span className="text-xs font-medium text-emerald-500" data-testid="status-ontology-loaded">Loaded</span>
               </div>
             )}
             <Button
@@ -237,48 +518,97 @@ export default function OntologyPage() {
           </div>
         </div>
 
+        {/* Section 2: How the Ontology Works */}
         <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-how-it-works">
           <div className="flex items-center gap-2 mb-3">
             <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
-              <BarChart3 className="h-4 w-4 text-primary" />
+              <Layers className="h-4 w-4 text-primary" />
             </div>
-            <h2 className="text-lg font-semibold">How the PMF Ontology Works</h2>
+            <h2 className="text-lg font-semibold">How the Ontology Works</h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-muted-foreground">
             <div className="p-3 rounded-xl bg-background/40 border border-border/50">
-              <div className="font-semibold text-foreground/90 mb-1">1. Central Hub</div>
+              <div className="font-semibold text-foreground/90 mb-1">6 Information Layers</div>
               <p className="leading-relaxed">
-                <strong className="text-foreground/80">ProductMarketFit</strong> sits at the center of the graph. All other concepts — features, campaigns, experiments, metrics — connect to it directly or indirectly.
+                Intelligence flows upward: Market Context (L1) &rarr; Company/Product/Sales Intelligence (L2) &rarr; Person Intelligence (L3) &rarr; Convergence & Targeting (L4) &rarr; CRM Action (L5). ESG (L6) enriches L2 and L4.
               </p>
             </div>
             <div className="p-3 rounded-xl bg-background/40 border border-border/50">
-              <div className="font-semibold text-foreground/90 mb-1">2. 7 Domains, 44 Types</div>
+              <div className="font-semibold text-foreground/90 mb-1">115+ Node Types</div>
               <p className="leading-relaxed">
-                Node types span seven business domains: PMF Central, Product, Core Entities, CRM, GTM, Marketing, and Research. Each type has a specific color in the graph.
+                Classes span market analysis, company firmographics, person profiling, product hierarchy, sales interactions, PMF targeting, CRM execution, and ESG sustainability.
               </p>
             </div>
             <div className="p-3 rounded-xl bg-background/40 border border-border/50">
-              <div className="font-semibold text-foreground/90 mb-1">3. Semantic Edges</div>
+              <div className="font-semibold text-foreground/90 mb-1">130+ Property Axioms</div>
               <p className="leading-relaxed">
-                Nodes are linked by named predicates like <em className="text-foreground/80">contributesToPMF</em>, <em className="text-foreground/80">hasEvidence</em>, <em className="text-foreground/80">addresses</em> — making relationships meaningful, not just structural.
+                Named predicates with formal domain, range, and cardinality define how nodes connect within and across layers.
               </p>
             </div>
           </div>
         </div>
 
-        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-domains">
-          <h2 className="text-lg font-semibold mb-1">Domains & Node Types</h2>
+        {/* Section 3: Layer Architecture */}
+        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-layers">
+          <div className="flex items-center gap-2 mb-1">
+            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+              <Network className="h-4 w-4 text-primary" />
+            </div>
+            <h2 className="text-lg font-semibold">Layer Architecture</h2>
+          </div>
           <p className="text-xs text-muted-foreground mb-4">
-            Click any domain below to see its node types and what they represent. Colors match the 3D graph visualization.
+            {LAYERS.length} layers with {totalTypes} node types. Click any layer to explore its classes. Colors match the graph visualization.
           </p>
           <div className="space-y-2">
-            {DOMAINS.map((d, i) => (
-              <DomainSection key={d.name} domain={d} defaultOpen={i === 0} />
+            {LAYERS.map((l, i) => (
+              <LayerSection key={l.name} layer={l} defaultOpen={i === 0} />
             ))}
           </div>
         </div>
 
+        {/* Section 4: Cross-Layer Links */}
+        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-cross-layer-links">
+          <div className="flex items-center gap-2 mb-3">
+            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+              <ArrowRight className="h-4 w-4 text-primary" />
+            </div>
+            <h2 className="text-lg font-semibold">Cross-Layer Links</h2>
+          </div>
+          <p className="text-xs text-muted-foreground mb-4">
+            {CROSS_LAYER_LINKS.length} inter-layer connections define how intelligence flows between layers.
+          </p>
+          <div className="space-y-2">
+            {CROSS_LAYER_LINKS.map((link, i) => (
+              <div
+                key={i}
+                className="flex items-start gap-3 py-2.5 px-3 rounded-lg bg-background/30"
+                data-testid={`link-${link.from}-${link.to}`}
+              >
+                <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+                  <span className="text-xs font-semibold text-foreground/80">{link.from}</span>
+                  <ArrowRight className="h-3 w-3 text-muted-foreground" />
+                  <span className="text-xs font-semibold text-foreground/80">{link.to}</span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs text-muted-foreground leading-relaxed">{link.desc}</p>
+                  <div className="flex items-center gap-1 mt-1 flex-wrap">
+                    {link.predicates.map((p) => (
+                      <code
+                        key={p}
+                        className="px-1.5 py-0.5 rounded bg-primary/10 text-primary font-mono text-[10px] font-medium"
+                      >
+                        {p}
+                      </code>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Section 5: Relationship Predicates */}
         <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-predicates">
           <button
             className="w-full flex items-center justify-between gap-2 text-left"
@@ -288,7 +618,7 @@ export default function OntologyPage() {
             <div>
               <h2 className="text-lg font-semibold">Relationship Predicates</h2>
               <p className="text-xs text-muted-foreground">
-                {PREDICATES.length} named predicates define how nodes connect in the knowledge graph.
+                {ONTOLOGY_PREDICATES.length} named predicates define how nodes connect in the knowledge graph.
               </p>
             </div>
             <div className="shrink-0 text-muted-foreground">
@@ -297,27 +627,31 @@ export default function OntologyPage() {
           </button>
 
           {showPredicates && (
-            <div className="mt-4 space-y-1">
-              {PREDICATES.map((p) => (
-                <div key={p.name} className="flex items-start gap-2 py-2 px-3 rounded-lg bg-background/30 text-xs">
-                  <code className="shrink-0 px-1.5 py-0.5 rounded bg-primary/10 text-primary font-mono text-[11px] font-medium" data-testid={`predicate-${p.name}`}>
-                    {p.name}
-                  </code>
-                  <div className="flex items-center gap-1 shrink-0 text-muted-foreground">
-                    <span className="text-foreground/70">{p.from}</span>
-                    <ArrowRight className="h-3 w-3" />
-                    <span className="text-foreground/70">{p.to}</span>
+            <div className="mt-4 space-y-4">
+              {PREDICATE_GROUPS.map((group) => (
+                <div key={group.label}>
+                  <div className="text-xs font-semibold text-foreground/70 mb-2">{group.label}</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {group.predicates.map((p) => (
+                      <code
+                        key={p}
+                        className="px-1.5 py-0.5 rounded bg-primary/10 text-primary font-mono text-[11px] font-medium"
+                        data-testid={`predicate-${p}`}
+                      >
+                        {p}
+                      </code>
+                    ))}
                   </div>
-                  <span className="text-muted-foreground leading-relaxed">{p.desc}</span>
                 </div>
               ))}
             </div>
           )}
         </div>
 
+        {/* Section 6: Document Editor (kept as-is) */}
         {showEditor && (
           <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-editor">
-            <div className="flex items-center justify-between gap-3 mb-3">
+            <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
               <div>
                 <h2 className="text-lg font-semibold">Ontology Document Editor</h2>
                 <p className="text-xs text-muted-foreground">
@@ -364,7 +698,7 @@ export default function OntologyPage() {
             </div>
 
             {ontology.isLoading ? (
-              <LoadingScreen label="Checking ontology status…" data-testid="loading-ontology" />
+              <LoadingScreen label="Checking ontology status..." data-testid="loading-ontology" />
             ) : ontology.error ? (
               <EmptyState
                 icon={TriangleAlert}
@@ -398,11 +732,11 @@ export default function OntologyPage() {
                 <Textarea
                   value={rawText}
                   onChange={(e) => setRawText(e.target.value)}
-                  placeholder="Paste OWL/TTL ontology raw text here…"
+                  placeholder="Paste OWL/TTL ontology raw text here..."
                   className="min-h-[280px] rounded-xl bg-background/40 border-2 border-border/80 focus-visible:ring-4 focus-visible:ring-primary/10 focus-visible:border-primary/60 font-mono text-xs"
                   data-testid="input-ontology-raw"
                 />
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="text-[11px] text-muted-foreground">
                     Accepts .ttl, .owl, .rdf, or plain text. The backend stores the raw content.
                   </div>
@@ -428,8 +762,12 @@ export default function OntologyPage() {
                     className="rounded-xl bg-gradient-to-r from-accent/95 to-accent/65 text-accent-foreground shadow-lg shadow-accent/20"
                     data-testid="btn-ontology-save"
                   >
-                    {upsert.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
-                    {upsert.isPending ? "Saving…" : "Save ontology"}
+                    {upsert.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <ShieldCheck className="h-4 w-4" />
+                    )}
+                    {upsert.isPending ? "Saving..." : "Save"}
                   </Button>
                 </div>
               </div>

@@ -89,6 +89,14 @@ function buildGraphContext(
     parts.push("");
   }
 
+  parts.push(`--- LAYER FLOW ---`);
+  parts.push(`L1 (Market) → contextualizes → L2 (Company/Product/Sales)`);
+  parts.push(`L2A (Company) → hasContact → L3 (Person) → mapsToPersona → L4 (PMF)`);
+  parts.push(`L2+L3 signals → converge → L4 (Targeting) → triggers → L5 (CRM Action)`);
+  parts.push(`L5 (Feedback) → feedsBack → L4 (PMF) & L2 (Company)`);
+  parts.push(`L6 (ESG) ↔ enriches ↔ L2 (Company) & L4 (Targeting)`);
+  parts.push(``);
+
   parts.push(`--- RELATIONSHIPS (${edges.length} total) ---`);
   const edgesByPredicate = new Map<string, typeof edges>();
   edges.forEach((e) => {
@@ -118,14 +126,14 @@ async function seedIfEmpty() {
       await storage.createMessage({
         conversationId: queryConvo.id,
         role: "assistant",
-        content: "Ask me questions about the Powerweave unified knowledge graph. I can help you explore products, companies, contacts, deals, campaigns, market intelligence, PMF analysis, and relationships across all 8 domains.",
+        content: "Ask me questions about the Powerweave unified knowledge graph. I can help you explore the 6-layer architecture: Market Context (L1), Company/Product/Sales Intelligence (L2), Person Intelligence (L3), PMF Convergence (L4), CRM Action (L5), and ESG (L6).",
       });
 
       const analyzeConvo = await storage.createConversation({ title: "Embed Session", type: "analyze" });
       await storage.createMessage({
         conversationId: analyzeConvo.id,
         role: "assistant",
-        content: "Paste text, upload files, images, or voice recordings. I will analyze the content, extract ontology-aligned nodes/edges across the 8 Powerweave domains (Market, Company, Person, Product, Sales, PMF, CRM, ESG), and update the knowledge graph.",
+        content: "Paste text, upload files, images, or voice recordings. I will analyze the content, extract ontology-aligned nodes/edges across the 6-layer Powerweave architecture (Market, Company/Product/Sales, Person, PMF, CRM, ESG), and update the knowledge graph.",
       });
     }
   }
@@ -133,7 +141,7 @@ async function seedIfEmpty() {
 
 async function llmExtractTriples(text: string, ontologyText: string) {
   const system =
-    "You are a two-phase knowledge extraction agent for the Powerweave Unified Ontology. Phase 1: Segment the input text into coherent semantic chunks. Phase 2: Map each chunk to ontology nodes/edges across 8 domains (Market Intelligence, Company Intelligence, Person Intelligence, Product Intelligence, Sales Intelligence, PMF Layer, CRM Execution, ESG Intelligence). For each node, include the exact source text excerpt (sourceChunk) for traceability. Output STRICT JSON only.";
+    "You are a two-phase knowledge extraction agent for the Powerweave Unified Ontology. Phase 1: Segment the input text into coherent semantic chunks. Phase 2: Map each chunk to ontology nodes/edges across the 6-layer information architecture:\n- L1: Market Context (Industry, Geography, Porter's 5F, PESTEL, SWOT, News)\n- L2: Company Intelligence (firmographics, BMC, signals), Product Intelligence (brands, products, features, value claims), Sales Intelligence (calls, transcripts, objections)\n- L3: Person Intelligence (profiles, work history, Big Five traits, communication style, decision patterns)\n- L4: Convergence & Targeting (ICP segments, personas, PMF matrix, targeting rules, messaging pillars)\n- L5: Action & Feedback (campaigns, sequences, emails, deals, engagement events, follow-up rules)\n- L6: ESG & Sustainability (ESG domains, categories, SDG targets, maturity assessment, resource data)\nPlus cross-cutting versioning (statements with temporal bounds, contradiction resolution) and temporal reasoning (decay profiles, state transitions, funnel stage tenure).\nFor each node, include the exact source text excerpt (sourceChunk) for traceability. Output STRICT JSON only.";
 
   const typesList = [...OWL_TYPES];
 
@@ -389,7 +397,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       const graphSnapshot = await storage.getGraphSnapshot();
       const graphContext = buildGraphContext(graphSnapshot.nodes, graphSnapshot.edges);
 
-      const system = `You are an AI analyst with direct access to the Powerweave Unified Knowledge Graph spanning 8 domains: Market Intelligence, Company Intelligence, Person Intelligence, Product Intelligence, Sales Intelligence, PMF Layer, CRM Execution, and ESG Intelligence. The brands in scope are Onesource, Snowkap, and Procure. The complete graph data is provided below. You can fetch, filter, analyze, summarize, and cross-reference any data in the graph. When the user asks you to list, count, fetch, or analyze anything, use the graph data below to give precise, data-driven answers with specific node names, relationships, and evidence. Always cite exact node labels and relationship predicates from the data.`;
+      const system = `You are an AI analyst with direct access to the Powerweave Unified Knowledge Graph organized in 6 information layers:\n- L1: Market Context — Industry x Geography macro intelligence (Porter's 5F, PESTEL, SWOT, news signals)\n- L2: Company, Product & Sales Intelligence — Company firmographics & signals, product hierarchy (Brand→Product→Module→Feature), sales interactions & transcripts\n- L3: Person Intelligence — PersonProfiles with work history, Big Five personality traits, communication style, domain expertise, decision patterns\n- L4: Convergence & Targeting (PMF) — ICP segments, personas, PMF matrix cells, targeting rules, messaging pillars\n- L5: Action & Feedback — CRM execution: campaigns, sequences, emails, deals, engagement events, funnel stages, follow-up rules\n- L6: ESG & Sustainability — ESG taxonomy, SDG targets, maturity assessment, resource data\nPlus cross-cutting versioning (temporal bounds, confidence scoring, multi-source conflict resolution) and temporal reasoning (decay profiles, state transitions).\nThe brands in scope are Onesource, Snowkap, and Procure.\nThe complete graph data is provided below. When traversing the graph, follow the layer flow: L1 contextualizes L2, L2 contacts feed L3, L2+L3 signals converge in L4, L4 targeting triggers L5 campaigns, L5 analytics feed back to L4 and L2. L6 ESG enriches L2 and L4.\nYou can fetch, filter, analyze, summarize, and cross-reference any data in the graph. When the user asks you to list, count, fetch, or analyze anything, use the graph data below to give precise, data-driven answers with specific node labels, relationships, and evidence. Always cite exact node labels and relationship predicates from the data.`;
 
       const messagesForModel = [
         { role: "system" as const, content: system },

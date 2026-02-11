@@ -58,6 +58,10 @@ const SUPERCLASS_TYPES = new Set([
   "Campaign",
   "ESGDomain",
   "Organization",
+  "PortersFiveForces",
+  "PestelAnalysis",
+  "SwotAnalysis",
+  "IndustryGeography",
 ]);
 
 const VIBGYOR_COLORS: Record<string, string> = {
@@ -69,6 +73,15 @@ const VIBGYOR_COLORS: Record<string, string> = {
   SWOTItem: "#FB923C",
   NewsArticle: "#F87171",
   MarketSignal: "#FBBF24",
+  // Layer 1 (Market Context) - Red/Orange spectrum
+  IndustryGeography: "#DC2626",
+  PortersFiveForces: "#B91C1C",
+  PestelAnalysis: "#C2410C",
+  PestelFactor: "#EA580C",
+  SwotAnalysis: "#D97706",
+  SwotElement: "#F59E0B",
+  CompetitorClass: "#E11D48",
+  MarketSizing: "#FBBF24",
   // Domain 2: Company Intelligence — Orange/Amber
   Company: "#F59E0B",
   BusinessModelCanvas: "#D97706",
@@ -76,6 +89,11 @@ const VIBGYOR_COLORS: Record<string, string> = {
   SustainabilitySignal: "#92400E",
   SupplyChainSignal: "#CA8A04",
   CompanyReadinessScore: "#EAB308",
+  // Layer 2A (Company Intelligence) - Orange/Amber
+  BmcBlock: "#78350F",
+  SasbClassification: "#A16207",
+  SignalTranche: "#854D0E",
+  ContactScore: "#D97706",
   // Domain 3: Person Intelligence — Yellow/Lime
   PersonProfile: "#84CC16",
   WorkHistory: "#65A30D",
@@ -104,6 +122,9 @@ const VIBGYOR_COLORS: Record<string, string> = {
   UIScreen: "#8B5CF6",
   PainPoint: "#DC2626",
   ValueClaim: "#22C55E",
+  // Layer 2B (Product Intelligence) - Blue/Indigo
+  ProofPoint: "#4338CA",
+  ProductNarrative: "#312E81",
   // Domain 5: Sales Intelligence — Cyan/Teal
   Interaction: "#06B6D4",
   DiscoveryCall: "#0891B2",
@@ -113,6 +134,12 @@ const VIBGYOR_COLORS: Record<string, string> = {
   Objection: "#F43F5E",
   CompetitorMention: "#E11D48",
   FeatureRequest: "#67E8F9",
+  // Layer 2C (Sales Intelligence) - Cyan/Teal
+  Rebuttal: "#0D9488",
+  DemoTrack: "#14B8A6",
+  DemoCliffMoment: "#2DD4BF",
+  SalesMotion: "#0F766E",
+  DiscoveryQuestion: "#115E59",
   // Domain 6: PMF Layer — Violet/Purple
   ICP: "#8B5CF6",
   ICPSegment: "#A78BFA",
@@ -133,6 +160,12 @@ const VIBGYOR_COLORS: Record<string, string> = {
   Contact: "#E879F9",
   SequenceStep: "#D946EF",
   FollowUpRule: "#C026D3",
+  // Layer 5 (CRM/Action) - Pink/Rose
+  CampaignSequence: "#A21CAF",
+  PersonalizationContext: "#86198F",
+  ChannelExecution: "#9333EA",
+  SendingDomain: "#7E22CE",
+  DealStage: "#F472B6",
   // Domain 8: ESG Intelligence — Emerald/Green
   ESGDomain: "#10B981",
   ESGCategory: "#059669",
@@ -141,6 +174,24 @@ const VIBGYOR_COLORS: Record<string, string> = {
   MaturityLevel: "#34D399",
   PerformanceIndicator: "#6EE7B7",
   EsgReadinessScore: "#A7F3D0",
+  // Layer 6 (ESG) - Emerald/Green
+  EsgCategoryGroup: "#047857",
+  AssessmentScore: "#064E3B",
+  CalculatedValue: "#065F46",
+  ReportingValue: "#059669",
+  EsgPerformanceIndicator: "#34D399",
+  DisclosureStandard: "#6EE7B7",
+  CategoryMaturity: "#10B981",
+  DomainMaturity: "#047857",
+  MaturityScore: "#059669",
+  MaturityIndicator: "#34D399",
+  ResourceUnit: "#A7F3D0",
+  WaterUsage: "#0EA5E9",
+  WasteOutput: "#F97316",
+  EsgOperationalUnit: "#065F46",
+  EsgAction: "#10B981",
+  CausalRelationship: "#059669",
+  EsgWeight: "#34D399",
   // Cross-cutting
   Organization: "#F59E0B",
   Person: "#FB923C",
@@ -150,6 +201,17 @@ const VIBGYOR_COLORS: Record<string, string> = {
   Metric: "#10B981",
   Event: "#F43F5E",
   Statement: "#6B7280",
+  // Versioning (cross-cutting) - Gray spectrum
+  ContradictionLog: "#EF4444",
+  TermVersionLog: "#9CA3AF",
+  // Temporal (cross-cutting) - Amber/Blue spectrum
+  TemporalInstant: "#6366F1",
+  TemporalInterval: "#818CF8",
+  AllenRelation: "#A78BFA",
+  DecayProfile: "#F59E0B",
+  StateTransitionRule: "#EAB308",
+  StateLog: "#D97706",
+  FunnelStageTenure: "#EC4899",
 };
 
 function getNodeColor(type: string): string {

@@ -8,7 +8,7 @@ The application serves three brands: **Onesource**, **Snowkap**, and **Procure**
 1. **Knowledge Graph Workbench** - AI query chat and 3D visualization for ontology exploration
 2. **CRM Execution Space** - Managing companies, contacts, deals, and campaigns
 
-The ontology spans 8 domains (Market Intelligence, Company Intelligence, Person Intelligence, Product Intelligence, Sales Intelligence, PMF Layer, CRM Execution, ESG Intelligence) with 80+ node types, statement versioning for temporal validity, and multi-source conflict resolution.
+The ontology follows a 6-layer information architecture (Phase 2) with 115+ node types, 130+ property axioms, cross-cutting versioning with temporal bounds, and temporal reasoning with decay profiles. Intelligence flows: L1 (Market) → L2 (Company/Product/Sales) → L3 (Person) → L4 (PMF Convergence) → L5 (CRM Action), with L6 (ESG) enriching L2 and L4.
 
 ## User Preferences
 
@@ -16,11 +16,14 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (Feb 2026)
 
+- Integrated Phase 2 specification: expanded OWL_TYPES to 115+ node types, added LAYER_GROUPS mapping for 6-layer architecture, expanded ONTOLOGY_PREDICATES to 130+ property axioms
+- Updated graph visualization: added VIBGYOR color mappings for all Phase 2 node types, added superclass types (PortersFiveForces, PestelAnalysis, SwotAnalysis, IndustryGeography)
+- Enhanced AI integration: updated parse and chat system prompts with 6-layer architecture awareness and layer-aware traversal guidance
+- Redesigned OntologyPage: 10 expandable layer sections (L1-L6 + L2A/L2B/L2C sublayers + Versioning + Temporal), cross-layer links visualization, 130+ predicates grouped by category
 - Migrated from inline top-bar navigation to Shadcn SidebarProvider layout
 - Added CRM Execution pages: Companies, Contacts, Deals, Campaigns
 - Added CRM database tables with graph_node_iri linkage for visualization integration
 - Added statement versioning table with temporal bounds, confidence scoring, source system tracking
-- Expanded ontology to 80+ node types across 8 domains
 - Removed legacy AppTopBar from all pages (Workbench, GraphExplorer, OntologyPage, SettingsPage)
 
 ## System Architecture
@@ -72,12 +75,20 @@ Preferred communication style: Simple, everyday language.
 - Confidence scoring (0-100) and source system provenance
 - Multi-source conflict resolution with priority: manual > notion > supabase > hubspot > brevo > llm > scraper
 
-### Graph & Ontology Model (Powerweave 8-Domain)
-- OWL-inspired type system with 80+ node types organized by 8 domains
+### Graph & Ontology Model (Phase 2 — 6-Layer Architecture)
+- OWL-inspired type system with 115+ node types organized by 6 information layers + 2 cross-cutting layers
+- LAYER_GROUPS constant maps L1-L6 + Versioning + Temporal with sublayers for L2 (L2A/L2B/L2C)
+- DOMAIN_GROUPS preserved for backward compatibility (8+1 domains)
+- 130+ ONTOLOGY_PREDICATES with cross-layer property axioms
 - VIBGYOR color mapping for visual differentiation in 3D graph
 - Nodes have IRI identifiers (URN format), labels, descriptions, and JSON data blobs
 - Edges connect nodes via ontology predicates
-- Parse endpoint (`POST /api/graph/parse`) uses OpenAI to extract structured triples
+- Parse endpoint (`POST /api/graph/parse`) uses OpenAI with 6-layer-aware extraction
+- Chat endpoint uses layer-aware traversal guidance (L1→L2→L3→L4→L5 flow, L6 enrichment)
+
+### Two-Phase Knowledge Extraction Pipeline
+- Phase 1: Segments input text into semantic chunks
+- Phase 2: Maps chunks to ontology nodes across 6 layers with traceability metadata
 
 ### AI Integration
 - OpenAI API via Replit AI Integrations (`AI_INTEGRATIONS_OPENAI_API_KEY`, `AI_INTEGRATIONS_OPENAI_BASE_URL`)
@@ -127,6 +138,3 @@ Preferred communication style: Simple, everyday language.
 - Ring-based positioning with force-repulsion collision avoidance
 - WebGL fallback for unsupported browsers
 
-### Two-Phase Knowledge Extraction Pipeline
-- Phase 1: Segments input text into semantic chunks
-- Phase 2: Maps chunks to ontology nodes with traceability metadata
