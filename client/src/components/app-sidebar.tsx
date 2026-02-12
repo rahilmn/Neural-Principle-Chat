@@ -43,16 +43,36 @@ const systemItems = [
 export function AppSidebar() {
   const [location] = useLocation();
 
+  const isActive = (url: string, exact = true) =>
+    exact ? location === url : location.startsWith(url);
+
+  const renderItems = (items: typeof kgItems, exact = true) =>
+    items.map((item) => (
+      <SidebarMenuItem key={item.title}>
+        <SidebarMenuButton
+          asChild
+          tooltip={item.title}
+          data-active={isActive(item.url, exact)}
+          data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, "-")}`}
+        >
+          <Link href={item.url}>
+            <item.icon className="h-4 w-4" />
+            <span>{item.title}</span>
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    ));
+
   return (
-    <Sidebar>
+    <Sidebar collapsible="icon">
       <SidebarHeader className="p-3 border-b border-sidebar-border">
         <div className="flex items-center gap-2">
-          <div className="h-7 w-7 rounded-md bg-primary flex items-center justify-center">
+          <div className="h-7 w-7 shrink-0 rounded-md bg-primary flex items-center justify-center">
             <Network className="h-4 w-4 text-primary-foreground" />
           </div>
-          <div>
-            <p className="text-sm font-semibold leading-none" data-testid="text-app-name">Powerweave</p>
-            <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">Unified Ontology</p>
+          <div className="overflow-hidden">
+            <p className="text-sm font-semibold leading-none truncate" data-testid="text-app-name">Powerweave</p>
+            <p className="text-[10px] text-muted-foreground leading-tight mt-0.5 truncate">Unified Ontology</p>
           </div>
         </div>
       </SidebarHeader>
@@ -61,20 +81,7 @@ export function AppSidebar() {
           <SidebarGroupLabel>Knowledge Graph</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {kgItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    asChild
-                    data-active={location === item.url}
-                    data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, "-")}`}
-                  >
-                    <Link href={item.url}>
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              {renderItems(kgItems)}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -83,20 +90,7 @@ export function AppSidebar() {
           <SidebarGroupLabel>CRM Execution</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {crmItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    asChild
-                    data-active={location.startsWith(item.url)}
-                    data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, "-")}`}
-                  >
-                    <Link href={item.url}>
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              {renderItems(crmItems, false)}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -105,20 +99,7 @@ export function AppSidebar() {
           <SidebarGroupLabel>System</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {systemItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    asChild
-                    data-active={location === item.url}
-                    data-testid={`nav-${item.title.toLowerCase()}`}
-                  >
-                    <Link href={item.url}>
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              {renderItems(systemItems)}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
