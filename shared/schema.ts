@@ -509,11 +509,45 @@ export const RSS_TOPICS = [
   "supply chains",
   "sustainability",
   "esg",
+  "electronics",
+  "defence",
+  "startup",
+  "infra",
+  "auto",
+  "energy",
+  "health",
+  "telecom",
+  "retail",
+  "bfsi",
+  "realty",
+  "csr",
+  "hr",
+  "legal",
+  "government",
+  "general",
 ] as const;
 export type RssTopic = (typeof RSS_TOPICS)[number];
 
 export const RSS_ARTICLE_STATUS = ["new", "embedded", "skipped", "error"] as const;
 export type RssArticleStatus = (typeof RSS_ARTICLE_STATUS)[number];
+
+export const rssFeeds = pgTable("rss_feeds", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  url: text("url").notNull(),
+  topic: text("topic").notNull().default("general"),
+  isActive: boolean("is_active").notNull().default(true),
+  lastFetchedAt: timestamp("last_fetched_at"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+
+export const insertRssFeedSchema = createInsertSchema(rssFeeds).omit({
+  id: true,
+  createdAt: true,
+  lastFetchedAt: true,
+});
+export type RssFeed = typeof rssFeeds.$inferSelect;
+export type CreateRssFeedRequest = z.infer<typeof insertRssFeedSchema>;
 
 export const rssArticles = pgTable(
   "rss_articles",

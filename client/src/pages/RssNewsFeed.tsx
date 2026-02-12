@@ -11,13 +11,35 @@ import {
   Clock,
   Newspaper,
   Globe,
+  Plus,
+  Trash2,
+  Settings2,
+  ToggleLeft,
+  ToggleRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import type { RssArticle } from "@shared/schema";
+import type { RssArticle, RssFeed } from "@shared/schema";
+import { RSS_TOPICS } from "@shared/schema";
 
 type FeedStatus = {
   lastFetch: string | null;
@@ -26,9 +48,12 @@ type FeedStatus = {
   newCount: number;
   embeddedCount: number;
   topics: string[];
+  feedCount: number;
 };
 
 type FetchResult = {
+  feedId?: number;
+  feedName?: string;
   topic: string;
   fetched: number;
   newArticles: number;
@@ -41,6 +66,11 @@ export default function RssNewsFeed() {
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [topicFilter, setTopicFilter] = useState<string>("all");
+  const [showFeedManager, setShowFeedManager] = useState(false);
+  const [newFeedName, setNewFeedName] = useState("");
+  const [newFeedUrl, setNewFeedUrl] = useState("");
+  const [newFeedTopic, setNewFeedTopic] = useState("general");
+  const [addFeedOpen, setAddFeedOpen] = useState(false);
 
   const statusQuery = useQuery<FeedStatus>({
     queryKey: ["/api/rss/status"],
@@ -60,6 +90,10 @@ export default function RssNewsFeed() {
     },
   });
 
+  const feedsQuery = useQuery<RssFeed[]>({
+    queryKey: ["/api/rss/feeds"],
+  });
+
   const fetchMutation = useMutation({
     mutationFn: async () => {
       const res = await apiRequest("POST", "/api/rss/fetch");
@@ -67,7 +101,7 @@ export default function RssNewsFeed() {
     },
     onSuccess: (data: { fetchResults: FetchResult[] }) => {
       const totalNew = data.fetchResults.reduce((s, r) => s + r.newArticles, 0);
-      toast({ title: "RSS Fetch Complete", description: `Found ${totalNew} new articles across all topics.` });
+      toast({ title: "RSS Fetch Complete", description: `Found ${totalNew} new articles across all feeds.` });
       qc.invalidateQueries({ queryKey: ["/api/rss/articles"] });
       qc.invalidateQueries({ queryKey: ["/api/rss/status"] });
     },
@@ -110,8 +144,54 @@ export default function RssNewsFeed() {
     },
   });
 
+  const addFeedMutation = useMutation({
+    mutationFn: async (data: { name: string; url: string; topic: string }) => {
+      const res = await apiRequest("POST", "/api/rss/feeds", data);
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Feed Added", description: "New RSS feed has been added to your radar." });
+      qc.invalidateQueries({ queryKey: ["/api/rss/feeds"] });
+      qc.invalidateQueries({ queryKey: ["/api/rss/status"] });
+      setNewFeedName("");
+      setNewFeedUrl("");
+      setNewFeedTopic("general");
+      setAddFeedOpen(false);
+    },
+    onError: (err: Error) => {
+      toast({ title: "Failed to Add Feed", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const toggleFeedMutation = useMutation({
+    mutationFn: async ({ id, isActive }: { id: number; isActive: boolean }) => {
+      const res = await apiRequest("PATCH", `/api/rss/feeds/${id}`, { isActive });
+      return res.json();
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/rss/feeds"] });
+      qc.invalidateQueries({ queryKey: ["/api/rss/status"] });
+    },
+  });
+
+  const deleteFeedMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await apiRequest("DELETE", `/api/rss/feeds/${id}`);
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Feed Removed" });
+      qc.invalidateQueries({ queryKey: ["/api/rss/feeds"] });
+      qc.invalidateQueries({ queryKey: ["/api/rss/status"] });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Failed to Remove", description: err.message, variant: "destructive" });
+    },
+  });
+
   const status = statusQuery.data;
   const articles = articlesQuery.data ?? [];
+  const feeds = feedsQuery.data ?? [];
   const isAnyLoading = fetchMutation.isPending || embedMutation.isPending || fetchAndEmbedMutation.isPending;
 
   const statusBadge = (s: string) => {
@@ -124,6 +204,14 @@ export default function RssNewsFeed() {
     }
   };
 
+  const handleAddFeed = () => {
+    if (!newFeedName.trim() || !newFeedUrl.trim()) {
+      toast({ title: "Missing Fields", description: "Please provide both a name and URL for the feed.", variant: "destructive" });
+      return;
+    }
+    addFeedMutation.mutate({ name: newFeedName.trim(), url: newFeedUrl.trim(), topic: newFeedTopic });
+  };
+
   return (
     <div className="h-full flex flex-col overflow-hidden">
       <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-border/50 shrink-0 flex-wrap">
@@ -132,11 +220,20 @@ export default function RssNewsFeed() {
           <h1 className="text-lg font-semibold" data-testid="text-rss-title">News Feed</h1>
           {status && (
             <span className="text-xs text-muted-foreground" data-testid="text-rss-summary">
-              {status.totalArticles} articles ({status.newCount} new, {status.embeddedCount} embedded)
+              {status.totalArticles} articles ({status.newCount} new, {status.embeddedCount} embedded) | {status.feedCount} active feeds
             </span>
           )}
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
+          <Button
+            size="sm"
+            variant={showFeedManager ? "default" : "outline"}
+            onClick={() => setShowFeedManager(!showFeedManager)}
+            data-testid="btn-toggle-feed-manager"
+          >
+            <Settings2 className="h-3.5 w-3.5" />
+            Manage Feeds
+          </Button>
           <Button
             size="sm"
             variant="outline"
@@ -168,6 +265,128 @@ export default function RssNewsFeed() {
           </Button>
         </div>
       </div>
+
+      {showFeedManager && (
+        <div className="border-b border-border/50 bg-muted/20">
+          <div className="flex items-center justify-between px-4 py-2 border-b border-border/30">
+            <div className="flex items-center gap-2">
+              <Newspaper className="h-4 w-4 text-primary" />
+              <span className="text-sm font-medium">RSS Feed Sources ({feeds.length})</span>
+            </div>
+            <Dialog open={addFeedOpen} onOpenChange={setAddFeedOpen}>
+              <DialogTrigger asChild>
+                <Button size="sm" data-testid="btn-add-feed">
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Feed
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Add RSS Feed</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-3 pt-2">
+                  <div>
+                    <Label htmlFor="feed-name">Feed Name</Label>
+                    <Input
+                      id="feed-name"
+                      placeholder="e.g. ET B2B Technology"
+                      value={newFeedName}
+                      onChange={(e) => setNewFeedName(e.target.value)}
+                      data-testid="input-feed-name"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="feed-url">RSS URL</Label>
+                    <Input
+                      id="feed-url"
+                      placeholder="https://example.com/rss/feed"
+                      value={newFeedUrl}
+                      onChange={(e) => setNewFeedUrl(e.target.value)}
+                      data-testid="input-feed-url"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="feed-topic">Topic Category</Label>
+                    <Select value={newFeedTopic} onValueChange={setNewFeedTopic}>
+                      <SelectTrigger data-testid="select-feed-topic">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {RSS_TOPICS.map((t) => (
+                          <SelectItem key={t} value={t} className="capitalize">
+                            {t}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Button
+                    className="w-full"
+                    onClick={handleAddFeed}
+                    disabled={addFeedMutation.isPending}
+                    data-testid="btn-submit-feed"
+                  >
+                    {addFeedMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+                    Add Feed
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+          <div className="max-h-[240px] overflow-y-auto px-4 py-2 space-y-1">
+            {feedsQuery.isLoading ? (
+              <div className="flex items-center justify-center py-4 text-muted-foreground text-sm">
+                <Loader2 className="h-4 w-4 animate-spin mr-2" /> Loading feeds...
+              </div>
+            ) : feeds.length === 0 ? (
+              <p className="text-sm text-muted-foreground py-4 text-center">No feeds configured. Add one to get started.</p>
+            ) : (
+              feeds.map((feed) => (
+                <div
+                  key={feed.id}
+                  className="flex items-center justify-between gap-2 py-1.5 px-2 rounded-md hover-elevate"
+                  data-testid={`feed-item-${feed.id}`}
+                >
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <button
+                      onClick={() => toggleFeedMutation.mutate({ id: feed.id, isActive: !feed.isActive })}
+                      className="shrink-0"
+                      data-testid={`btn-toggle-feed-${feed.id}`}
+                    >
+                      {feed.isActive ? (
+                        <ToggleRight className="h-5 w-5 text-green-500" />
+                      ) : (
+                        <ToggleLeft className="h-5 w-5 text-muted-foreground" />
+                      )}
+                    </button>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className={`text-sm font-medium truncate ${!feed.isActive ? "text-muted-foreground line-through" : ""}`}>
+                          {feed.name}
+                        </span>
+                        <Badge variant="outline" className="text-[10px] capitalize">{feed.topic}</Badge>
+                      </div>
+                      <p className="text-[10px] text-muted-foreground truncate">{feed.url}</p>
+                    </div>
+                  </div>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => {
+                      if (confirm("Remove this feed?")) {
+                        deleteFeedMutation.mutate(feed.id);
+                      }
+                    }}
+                    data-testid={`btn-delete-feed-${feed.id}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
+                  </Button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
 
       {status && (
         <div className="flex items-center gap-3 px-4 py-2 border-b border-border/30 bg-muted/30 shrink-0 flex-wrap">
@@ -227,7 +446,7 @@ export default function RssNewsFeed() {
             <Rss className="h-10 w-10 text-muted-foreground/50 mb-3" />
             <p className="text-sm text-muted-foreground mb-1">No articles found</p>
             <p className="text-xs text-muted-foreground/70 mb-4">
-              Click "Fetch Articles" to pull the latest news from Google News RSS feeds
+              Click "Fetch Articles" to pull the latest news from your RSS feeds
             </p>
             <Button
               size="sm"

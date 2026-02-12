@@ -2,7 +2,7 @@ import RssParser from "rss-parser";
 import crypto from "node:crypto";
 import { storage } from "./storage";
 import { runIngestionAgent, type IngestionEvent } from "./ingestion-agent";
-import { RSS_TOPICS, type RssTopic } from "@shared/schema";
+import type { RssFeed } from "@shared/schema";
 
 const parser = new RssParser({
   timeout: 15000,
@@ -47,14 +47,8 @@ function decodeHtmlEntities(text: string): string {
     .replace(/&quot;/g, '"')
     .replace(/&#039;/g, "'")
     .replace(/&#x27;/g, "'")
-    .replace(/&#x2F;/g, "/");
-}
-
-const GOOGLE_NEWS_RSS_BASE = "https://news.google.com/rss/search";
-
-function buildFeedUrl(topic: string): string {
-  const query = encodeURIComponent(`"${topic}" when:7d`);
-  return `${GOOGLE_NEWS_RSS_BASE}?q=${query}&hl=en-US&gl=US&ceid=US:en`;
+    .replace(/&#x2F;/g, "/")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
 }
 
 function hashLink(link: string): string {
@@ -62,6 +56,8 @@ function hashLink(link: string): string {
 }
 
 export type FetchResult = {
+  feedId: number;
+  feedName: string;
   topic: string;
   fetched: number;
   newArticles: number;
@@ -76,21 +72,29 @@ export type RssFeedStatus = {
   newCount: number;
   embeddedCount: number;
   topics: string[];
+  feedCount: number;
 };
 
 let lastFetchTime: Date | null = null;
 let isFetching = false;
 let fetchInterval: ReturnType<typeof setInterval> | null = null;
 
-export async function fetchRssForTopic(topic: RssTopic): Promise<FetchResult> {
-  const result: FetchResult = { topic, fetched: 0, newArticles: 0, duplicates: 0, errors: [] };
-  const url = buildFeedUrl(topic);
+export async function fetchRssForFeed(feed: RssFeed): Promise<FetchResult> {
+  const result: FetchResult = {
+    feedId: feed.id,
+    feedName: feed.name,
+    topic: feed.topic,
+    fetched: 0,
+    newArticles: 0,
+    duplicates: 0,
+    errors: [],
+  };
 
   try {
-    const feed = await parser.parseURL(url);
-    result.fetched = feed.items?.length ?? 0;
+    const feedData = await parser.parseURL(feed.url);
+    result.fetched = feedData.items?.length ?? 0;
 
-    for (const item of feed.items ?? []) {
+    for (const item of feedData.items ?? []) {
       try {
         const guid = item.guid || item.link || item.title || "";
         const link = item.link || "";
@@ -115,7 +119,7 @@ export async function fetchRssForTopic(topic: RssTopic): Promise<FetchResult> {
 
         let summary: string | null = item.summary || item.contentSnippet || null;
         if (summary) {
-          summary = summary.replace(/<[^>]*>/g, "").trim();
+          summary = decodeHtmlEntities(summary.replace(/<[^>]*>/g, "")).trim();
         }
         if (!summary && link) {
           summary = await fetchSummaryFromUrl(link);
@@ -124,14 +128,14 @@ export async function fetchRssForTopic(topic: RssTopic): Promise<FetchResult> {
         await storage.createRssArticle({
           guid,
           linkHash: linkH,
-          title: item.title || "Untitled",
+          title: decodeHtmlEntities(item.title || "Untitled"),
           link,
           summary: summary ? summary.slice(0, 2000) : null,
-          description: description.slice(0, 2000),
-          content: fullContent.slice(0, 10000),
+          description: decodeHtmlEntities(description).slice(0, 2000),
+          content: decodeHtmlEntities(fullContent).slice(0, 10000),
           pubDate,
-          source: item.creator || item.source?.name || feed.title || "Google News",
-          topic,
+          source: item.creator || (item as any).source?.name || feedData.title || feed.name,
+          topic: feed.topic,
           status: "new",
           embedConversationId: null,
           rawXml: null,
@@ -142,8 +146,10 @@ export async function fetchRssForTopic(topic: RssTopic): Promise<FetchResult> {
         result.errors.push(`Item error: ${err?.message ?? "unknown"}`);
       }
     }
+
+    await storage.updateRssFeed(feed.id, { lastFetchedAt: new Date() });
   } catch (err: any) {
-    result.errors.push(`Feed fetch error for "${topic}": ${err?.message ?? "unknown"}`);
+    result.errors.push(`Feed fetch error for "${feed.name}" (${feed.url}): ${err?.message ?? "unknown"}`);
   }
 
   return result;
@@ -155,8 +161,10 @@ export async function fetchAllFeeds(): Promise<FetchResult[]> {
 
   const results: FetchResult[] = [];
   try {
-    for (const topic of RSS_TOPICS) {
-      const result = await fetchRssForTopic(topic);
+    const feeds = await storage.listRssFeeds();
+    const activeFeeds = feeds.filter(f => f.isActive);
+    for (const feed of activeFeeds) {
+      const result = await fetchRssForFeed(feed);
       results.push(result);
     }
     lastFetchTime = new Date();
@@ -233,6 +241,10 @@ export async function getFeedStatus(): Promise<RssFeedStatus> {
   const all = await storage.listRssArticles();
   const newCount = all.filter(a => a.status === "new").length;
   const embeddedCount = all.filter(a => a.status === "embedded").length;
+  const feeds = await storage.listRssFeeds();
+  const topicsArr = all.map(a => a.topic).filter(Boolean) as string[];
+  feeds.forEach(f => topicsArr.push(f.topic));
+  const topicsSet = new Set(topicsArr);
 
   return {
     lastFetch: lastFetchTime,
@@ -240,7 +252,8 @@ export async function getFeedStatus(): Promise<RssFeedStatus> {
     totalArticles: all.length,
     newCount,
     embeddedCount,
-    topics: [...RSS_TOPICS],
+    topics: Array.from(topicsSet).sort(),
+    feedCount: feeds.filter(f => f.isActive).length,
   };
 }
 
@@ -264,4 +277,57 @@ export function stopPeriodicFetch() {
     clearInterval(fetchInterval);
     fetchInterval = null;
   }
+}
+
+const DEFAULT_FEEDS: { name: string; url: string; topic: string }[] = [
+  { name: "ET B2B Top Stories", url: "https://b2b.economictimes.indiatimes.com/rss/topstories", topic: "general" },
+  { name: "ET B2B Recent Stories", url: "https://b2b.economictimes.indiatimes.com/rss/recentstories", topic: "general" },
+  { name: "ET B2B Electronics", url: "https://b2b.economictimes.indiatimes.com/rss/electronics", topic: "electronics" },
+  { name: "ET B2B Defence", url: "https://b2b.economictimes.indiatimes.com/rss/defence", topic: "defence" },
+  { name: "ET B2B Startup", url: "https://b2b.economictimes.indiatimes.com/rss/startup", topic: "startup" },
+  { name: "ET B2B Infra", url: "https://b2b.economictimes.indiatimes.com/rss/infra", topic: "infra" },
+  { name: "ET B2B Auto", url: "https://b2b.economictimes.indiatimes.com/rss/auto", topic: "auto" },
+  { name: "ET B2B Energy", url: "https://b2b.economictimes.indiatimes.com/rss/energy", topic: "energy" },
+  { name: "ET B2B Health", url: "https://b2b.economictimes.indiatimes.com/rss/health", topic: "health" },
+  { name: "ET B2B Telecom", url: "https://b2b.economictimes.indiatimes.com/rss/telecom", topic: "telecom" },
+  { name: "ET B2B Retail", url: "https://b2b.economictimes.indiatimes.com/rss/retail", topic: "retail" },
+  { name: "ET B2B BFSI", url: "https://b2b.economictimes.indiatimes.com/rss/bfsi", topic: "bfsi" },
+  { name: "ET B2B Realty", url: "https://b2b.economictimes.indiatimes.com/rss/realty", topic: "realty" },
+  { name: "ET B2B CSR", url: "https://b2b.economictimes.indiatimes.com/rss/csr", topic: "csr" },
+  { name: "ET B2B HR", url: "https://b2b.economictimes.indiatimes.com/rss/hr", topic: "hr" },
+  { name: "ET B2B Legal", url: "https://b2b.economictimes.indiatimes.com/rss/legal", topic: "legal" },
+  { name: "ET B2B Government", url: "https://b2b.economictimes.indiatimes.com/rss/government", topic: "government" },
+  { name: "ET B2B Entrepreneur", url: "https://b2b.economictimes.indiatimes.com/rss/entrepreneur", topic: "startup" },
+  { name: "ET B2B Manufacturing", url: "https://b2b.economictimes.indiatimes.com/rss/makers", topic: "manufacturing" },
+  { name: "ET B2B Packaging", url: "https://b2b.economictimes.indiatimes.com/rss/packaging", topic: "manufacturing" },
+  { name: "ET B2B Steel", url: "https://b2b.economictimes.indiatimes.com/rss/steel", topic: "industry" },
+  { name: "ET B2B CIO", url: "https://b2b.economictimes.indiatimes.com/rss/cio", topic: "electronics" },
+  { name: "ET B2B Safety", url: "https://b2b.economictimes.indiatimes.com/rss/safety", topic: "esg" },
+  { name: "ET B2B Textile", url: "https://b2b.economictimes.indiatimes.com/rss/textile", topic: "industry" },
+  { name: "ET B2B CFO", url: "https://b2b.economictimes.indiatimes.com/rss/cfo", topic: "bfsi" },
+  { name: "ET B2B CISO", url: "https://b2b.economictimes.indiatimes.com/rss/ciso", topic: "electronics" },
+];
+
+export async function seedDefaultFeeds(): Promise<number> {
+  const existing = await storage.listRssFeeds();
+  const existingUrls = new Set(existing.map(f => f.url));
+  let added = 0;
+
+  for (const feed of DEFAULT_FEEDS) {
+    if (!existingUrls.has(feed.url)) {
+      await storage.createRssFeed({
+        name: feed.name,
+        url: feed.url,
+        topic: feed.topic,
+        isActive: true,
+      });
+      added++;
+    }
+  }
+
+  if (added > 0) {
+    console.log(`[RSS] Seeded ${added} default feeds`);
+  }
+
+  return added;
 }

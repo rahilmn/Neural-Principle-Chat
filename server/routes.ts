@@ -31,7 +31,7 @@ import { storage } from "./storage";
 import OpenAI from "openai";
 import crypto from "node:crypto";
 import { runIngestionAgent } from "./ingestion-agent";
-import { fetchAllFeeds, embedNewArticles, fetchAndEmbed, getFeedStatus, startPeriodicFetch } from "./rss-feed";
+import { fetchAllFeeds, embedNewArticles, fetchAndEmbed, getFeedStatus, startPeriodicFetch, seedDefaultFeeds } from "./rss-feed";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -1077,6 +1077,41 @@ INSTRUCTIONS:
     }
   });
 
+  app.get(api.rss.feeds.path, async (_req, res) => {
+    const feeds = await storage.listRssFeeds();
+    res.json(feeds);
+  });
+
+  app.post(api.rss.feeds.path, async (req, res) => {
+    try {
+      const feed = await storage.createRssFeed(req.body);
+      res.json(feed);
+    } catch (err: any) {
+      res.status(400).json({ message: err?.message || "Failed to create feed" });
+    }
+  });
+
+  app.patch("/api/rss/feeds/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const feed = await storage.updateRssFeed(id, req.body);
+      res.json(feed);
+    } catch (err: any) {
+      res.status(400).json({ message: err?.message || "Failed to update feed" });
+    }
+  });
+
+  app.delete("/api/rss/feeds/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteRssFeed(id);
+      res.json({ ok: true });
+    } catch (err: any) {
+      res.status(400).json({ message: err?.message || "Failed to delete feed" });
+    }
+  });
+
+  seedDefaultFeeds().catch(err => console.error("[RSS] Failed to seed default feeds:", err?.message));
   startPeriodicFetch(60);
 
   // ==================== Metadata ====================

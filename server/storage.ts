@@ -17,6 +17,7 @@ import {
   stateLogs,
   decayProfiles,
   rssArticles,
+  rssFeeds,
   type Conversation,
   type Message,
   type OntologyDocument,
@@ -50,6 +51,8 @@ import {
   type CreateStateLogRequest,
   type CreateDecayProfileRequest,
   type CreateRssArticleRequest,
+  type RssFeed,
+  type CreateRssFeedRequest,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -128,6 +131,12 @@ export interface IStorage {
   getRssArticleByLinkHash(linkHash: string): Promise<RssArticle | undefined>;
   createRssArticle(input: CreateRssArticleRequest): Promise<RssArticle>;
   updateRssArticleStatus(id: number, status: string, embedConversationId?: number): Promise<RssArticle>;
+
+  listRssFeeds(): Promise<RssFeed[]>;
+  getRssFeed(id: number): Promise<RssFeed | undefined>;
+  createRssFeed(input: CreateRssFeedRequest): Promise<RssFeed>;
+  updateRssFeed(id: number, updates: Partial<CreateRssFeedRequest & { lastFetchedAt: Date }>): Promise<RssFeed>;
+  deleteRssFeed(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -461,6 +470,29 @@ export class DatabaseStorage implements IStorage {
     if (embedConversationId !== undefined) updates.embedConversationId = embedConversationId;
     const [row] = await db.update(rssArticles).set(updates).where(eq(rssArticles.id, id)).returning();
     return row;
+  }
+
+  async listRssFeeds(): Promise<RssFeed[]> {
+    return await db.select().from(rssFeeds).orderBy(desc(rssFeeds.createdAt));
+  }
+
+  async getRssFeed(id: number): Promise<RssFeed | undefined> {
+    const [row] = await db.select().from(rssFeeds).where(eq(rssFeeds.id, id));
+    return row;
+  }
+
+  async createRssFeed(input: CreateRssFeedRequest): Promise<RssFeed> {
+    const [row] = await db.insert(rssFeeds).values(input).returning();
+    return row;
+  }
+
+  async updateRssFeed(id: number, updates: Partial<CreateRssFeedRequest & { lastFetchedAt: Date }>): Promise<RssFeed> {
+    const [row] = await db.update(rssFeeds).set(updates).where(eq(rssFeeds.id, id)).returning();
+    return row;
+  }
+
+  async deleteRssFeed(id: number): Promise<void> {
+    await db.delete(rssFeeds).where(eq(rssFeeds.id, id));
   }
 }
 

@@ -1,0 +1,254 @@
+This XML file does not appear to have any style information associated with it. The document tree is shown below.
+<rss xmlns:media="http://search.yahoo.com/mrss/" version="2.0">
+<channel>
+<link rel="hub" href="http://pubsubhubbub.appspot.com"/>
+<link rel="self" href="https://b2b.economictimes.indiatimes.com/rss/recentstories"/>
+<title>
+<![CDATA[ Latest Latest Business News | The Economic Times B2B : EconomictimesB2B.com ]]>
+</title>
+<description>
+<![CDATA[ Find the latest Business News & Articles from all top sources for the Indian Finance industry on Economictimes B2B. ]]>
+</description>
+<language>en-us</language>
+<item>
+<title>
+<![CDATA[ Quadria Capital expands focus on GCC healthcare investments ]]>
+</title>
+<link>https://b2b.economictimes.indiatimes.com/news/entrepreneur/quadria-capital-expands-focus-on-gcc-healthcare-investments/128245602</link>
+<description>
+<![CDATA[ The firm sees strong long-term demand fundamentals in the GCC, driven by supply gaps, modern care adoption, and robust sovereign support, despite a fragmented provider landscape and workforce shortages. ]]>
+</description>
+<guid>https://b2b.economictimes.indiatimes.com/news/entrepreneur/quadria-capital-expands-focus-on-gcc-healthcare-investments/128245602</guid>
+<media:content height="900" width="1200" medium="image" url="https://etimg.etb2bimg.com/thumb/img-size-61844/128245602.cms"/>
+<pubDate>Thu, 12 Feb 2026 13:33:05 +0530</pubDate>
+</item>
+<item>
+<title>
+<![CDATA[ Indigrid raises ₹40 crore led by Valour Capital ]]>
+</title>
+<link>https://b2b.economictimes.indiatimes.com/news/entrepreneur/indigrid-secures-40-crore-funding-from-valour-capital-to-drive-electronics-manufacturing-expansion/128238507</link>
+<description>
+<![CDATA[ The fresh capital will be used to expand manufacturing capacity, strengthen design and engineering capabilities, and evaluate acquisitions. ]]>
+</description>
+<guid>https://b2b.economictimes.indiatimes.com/news/entrepreneur/indigrid-secures-40-crore-funding-from-valour-capital-to-drive-electronics-manufacturing-expansion/128238507</guid>
+<media:content height="900" width="1200" medium="image" url="https://etimg.etb2bimg.com/thumb/img-size-88737/128238507.cms"/>
+<pubDate>Thu, 12 Feb 2026 10:20:26 +0530</pubDate>
+</item>
+<item>
+<title>
+<![CDATA[ Building a Sustainable, Dependable Partnership Beyond the Pitch ]]>
+</title>
+<link>https://b2b.economictimes.indiatimes.com/news/entrepreneur/jasprit-bumrahs-journey-from-cricketer-to-entrepreneur-with-uppercase/128210365</link>
+<description>
+<![CDATA[ Off the field, Jasprit Bumrah is playing a different test innings. From sustainability to design that lasts, his latest partnership is about building a dependable brand. ]]>
+</description>
+<guid>https://b2b.economictimes.indiatimes.com/news/entrepreneur/jasprit-bumrahs-journey-from-cricketer-to-entrepreneur-with-uppercase/128210365</guid>
+<media:content height="900" width="1200" medium="image" url="https://etimg.etb2bimg.com/thumb/img-size-2916549/128210365.cms"/>
+<pubDate>Wed, 11 Feb 2026 19:22:29 +0530</pubDate>
+</item>
+<item>
+<title>
+<![CDATA[ Lending startup Olyv bags $23 million from Fundamentum, SMBC Fund ]]>
+</title>
+<link>https://b2b.economictimes.indiatimes.com/news/entrepreneur/lending-startup-olyv-bags-23-million-from-fundamentum-smbc-fund/128207977</link>
+<description>
+<![CDATA[ Bengaluru-based consumer lending startup Olyv has secured $23 million in a fresh funding round from Fundamentum Partnership and SMBC Asia Rising Fund. ]]>
+</description>
+<guid>https://b2b.economictimes.indiatimes.com/news/entrepreneur/lending-startup-olyv-bags-23-million-from-fundamentum-smbc-fund/128207977</guid>
+<media:content height="900" width="1200" medium="image" url="https://etimg.etb2bimg.com/thumb/img-size-56413/128207977.cms"/>
+<pubDate>Wed, 11 Feb 2026 18:15:53 +0530</pubDate>
+</item>
+<item>
+<title>
+<![CDATA[ Medical robotics startup Articulus Surgical raises funding from Kalaari Capital ]]>
+</title>
+<link>https://b2b.economictimes.indiatimes.com/news/entrepreneur/medical-robotics-startup-articulus-surgical-raises-funding-from-kalaari-capital/128207608</link>
+<description>
+<![CDATA[ While the startup did not disclose the amount, it said the capital will be used to accelerate market deployments, expand surgeon training programmes, and deepen partnerships with hospitals over the next 12-18 months. ]]>
+</description>
+<guid>https://b2b.economictimes.indiatimes.com/news/entrepreneur/medical-robotics-startup-articulus-surgical-raises-funding-from-kalaari-capital/128207608</guid>
+<media:content height="900" width="1200" medium="image" url="https://etimg.etb2bimg.com/thumb/img-size-41874/128207608.cms"/>
+<pubDate>Wed, 11 Feb 2026 18:06:46 +0530</pubDate>
+</item>
+<item>
+<title>
+<![CDATA[ The Ocean Cleanup Launches Mumbai Program to Combat Plastic Pollution in Arabian Sea ]]>
+</title>
+<link>https://b2b.economictimes.indiatimes.com/news/csr/the-ocean-cleanup-launches-mumbai-program-to-combat-plastic-pollution-in-arabian-sea/128206891</link>
+<description>
+<![CDATA[ In a groundbreaking move, The Ocean Cleanup has initiated its operations in the bustling metropolis of Mumbai, India. This pioneering project is designed to prevent plastic waste from infiltrating the pristine waters of the Arabian Sea through its urban channels. ]]>
+</description>
+<guid>https://b2b.economictimes.indiatimes.com/news/csr/the-ocean-cleanup-launches-mumbai-program-to-combat-plastic-pollution-in-arabian-sea/128206891</guid>
+<media:content height="900" width="1200" medium="image" url="https://etimg.etb2bimg.com/thumb/img-size-40292/128206891.cms"/>
+<pubDate>Wed, 11 Feb 2026 17:54:43 +0530</pubDate>
+</item>
+<item>
+<title>
+<![CDATA[ After Tiger Global ruling, Income Tax dept sends notices to foreign VCs, PE funds ]]>
+</title>
+<link>https://b2b.economictimes.indiatimes.com/news/entrepreneur/after-tiger-global-ruling-income-tax-dept-sends-notices-to-foreign-vcs-pe-funds/128206745</link>
+<description>
+<![CDATA[ The tax office is seeking detailed information about their operations in Mauritius and Singapore. ]]>
+</description>
+<guid>https://b2b.economictimes.indiatimes.com/news/entrepreneur/after-tiger-global-ruling-income-tax-dept-sends-notices-to-foreign-vcs-pe-funds/128206745</guid>
+<media:content height="900" width="1200" medium="image" url="https://etimg.etb2bimg.com/thumb/img-size-17044/128206745.cms"/>
+<pubDate>Wed, 11 Feb 2026 17:46:24 +0530</pubDate>
+</item>
+<item>
+<title>
+<![CDATA[ AudTen Ventures launches fund to back AI-led startups ]]>
+</title>
+<link>https://b2b.economictimes.indiatimes.com/news/entrepreneur/audten-ventures-launches-innovative-fund-for-ai-startups-in-india/128199622</link>
+<description>
+<![CDATA[ The firm plans to invest ₹50 lakh to ₹1.5 crore in 18-21 startups, with a focus on enterprise software, fintech, BFSI, healthcare and manufacturing applications where artificial intelligence is driving measurable productivity gains. ]]>
+</description>
+<guid>https://b2b.economictimes.indiatimes.com/news/entrepreneur/audten-ventures-launches-innovative-fund-for-ai-startups-in-india/128199622</guid>
+<media:content height="900" width="1200" medium="image" url="https://etimg.etb2bimg.com/thumb/img-size-950540/128199622.cms"/>
+<pubDate>Wed, 11 Feb 2026 15:00:17 +0530</pubDate>
+</item>
+<item>
+<title>
+<![CDATA[ ThirdAI raises $3 mn seed funding led by Endiya Partners, Capria Ventures ]]>
+</title>
+<link>https://b2b.economictimes.indiatimes.com/news/entrepreneur/thirdai-secures-3-million-seed-funding-to-revolutionize-semiconductor-ai-solutions/128195272</link>
+<description>
+<![CDATA[ The startup will use the fresh funding to boost product development, expand teams both domestically and overseas, and support deployment with equipment manufacturers and semiconductor fabs. ]]>
+</description>
+<guid>https://b2b.economictimes.indiatimes.com/news/entrepreneur/thirdai-secures-3-million-seed-funding-to-revolutionize-semiconductor-ai-solutions/128195272</guid>
+<media:content height="900" width="1200" medium="image" url="https://etimg.etb2bimg.com/thumb/img-size-107034/128195272.cms"/>
+<pubDate>Wed, 11 Feb 2026 13:08:41 +0530</pubDate>
+</item>
+<item>
+<title>
+<![CDATA[ India Showcases Defence Prowess at World Defence Show 2026, Eyes Global Export Hub Status ]]>
+</title>
+<link>https://b2b.economictimes.indiatimes.com/news/defence/india-showcases-defence-prowess-at-world-defence-show-2026-eyes-global-export-hub-status/128193361</link>
+<description>
+<![CDATA[ At the World Defence Show 2026 in Riyadh, India turned heads with its expanding capabilities in defence manufacturing, embodying its vision to become a key player in global defence exports. The event buzzed with dialogues on fostering collaboration and innovative co-development of military tech. ]]>
+</description>
+<guid>https://b2b.economictimes.indiatimes.com/news/defence/india-showcases-defence-prowess-at-world-defence-show-2026-eyes-global-export-hub-status/128193361</guid>
+<media:content height="900" width="1200" medium="image" url="https://etimg.etb2bimg.com/thumb/img-size-64048/128193361.cms"/>
+<pubDate>Wed, 11 Feb 2026 12:30:56 +0530</pubDate>
+</item>
+<item>
+<title>
+<![CDATA[ Showroom B2B raises $17 mn Series A funding led by Cactus Partners ]]>
+</title>
+<link>https://b2b.economictimes.indiatimes.com/news/entrepreneur/showroom-b2b-secures-17-million-series-a-funding-to-revolutionize-apparel-supply-chain/128193208</link>
+<description>
+<![CDATA[ The new capital will be used to expand manufacturing capacity and deepen industry partnerships with enterprises as well as small and mid-sized retailers and manufacturers. ]]>
+</description>
+<guid>https://b2b.economictimes.indiatimes.com/news/entrepreneur/showroom-b2b-secures-17-million-series-a-funding-to-revolutionize-apparel-supply-chain/128193208</guid>
+<media:content height="900" width="1200" medium="image" url="https://etimg.etb2bimg.com/thumb/img-size-36082/128193208.cms"/>
+<pubDate>Wed, 11 Feb 2026 12:20:13 +0530</pubDate>
+</item>
+<item>
+<title>
+<![CDATA[ Andhra Pradesh: Is a ₹20 Crore Stamp Duty Waiver the Right Move for BPCL&#039;s Mega Refinery? ]]>
+</title>
+<link>https://b2b.economictimes.indiatimes.com/news/andhrapradesh/andhra-pradesh-is-a-20-crore-stamp-duty-waiver-the-right-move-for-bpcls-mega-refinery/128192499</link>
+<description>
+<![CDATA[ Andhra Pradesh is making waves in the investment landscape by introducing enticing incentives for a large-scale refinery and petrochemical complex. The state has notably waived more than ₹20 crore in fees for Bharat Petroleum Corporation Limited&#039;s groundbreaking project. This initiative is set to fuel economic expansion and generate employment opportunities while promoting industrial progress in the Ramayapatnam region. ]]>
+</description>
+<guid>https://b2b.economictimes.indiatimes.com/news/andhrapradesh/andhra-pradesh-is-a-20-crore-stamp-duty-waiver-the-right-move-for-bpcls-mega-refinery/128192499</guid>
+<media:content height="900" width="1200" medium="image" url="https://etimg.etb2bimg.com/thumb/img-size-17208/128192499.cms"/>
+<pubDate>Wed, 11 Feb 2026 12:08:39 +0530</pubDate>
+</item>
+<item>
+<title>
+<![CDATA[ Bihar Startup Funding Boost: ₹25 Lakh Seed Fund to Drive Innovation &amp; Jobs ]]>
+</title>
+<link>https://b2b.economictimes.indiatimes.com/news/bihar/bihar-startup-funding-boost-25-lakh-seed-fund-to-drive-innovation-jobs/128192011</link>
+<description>
+<![CDATA[ In a bold move to ignite innovation, the Bihar government has decided to boost its startup seed fund to a remarkable 25 lakh rupees. This financial boost, rolled out in two phases, will aim to alleviate the hurdles faced by budding entrepreneurs through a newly established Startup Cell. ]]>
+</description>
+<guid>https://b2b.economictimes.indiatimes.com/news/bihar/bihar-startup-funding-boost-25-lakh-seed-fund-to-drive-innovation-jobs/128192011</guid>
+<media:content height="900" width="1200" medium="image" url="https://etimg.etb2bimg.com/thumb/img-size-29842/128192011.cms"/>
+<pubDate>Wed, 11 Feb 2026 11:55:11 +0530</pubDate>
+</item>
+<item>
+<title>
+<![CDATA[ Punjab&#039;s Rooftop Solar: Are New Reforms Enough to Meet Renewable Targets and Empower Consumers? ]]>
+</title>
+<link>https://b2b.economictimes.indiatimes.com/news/punjab/punjabs-rooftop-solar-are-new-reforms-enough-to-meet-renewable-targets-and-empower-consumers/128191439</link>
+<description>
+<![CDATA[ In a bold move to enhance solar energy usage, the Punjab State Electricity Regulatory Commission has announced significant revisions to rooftop solar regulations. With newly introduced net metering options and increased capacity limits, these changes are designed to facilitate greater adoption of solar technology. The updates specifically tackle existing obstacles and promote compliance with Renewable Purchase Obligation goals. ]]>
+</description>
+<guid>https://b2b.economictimes.indiatimes.com/news/punjab/punjabs-rooftop-solar-are-new-reforms-enough-to-meet-renewable-targets-and-empower-consumers/128191439</guid>
+<media:content height="900" width="1200" medium="image" url="https://etimg.etb2bimg.com/thumb/img-size-112668/128191439.cms"/>
+<pubDate>Wed, 11 Feb 2026 11:47:57 +0530</pubDate>
+</item>
+<item>
+<title>
+<![CDATA[ Telangana Divides Hyderabad Civic Body: GHMC Reorganized into 3 Corporations ]]>
+</title>
+<link>https://b2b.economictimes.indiatimes.com/news/telangana/telangana-divides-hyderabad-civic-body-ghmc-reorganized-into-3-corporations/128191011</link>
+<description>
+<![CDATA[ In a significant administrative shift, the Telangana government has restructured the Greater Hyderabad Municipal Corporation into three distinct entities: Cyberabad, Malkajgiri, and the original Greater Hyderabad Municipal Corporation. This strategic decision follows the integration of nearby urban local bodies, aiming for enhanced governance. New commissioners have been appointed to lead these new corporations, with elections on the horizon. ]]>
+</description>
+<guid>https://b2b.economictimes.indiatimes.com/news/telangana/telangana-divides-hyderabad-civic-body-ghmc-reorganized-into-3-corporations/128191011</guid>
+<media:content height="900" width="1200" medium="image" url="https://etimg.etb2bimg.com/thumb/img-size-19726/128191011.cms"/>
+<pubDate>Wed, 11 Feb 2026 11:33:29 +0530</pubDate>
+</item>
+<item>
+<title>
+<![CDATA[ Petcare startup Supertails raises $30 million led by Venturi Partners ]]>
+</title>
+<link>https://b2b.economictimes.indiatimes.com/news/entrepreneur/petcare-startup-supertails-raises-30-million-led-by-venturi-partners/128165970</link>
+<description>
+<![CDATA[ Petcare startup Supertails has raised $30 million in a round led by Singapore-based investment firm Venturi Partners with participation from Nippon India Alternative Investments, Titan Capital, and existing investors Fireside Ventures, RPSG Capital Ventures, Sauce VC, and Saama Capital. ]]>
+</description>
+<guid>https://b2b.economictimes.indiatimes.com/news/entrepreneur/petcare-startup-supertails-raises-30-million-led-by-venturi-partners/128165970</guid>
+<media:content height="900" width="1200" medium="image" url="https://etimg.etb2bimg.com/thumb/img-size-983028/128165970.cms"/>
+<pubDate>Tue, 10 Feb 2026 21:13:14 +0530</pubDate>
+</item>
+<item>
+<title>
+<![CDATA[ Software testing firm Botgauge AI raises $2 million, led by Surface Ventures ]]>
+</title>
+<link>https://b2b.economictimes.indiatimes.com/news/entrepreneur/software-testing-firm-botgauge-ai-raises-2-million-led-by-surface-ventures/128165770</link>
+<description>
+<![CDATA[ Botgauge AI, a US-based autonomous software testing startup, has raised $2 million led by Surface Ventures, with participation from IA Seed Ventures and Saka Ventures. ]]>
+</description>
+<guid>https://b2b.economictimes.indiatimes.com/news/entrepreneur/software-testing-firm-botgauge-ai-raises-2-million-led-by-surface-ventures/128165770</guid>
+<media:content height="900" width="1200" medium="image" url="https://etimg.etb2bimg.com/thumb/img-size-641570/128165770.cms"/>
+<pubDate>Tue, 10 Feb 2026 21:07:48 +0530</pubDate>
+</item>
+<item>
+<title>
+<![CDATA[ Sanitary waste recycler PadCare Labs raises $3 million from Nithin Kamath’s Rainmatter, others ]]>
+</title>
+<link>https://b2b.economictimes.indiatimes.com/news/entrepreneur/sanitary-waste-recycler-padcare-labs-raises-3-million-from-nithin-kamaths-rainmatter-others/128165482</link>
+<description>
+<![CDATA[ PadCare Labs, a sanitary waste recycling startup, has raised $3 million in a round led by Rainmatter, cofounded by Nithin Kamath. The funding, a mix of equity and debt, will help expand recycling capacity and operations across Bengaluru and Delhi NCR. Founder Ajinkya Dhariya said the capital will also support exploring APAC markets, starting with Singapore. ]]>
+</description>
+<guid>https://b2b.economictimes.indiatimes.com/news/entrepreneur/sanitary-waste-recycler-padcare-labs-raises-3-million-from-nithin-kamaths-rainmatter-others/128165482</guid>
+<media:content height="900" width="1200" medium="image" url="https://etimg.etb2bimg.com/thumb/img-size-75565/128165482.cms"/>
+<pubDate>Tue, 10 Feb 2026 21:03:16 +0530</pubDate>
+</item>
+<item>
+<title>
+<![CDATA[ West Bengal Railway Projects Get Rs 14,000 Crore Boost in Budget 2026-27 ]]>
+</title>
+<link>https://b2b.economictimes.indiatimes.com/news/westbengal/west-bengal-railway-projects-get-rs-14000-crore-boost-in-budget-2026-27/128157484</link>
+<description>
+<![CDATA[ In the 2026-27 Budget, West Bengal has been allocated an impressive Rs 14,205 crore for railway enhancements. This significant investment aims to strengthen infrastructure, improve safety measures, and enhance connectivity across the region. Currently, projects totaling Rs 92,000 crore are in progress. ]]>
+</description>
+<guid>https://b2b.economictimes.indiatimes.com/news/westbengal/west-bengal-railway-projects-get-rs-14000-crore-boost-in-budget-2026-27/128157484</guid>
+<media:content height="900" width="1200" medium="image" url="https://etimg.etb2bimg.com/thumb/img-size-63340/128157484.cms"/>
+<pubDate>Tue, 10 Feb 2026 17:28:25 +0530</pubDate>
+</item>
+<item>
+<title>
+<![CDATA[ Gold loan startup Rupeek eyes $50 million as core business shines ]]>
+</title>
+<link>https://b2b.economictimes.indiatimes.com/news/entrepreneur/gold-loan-startup-rupeek-eyes-50-million-as-core-business-shines/128154856</link>
+<description>
+<![CDATA[ Bengaluru-based gold loan startup Rupeek is looking to raise fresh funding of $50 million, at valuations higher than its last financing round in 2024, on the back of improved financials and steady growth in its core business, two people aware of the plans told ET. ]]>
+</description>
+<guid>https://b2b.economictimes.indiatimes.com/news/entrepreneur/gold-loan-startup-rupeek-eyes-50-million-as-core-business-shines/128154856</guid>
+<media:content height="900" width="1200" medium="image" url="https://etimg.etb2bimg.com/thumb/img-size-710489/128154856.cms"/>
+<pubDate>Tue, 10 Feb 2026 16:17:09 +0530</pubDate>
+</item>
+</channel>
+</rss>

@@ -15,6 +15,8 @@ import {
   type OntologyDocument,
   type ParseIntoOwlResponse,
   type RssArticle,
+  type RssFeed,
+  insertRssFeedSchema,
 } from "./schema";
 
 export const errorSchemas = {
@@ -145,6 +147,7 @@ export const api = {
           newCount: z.number(),
           embeddedCount: z.number(),
           topics: z.array(z.string()),
+          feedCount: z.number(),
         }),
       },
     },
@@ -154,6 +157,8 @@ export const api = {
       responses: {
         200: z.object({
           fetchResults: z.array(z.object({
+            feedId: z.number(),
+            feedName: z.string(),
             topic: z.string(),
             fetched: z.number(),
             newArticles: z.number(),
@@ -179,6 +184,8 @@ export const api = {
       responses: {
         200: z.object({
           fetchResults: z.array(z.object({
+            feedId: z.number(),
+            feedName: z.string(),
             topic: z.string(),
             fetched: z.number(),
             newArticles: z.number(),
@@ -190,6 +197,35 @@ export const api = {
             errors: z.array(z.string()),
           }),
         }),
+      },
+    },
+    feeds: {
+      method: "GET" as const,
+      path: "/api/rss/feeds",
+      responses: {
+        200: z.array(z.custom<RssFeed>()),
+      },
+    },
+    createFeed: {
+      method: "POST" as const,
+      path: "/api/rss/feeds",
+      request: insertRssFeedSchema,
+      responses: {
+        200: z.custom<RssFeed>(),
+      },
+    },
+    updateFeed: {
+      method: "PATCH" as const,
+      path: "/api/rss/feeds/:id",
+      responses: {
+        200: z.custom<RssFeed>(),
+      },
+    },
+    deleteFeed: {
+      method: "DELETE" as const,
+      path: "/api/rss/feeds/:id",
+      responses: {
+        200: z.object({ ok: z.boolean() }),
       },
     },
   },
