@@ -260,9 +260,9 @@ export default function RssNewsFeed() {
                   <h3 className="text-sm font-medium leading-snug mb-1 line-clamp-2" data-testid={`text-title-${article.id}`}>
                     {article.title}
                   </h3>
-                  {article.description && (
-                    <p className="text-xs text-muted-foreground line-clamp-2" data-testid={`text-desc-${article.id}`}>
-                      {article.description}
+                  {(article.summary || article.description) && (
+                    <p className="text-xs text-muted-foreground line-clamp-2" data-testid={`text-summary-${article.id}`}>
+                      {article.summary || article.description}
                     </p>
                   )}
                   <div className="flex items-center gap-2 mt-1.5 text-[10px] text-muted-foreground/70">

@@ -11,6 +11,45 @@ const parser = new RssParser({
   },
 });
 
+async function fetchSummaryFromUrl(url: string): Promise<string | null> {
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { "User-Agent": "Powerweave-RSS-Agent/1.0" },
+      redirect: "follow",
+    });
+    clearTimeout(timeout);
+    if (!res.ok) return null;
+
+    const html = await res.text();
+
+    const ogDesc = html.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i)?.[1]
+      || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:description["']/i)?.[1];
+    if (ogDesc) return decodeHtmlEntities(ogDesc).slice(0, 2000);
+
+    const metaDesc = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i)?.[1]
+      || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']description["']/i)?.[1];
+    if (metaDesc) return decodeHtmlEntities(metaDesc).slice(0, 2000);
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;/g, "'")
+    .replace(/&#x27;/g, "'")
+    .replace(/&#x2F;/g, "/");
+}
+
 const GOOGLE_NEWS_RSS_BASE = "https://news.google.com/rss/search";
 
 function buildFeedUrl(topic: string): string {
@@ -74,11 +113,20 @@ export async function fetchRssForTopic(topic: RssTopic): Promise<FetchResult> {
         const description = item.contentSnippet || item.content || item.summary || "";
         const fullContent = item["content:encoded"] || item.content || description;
 
+        let summary: string | null = item.summary || item.contentSnippet || null;
+        if (summary) {
+          summary = summary.replace(/<[^>]*>/g, "").trim();
+        }
+        if (!summary && link) {
+          summary = await fetchSummaryFromUrl(link);
+        }
+
         await storage.createRssArticle({
           guid,
           linkHash: linkH,
           title: item.title || "Untitled",
           link,
+          summary: summary ? summary.slice(0, 2000) : null,
           description: description.slice(0, 2000),
           content: fullContent.slice(0, 10000),
           pubDate,
@@ -137,9 +185,10 @@ export async function embedNewArticles(): Promise<{ embedded: number; errors: st
         `Source: ${article.source || "Unknown"}`,
         `Published: ${article.pubDate ? article.pubDate.toISOString() : "Unknown"}`,
         `Link: ${article.link}`,
+        article.summary ? `Summary: ${article.summary}` : "",
         ``,
         article.content || article.description || "",
-      ].join("\n");
+      ].filter(Boolean).join("\n");
 
       await storage.createMessage({
         conversationId: conv.id,

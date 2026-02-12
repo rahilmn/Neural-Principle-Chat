@@ -523,6 +523,7 @@ export const rssArticles = pgTable(
     linkHash: text("link_hash").notNull(),
     title: text("title").notNull(),
     link: text("link").notNull(),
+    summary: text("summary"),
     description: text("description"),
     content: text("content"),
     pubDate: timestamp("pub_date"),
