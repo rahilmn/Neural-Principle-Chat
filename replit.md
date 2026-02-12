@@ -95,9 +95,10 @@ Preferred communication style: Simple, everyday language.
 -   **Quality Criteria**: 7 enforced criteria including ontological fidelity, graph consistency, versioning integrity
 
 ### AI Integration
--   OpenAI API (or compatible endpoint) for chat completions, text parsing, ingestion agent.
+-   OpenAI API for chat completions, text parsing, ingestion agent. Configured via `OPENAI_API_KEY` secret (user's OpenAI developer account).
 -   Streaming responses via SSE for real-time user feedback.
--   High-context model (gpt-5.2) with up to 8,000 max_completion_tokens for entity extraction.
+-   Analysis model: GPT-4.1 for all reasoning stages.
+-   Web search: OpenAI Responses API with `web_search_preview` tool for internet-enabled entity enrichment (Wikidata/DBpedia cross-referencing), with GPT-4.1 chat fallback.
 
 ### UI Layout
 -   **App Shell**: Sidebar (14rem, collapsible), Header (40px, "Powerweave Ontology Workbench"), main content area.

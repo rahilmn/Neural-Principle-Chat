@@ -20,9 +20,11 @@ import { computeDecayWeight, computeAllenRelation, PRESET_DECAY_PROFILES, daysBe
 import { storage } from "./storage";
 
 const openai = new OpenAI({
-  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
-  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+  apiKey: process.env.OPENAI_API_KEY,
 });
+
+const ANALYSIS_MODEL = "gpt-4.1";
+const WEB_SEARCH_MODEL = "gpt-4.1";
 
 export interface StageEvent {
   type: "stage";
@@ -258,18 +260,33 @@ Tier 3 — Person Profile: Communication style (DataDriven/Expressive/Amiable/An
 
 async function webSearch(query: string): Promise<string> {
   try {
-    const resp = await openai.chat.completions.create({
-      model: "gpt-5.2",
-      messages: [
-        { role: "system", content: "You are a research assistant. Answer the query with factual, concise information useful for knowledge graph enrichment. Include relevant identifiers (company IDs, industry codes, locations, key facts)." },
-        { role: "user", content: `Research query for knowledge graph enrichment: ${query}` },
-      ],
-      max_completion_tokens: 800,
-    });
-    return resp.choices[0]?.message?.content ?? "";
+    const resp = await openai.responses.create({
+      model: WEB_SEARCH_MODEL,
+      tools: [{ type: "web_search_preview" as any }],
+      input: `Research query for knowledge graph enrichment. Provide factual, concise information including relevant identifiers (company IDs, industry codes, NAICS/SIC, locations, key facts, Wikidata/DBpedia references). Query: ${query}`,
+    } as any);
+    const textOutput = (resp as any).output?.filter((o: any) => o.type === "message")
+      ?.flatMap((o: any) => o.content)
+      ?.filter((c: any) => c.type === "output_text")
+      ?.map((c: any) => c.text)
+      ?.join("\n") ?? "";
+    return textOutput || "";
   } catch (e) {
-    console.error("Web search failed:", e);
-    return "";
+    console.error("Web search failed, falling back to chat:", e);
+    try {
+      const fallback = await openai.chat.completions.create({
+        model: ANALYSIS_MODEL,
+        messages: [
+          { role: "system", content: "You are a research assistant. Answer the query with factual, concise information useful for knowledge graph enrichment. Include relevant identifiers (company IDs, industry codes, locations, key facts)." },
+          { role: "user", content: `Research query for knowledge graph enrichment: ${query}` },
+        ],
+        max_completion_tokens: 800,
+      });
+      return fallback.choices[0]?.message?.content ?? "";
+    } catch (e2) {
+      console.error("Fallback search also failed:", e2);
+      return "";
+    }
   }
 }
 
@@ -584,7 +601,7 @@ async function stage1_ontologyQuery(
   } as const;
 
   const resp = await openai.chat.completions.create({
-    model: "gpt-5.2",
+    model: ANALYSIS_MODEL,
     messages: [
       { role: "system", content: `${REACT_SYSTEM_PROMPT}\n\nYou are executing Stage 1: Ontology Query — Structural Reconnaissance.\n\n${ontologyContext}` },
       { role: "system", content: graphContext },
@@ -642,7 +659,7 @@ async function stage2_entityExtraction(
   } as const;
 
   const resp = await openai.chat.completions.create({
-    model: "gpt-5.2",
+    model: ANALYSIS_MODEL,
     messages: [
       { role: "system", content: `${REACT_SYSTEM_PROMPT}\n\nYou are executing Stage 2: Entity Extraction & Disambiguation.\nDomains identified: ${domainMapping.domains.join(", ")}\nCandidate classes: ${domainMapping.candidateClasses.join(", ")}\n\nRules:\n- For each entity found in text: check the graph for exact or fuzzy match\n- If match found: set matchesExisting=true and provide existingIri\n- If no match: set matchesExisting=false, existingIri=""\n- Assign pw:sourceSystem based on context (manual, brevo, hubspot, unipile, notion, supabase, scraper, llm)\n- Set confidenceScore (0.0–1.0) based on extraction certainty\n- For company/person entities that could benefit from enrichment, set webSearchQuery with a concise research query\n- Extract data properties as key-value pairs\n\n${ontologyContext}` },
       { role: "system", content: graphContext },
@@ -740,7 +757,7 @@ async function stage3_relationshipBuilding(
   } as const;
 
   const resp = await openai.chat.completions.create({
-    model: "gpt-5.2",
+    model: ANALYSIS_MODEL,
     messages: [
       { role: "system", content: `${REACT_SYSTEM_PROMPT}\n\nYou are executing Stage 3: Relationship Building via Property Chains & Axioms.\n\nBuild relationships layer by layer:\nL1: Industry classification, market positioning, PESTEL/SWOT/Porter's\nL2: Company firmographics, product-module-feature hierarchy, deal pipeline\nL3: Contact profiles, Big Five → communication style → decision pattern\nL4: ICP segment matching, persona assignment, readiness scoring\nL5: Campaign-sequence-step linkage, engagement event tracking\nL6: ESG maturity assessment, SDG alignment\n\nProperty chains for inference:\n${chainSummary}\n\nAvailable predicates: ${predicateList.join(", ")}\n\nRespect:\n- Functional properties (max 1 value)\n- Inverse properties (automatically bidirectional)\n- Transitive properties\n- Cardinality restrictions\n- Disjointness constraints\n\nSet inferredViaChain to the chain number if a relationship is inferred via a property chain, or 0 if directly stated.` },
       { role: "system", content: graphContext },
@@ -943,7 +960,7 @@ async function stage7_swrlEvaluation(
   ).join("\n");
 
   const resp = await openai.chat.completions.create({
-    model: "gpt-5.2",
+    model: ANALYSIS_MODEL,
     messages: [
       { role: "system", content: `${REACT_SYSTEM_PROMPT}\n\nYou are executing Stage 7: SWRL Rule Evaluation & Inference Materialization.\n\nFire applicable rules by priority tier:\nP0 — Real-time: Domain warmup throttling, bounce rate guard\nP1 — On ingestion: Contact scoring, company readiness, segment assignment, Big Five inference, ICP match, sentiment classification, statement versioning rules\nP2 — On engagement: Contact score recomputation, high-value alerts, follow-up triggers\nP3 — Daily batch: Deal stage progression, stale deal detection, composite readiness\nP4 — Weekly batch: Low confidence profiles, stale data, source conflicts\n\nAvailable SWRL rules:\n${rulesSummary}` },
       { role: "system", content: graphContext },

@@ -33,8 +33,7 @@ import crypto from "node:crypto";
 import { runIngestionAgent } from "./ingestion-agent";
 
 const openai = new OpenAI({
-  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
-  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+  apiKey: process.env.OPENAI_API_KEY,
 });
 
 function zodErrorTo400(err: z.ZodError) {
@@ -200,7 +199,7 @@ async function llmExtractTriples(text: string, ontologyText: string) {
   const prompt = `Powerweave Unified Ontology reference:\n${ontologyText.slice(0, 4000)}\n\nINPUT TEXT:\n${text}\n\nTask — Two-Phase Extraction:\n\nPHASE 1 — Text Segmentation & Classification (internal):\n- Segment the input into coherent semantic chunks.\n- For each chunk: conceptual role (definition/claim/process/example/constraint/evidence/metric/strategy), abstraction level (high/mid/detail).\n\nPHASE 2 — Powerweave Ontology Mapping (output):\n- Map each chunk to an ontology node. Include sourceChunk (exact verbatim quote), abstractionLevel, conceptualRole.\n- Use stable IRIs: urn:pw:<kind>:<hash>\n- Node types by domain:\n${domainDesc}\n- Use predicates: ${predicateList}\n- Connect nodes across domains where relationships exist.`;
 
   const resp = await openai.chat.completions.create({
-    model: "gpt-5.2",
+    model: "gpt-4.1",
     messages: [
       { role: "system", content: system },
       { role: "user", content: prompt },
@@ -244,7 +243,7 @@ async function llmExtractTriples(text: string, ontologyText: string) {
 
 async function llmDescribeImage(base64Data: string): Promise<string> {
   const resp = await openai.chat.completions.create({
-    model: "gpt-5.2",
+    model: "gpt-4.1",
     messages: [
       {
         role: "user",
@@ -389,7 +388,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       ];
 
       const stream = await openai.chat.completions.create({
-        model: "gpt-5.2",
+        model: "gpt-4.1",
         messages: messagesForModel,
         stream: true,
         max_completion_tokens: 4000,
