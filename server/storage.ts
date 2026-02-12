@@ -76,6 +76,7 @@ export interface IStorage {
 
   listCompanies(): Promise<Company[]>;
   getCompany(id: number): Promise<Company | undefined>;
+  getCompanyByName(name: string): Promise<Company | undefined>;
   createCompany(input: CreateCompanyRequest): Promise<Company>;
   updateCompany(id: number, updates: Partial<CreateCompanyRequest>): Promise<Company>;
   deleteCompany(id: number): Promise<void>;
@@ -229,6 +230,11 @@ export class DatabaseStorage implements IStorage {
 
   async getCompany(id: number): Promise<Company | undefined> {
     const [row] = await db.select().from(companies).where(eq(companies.id, id));
+    return row;
+  }
+
+  async getCompanyByName(name: string): Promise<Company | undefined> {
+    const [row] = await db.select().from(companies).where(ilike(companies.name, name));
     return row;
   }
 

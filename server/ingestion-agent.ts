@@ -555,6 +555,12 @@ export async function* runIngestionAgent(
     yield { type: "token", content: `Nodes written: ${writeBack.nodesWritten}\n` };
     yield { type: "token", content: `Edges written: ${writeBack.edgesWritten}\n` };
     yield { type: "token", content: `Statements written: ${writeBack.statementsWritten}\n` };
+    if (writeBack.companiesCreated > 0) {
+      yield { type: "token", content: `CRM companies created: ${writeBack.companiesCreated}\n` };
+    }
+    if (writeBack.companiesLinked > 0) {
+      yield { type: "token", content: `CRM companies linked: ${writeBack.companiesLinked}\n` };
+    }
     yield { type: "token", content: `Provenance: wasGeneratedBy=OWL_Ingestion_Agent, sourceSystem=${sourceLabel}\n` };
     yield { type: "token", content: "\n" };
     yield { type: "stage", stage: 8, name: stages[7], status: "complete" };
@@ -983,10 +989,12 @@ async function stage8_databaseWriteBack(
   existingNodeIris: Set<string>,
   existingEdgeKeys: Set<string>,
   sourceLabel: string
-): Promise<{ nodesWritten: number; edgesWritten: number; statementsWritten: number }> {
+): Promise<{ nodesWritten: number; edgesWritten: number; statementsWritten: number; companiesCreated: number; companiesLinked: number }> {
   let nodesWritten = 0;
   let edgesWritten = 0;
   let statementsWritten = 0;
+  let companiesCreated = 0;
+  let companiesLinked = 0;
 
   for (const node of result.nodes) {
     if (node.matchStatus === "existing" && existingNodeIris.has(node.iri)) {
@@ -1071,7 +1079,84 @@ async function stage8_databaseWriteBack(
     }
   }
 
-  return { nodesWritten, edgesWritten, statementsWritten };
+  const companyNodes = result.nodes.filter(n => {
+    const t = n.type as string;
+    return t === "Company" || t === "CompetitorClass";
+  });
+
+  const contentNodeTypes = new Set([
+    "NewsArticle", "MarketSignal", "Signal", "Industry", "PainPoint",
+    "SwotElement", "SWOTItem", "PestelFactor", "PESTELFactor", "MacroTrend",
+    "EsgAssessment", "EsgCategory", "EsgDomain",
+  ]);
+
+  const typeToPredicateMap: Record<string, string> = {
+    "NewsArticle": "pw:hasNewsSignal",
+    "MarketSignal": "pw:hasNewsSignal",
+    "Signal": "pw:hasNewsSignal",
+    "Industry": "pw:operatesInIndustry",
+    "PainPoint": "pw:hasPainPoint",
+    "SwotElement": "pw:hasSwotItem",
+    "SWOTItem": "pw:hasSwotItem",
+    "PestelFactor": "pw:hasPestelFactor",
+    "PESTELFactor": "pw:hasPestelFactor",
+    "EsgAssessment": "pw:hasEsgAssessment",
+    "EsgCategory": "pw:hasEsgCategory",
+    "EsgDomain": "pw:hasEsgDomain",
+  };
+
+  for (const companyNode of companyNodes) {
+    try {
+      const existing = await storage.getCompanyByName(companyNode.label);
+      if (existing) {
+        companiesLinked++;
+        if (!existing.graphNodeIri || existing.graphNodeIri !== companyNode.iri) {
+          await storage.updateCompany(existing.id, { graphNodeIri: companyNode.iri });
+        }
+      } else {
+        const data = companyNode.data || {};
+        await storage.createCompany({
+          name: companyNode.label,
+          domain: typeof data.domain === "string" ? data.domain : null,
+          industry: typeof data.industry === "string" ? data.industry : (typeof data.industryNaics === "string" ? data.industryNaics : null),
+          subIndustry: typeof data.subIndustry === "string" ? data.subIndustry : null,
+          revenue: typeof data.annualRevenue === "string" ? data.annualRevenue : (typeof data.annualRevenue === "number" ? String(data.annualRevenue) : null),
+          employeeCount: typeof data.employeeCount === "number" ? data.employeeCount : null,
+          hqCountry: typeof data.headquartersCountry === "string" ? data.headquartersCountry : null,
+          hqCity: typeof data.headquartersCity === "string" ? data.headquartersCity : null,
+          sourceSystem: sourceLabel,
+          confidenceScore: companyNode.confidenceScore ?? 0.7,
+          graphNodeIri: companyNode.iri,
+          data: {},
+          isActive: true,
+        });
+        companiesCreated++;
+      }
+
+      const contentNodes = result.nodes.filter(n => contentNodeTypes.has(n.type as string));
+      for (const contentNode of contentNodes) {
+        const predicate = typeToPredicateMap[contentNode.type as string] || "pw:relatedTo";
+        const edgeKey = `${companyNode.iri}|${predicate}|${contentNode.iri}`;
+        if (!existingEdgeKeys.has(edgeKey)) {
+          try {
+            await storage.createEdge({
+              fromNodeIri: companyNode.iri,
+              predicate,
+              toNodeIri: contentNode.iri,
+              confidence: contentNode.confidenceScore ?? 0.7,
+              evidence: `Auto-linked from ${sourceLabel} ingestion`,
+            });
+            existingEdgeKeys.add(edgeKey);
+            edgesWritten++;
+          } catch {}
+        }
+      }
+    } catch (err: any) {
+      console.error(`CRM company sync failed for "${companyNode.label}":`, err?.message);
+    }
+  }
+
+  return { nodesWritten, edgesWritten, statementsWritten, companiesCreated, companiesLinked };
 }
 
 function getDomainModule(type: string): string {
