@@ -470,6 +470,15 @@ export default function RssNewsFeed() {
                         {article.topic}
                       </Badge>
                     )}
+                    {article.summarySource && (
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] ${article.summarySource === "gpt-web-search" ? "border-blue-500/50 text-blue-500" : ""}`}
+                        data-testid={`badge-source-type-${article.id}`}
+                      >
+                        {article.summarySource === "gpt-web-search" ? "AI Summary" : "Feed Summary"}
+                      </Badge>
+                    )}
                     {article.source && (
                       <span className="text-[10px] text-muted-foreground truncate max-w-[150px]" data-testid={`text-source-${article.id}`}>
                         {article.source}
@@ -480,8 +489,13 @@ export default function RssNewsFeed() {
                     {article.title}
                   </h3>
                   {(article.summary || article.description) && (
-                    <p className="text-xs text-muted-foreground line-clamp-2" data-testid={`text-summary-${article.id}`}>
+                    <p className="text-xs text-muted-foreground line-clamp-3" data-testid={`text-summary-${article.id}`}>
                       {article.summary || article.description}
+                    </p>
+                  )}
+                  {article.details && (
+                    <p className="text-xs text-muted-foreground/80 mt-1 line-clamp-3 border-l-2 border-primary/30 pl-2" data-testid={`text-details-${article.id}`}>
+                      {article.details}
                     </p>
                   )}
                   <div className="flex items-center gap-2 mt-1.5 text-[10px] text-muted-foreground/70">

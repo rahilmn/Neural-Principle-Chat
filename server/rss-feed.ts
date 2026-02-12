@@ -1,5 +1,6 @@
 import RssParser from "rss-parser";
 import crypto from "node:crypto";
+import OpenAI from "openai";
 import { storage } from "./storage";
 import { runIngestionAgent, type IngestionEvent } from "./ingestion-agent";
 import type { RssFeed } from "@shared/schema";
@@ -11,30 +12,52 @@ const parser = new RssParser({
   },
 });
 
-async function fetchSummaryFromUrl(url: string): Promise<string | null> {
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
+
+async function fetchSummaryAndDetailsViaGpt(
+  title: string,
+  link: string
+): Promise<{ summary: string; details: string } | null> {
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: { "User-Agent": "Powerweave-RSS-Agent/1.0" },
-      redirect: "follow",
+    const resp = await openai.responses.create({
+      model: "gpt-4.1",
+      tools: [{ type: "web_search_preview" }],
+      input: [
+        {
+          role: "user",
+          content: `I need a concise summary and detailed analysis of this news article.
+
+Title: "${title}"
+URL: ${link}
+
+Please search the web for this article and provide:
+1. SUMMARY: A 2-3 sentence summary of the key points (max 500 chars)
+2. DETAILS: A detailed paragraph covering the who, what, when, where, why, key facts, companies mentioned, market impact, and any relevant numbers/statistics (max 2000 chars)
+
+Respond in exactly this format:
+SUMMARY: <summary text>
+DETAILS: <details text>`,
+        },
+      ],
     });
-    clearTimeout(timeout);
-    if (!res.ok) return null;
 
-    const html = await res.text();
+    const text = resp.output_text || "";
+    const summaryMatch = text.match(/SUMMARY:\s*([\s\S]*?)(?=DETAILS:)/i);
+    const detailsMatch = text.match(/DETAILS:\s*([\s\S]*)/i);
 
-    const ogDesc = html.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i)?.[1]
-      || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:description["']/i)?.[1];
-    if (ogDesc) return decodeHtmlEntities(ogDesc).slice(0, 2000);
+    const summary = summaryMatch?.[1]?.trim() || "";
+    const details = detailsMatch?.[1]?.trim() || "";
 
-    const metaDesc = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i)?.[1]
-      || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']description["']/i)?.[1];
-    if (metaDesc) return decodeHtmlEntities(metaDesc).slice(0, 2000);
+    if (!summary && !details) return null;
 
-    return null;
-  } catch {
+    return {
+      summary: summary.slice(0, 2000),
+      details: details.slice(0, 5000),
+    };
+  } catch (err: any) {
+    console.error(`[RSS] GPT web search failed for "${title}": ${err?.message}`);
     return null;
   }
 }
@@ -121,8 +144,27 @@ export async function fetchRssForFeed(feed: RssFeed): Promise<FetchResult> {
         if (summary) {
           summary = decodeHtmlEntities(summary.replace(/<[^>]*>/g, "")).trim();
         }
-        if (!summary && link) {
-          summary = await fetchSummaryFromUrl(link);
+
+        let details: string | null = null;
+        let summarySource: string = "feed";
+
+        const hasFeedSummary = !!summary && summary.length > 20;
+        const hasFeedDescription = !!description && description.length > 20;
+
+        if (!hasFeedSummary || !hasFeedDescription) {
+          const articleTitle = decodeHtmlEntities(item.title || "Untitled");
+          if (link) {
+            const gptResult = await fetchSummaryAndDetailsViaGpt(articleTitle, link);
+            if (gptResult) {
+              if (!hasFeedSummary) {
+                summary = gptResult.summary;
+                summarySource = "gpt-web-search";
+              }
+              details = gptResult.details;
+            }
+          }
+        } else {
+          summarySource = "feed";
         }
 
         await storage.createRssArticle({
@@ -131,8 +173,10 @@ export async function fetchRssForFeed(feed: RssFeed): Promise<FetchResult> {
           title: decodeHtmlEntities(item.title || "Untitled"),
           link,
           summary: summary ? summary.slice(0, 2000) : null,
+          details: details ? details.slice(0, 5000) : null,
           description: decodeHtmlEntities(description).slice(0, 2000),
           content: decodeHtmlEntities(fullContent).slice(0, 10000),
+          summarySource,
           pubDate,
           source: item.creator || (item as any).source?.name || feedData.title || feed.name,
           topic: feed.topic,
@@ -194,6 +238,7 @@ export async function embedNewArticles(): Promise<{ embedded: number; errors: st
         `Published: ${article.pubDate ? article.pubDate.toISOString() : "Unknown"}`,
         `Link: ${article.link}`,
         article.summary ? `Summary: ${article.summary}` : "",
+        article.details ? `Details: ${article.details}` : "",
         ``,
         article.content || article.description || "",
       ].filter(Boolean).join("\n");

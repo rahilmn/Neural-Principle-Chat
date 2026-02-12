@@ -39,9 +39,11 @@ Preferred communication style: Simple, everyday language.
 -   **Functionality**: User-managed RSS feed fetching and auto-ingestion.
 -   **Sources**: User-configurable via `rss_feeds` table; includes 26 default ET B2B feeds across 22 topics.
 -   **Processing**: Deduplication, automatic processing via ReACT ingestion agent, CRM company auto-creation.
+-   **AI Summary Enrichment**: Auto-detects if feed provides summary/description. If missing or too short (<20 chars), uses GPT-4.1 web search (OpenAI Responses API with `web_search_preview` tool) to fetch and generate summary + details. Stored with `summarySource` field ("feed" or "gpt-web-search").
+-   **Schema Fields**: `summary` (2-3 sentence overview), `details` (extended analysis with key facts, companies, market impact), `summarySource` (origin: feed vs gpt-web-search).
 -   **Scheduling**: Periodic fetching every 60 minutes.
 -   **API**: Endpoints for listing, filtering, fetching, embedding, status, and feed management.
--   **UI**: Dedicated `/rss` page for feed management and article display.
+-   **UI**: Dedicated `/rss` page with feed management, article display showing summary, details, and source badges (AI Summary / Feed Summary).
 
 ### Statement Versioning & Contradiction Resolution
 -   `statements` table for versioned facts with temporal bounds and bi-temporal tracking.
