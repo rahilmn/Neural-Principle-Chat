@@ -40,6 +40,7 @@ Preferred communication style: Simple, everyday language.
     -   `/` - Workbench (Query/Embed modes + 3D graph visualization)
     -   `/graph` - Dedicated Graph Explorer
     -   `/ontology` - Ontology reference and document editor
+    -   `/rss` - RSS News Feed (Google News ingestion + auto-embed)
     -   `/settings` - UX controls and API reference
     -   CRM Pages: `/crm/companies`, `/crm/contacts`, `/crm/deals`, `/crm/campaigns` for CRUD operations.
 
@@ -51,7 +52,7 @@ Preferred communication style: Simple, everyday language.
 ### Data Layer
 -   **Database**: PostgreSQL.
 -   **ORM**: Drizzle ORM for type-safe queries, schema defined in `shared/schema.ts` with `drizzle-zod`.
--   **Core Tables**: `users`, `conversations`, `messages`, `ontologyDocuments`, `graphNodes`, `graphEdges`, `companies`, `contacts`, `deals`, `campaigns`, `engagementEvents`, `statements`.
+-   **Core Tables**: `users`, `conversations`, `messages`, `ontologyDocuments`, `graphNodes`, `graphEdges`, `companies`, `contacts`, `deals`, `campaigns`, `engagementEvents`, `statements`, `rss_articles`.
 -   **Storage**: Abstracted via `server/storage.ts` implementing `IStorage`.
 
 ### CRM Integration
@@ -59,6 +60,15 @@ Preferred communication style: Simple, everyday language.
 -   Automatic graph node creation for each CRM entity, linked via `graphNodeIri`.
 -   Multi-source tracking (`sourceSystem` field) and support for three brands (Onesource, Snowkap, Procure).
 -   Defined deal stages and campaign statuses.
+
+### RSS News Feed System
+-   **File**: `server/rss-feed.ts` for Google News RSS fetching and auto-ingestion pipeline.
+-   **Topics**: economics, industry, manufacturing, supply chains, sustainability, ESG (6 feeds from Google News).
+-   **Deduplication**: By GUID and SHA256 link hash in `rss_articles` table. Status tracking: new/embedded/error/skipped.
+-   **Auto-ingestion**: New articles automatically processed through ReACT ingestion agent (`server/ingestion-agent.ts`), creating conversation per article.
+-   **Scheduling**: Periodic fetch every 60 minutes, starts on server boot.
+-   **API**: `GET /api/rss/articles` (list/filter), `POST /api/rss/fetch` (manual trigger), `POST /api/rss/embed/:id` (manual embed), `GET /api/rss/status` (dashboard counts).
+-   **UI**: `/rss` page with article list, status filters, manual fetch/embed buttons, status dashboard.
 
 ### Statement Versioning & Contradiction Resolution (Phase 0)
 -   `statements` table for versioned facts with temporal bounds and bi-temporal tracking.

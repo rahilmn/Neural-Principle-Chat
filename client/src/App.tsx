@@ -14,6 +14,7 @@ import CompaniesPage from "@/pages/crm/CompaniesPage";
 import ContactsPage from "@/pages/crm/ContactsPage";
 import DealsPage from "@/pages/crm/DealsPage";
 import CampaignsPage from "@/pages/crm/CampaignsPage";
+import RssNewsFeed from "@/pages/RssNewsFeed";
 
 function Router() {
   return (
@@ -21,6 +22,7 @@ function Router() {
       <Route path="/" component={Workbench} />
       <Route path="/graph" component={GraphExplorer} />
       <Route path="/ontology" component={OntologyPage} />
+      <Route path="/rss" component={RssNewsFeed} />
       <Route path="/settings" component={SettingsPage} />
       <Route path="/crm/companies" component={CompaniesPage} />
       <Route path="/crm/contacts" component={ContactsPage} />

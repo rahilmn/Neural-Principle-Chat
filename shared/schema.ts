@@ -500,6 +500,55 @@ export type DecayProfile = typeof decayProfiles.$inferSelect;
 export type CreateDecayProfileRequest = z.infer<typeof insertDecayProfileSchema>;
 
 // =========================
+// RSS News Feed Articles
+// =========================
+export const RSS_TOPICS = [
+  "economics",
+  "industry",
+  "manufacturing",
+  "supply chains",
+  "sustainability",
+  "esg",
+] as const;
+export type RssTopic = (typeof RSS_TOPICS)[number];
+
+export const RSS_ARTICLE_STATUS = ["new", "embedded", "skipped", "error"] as const;
+export type RssArticleStatus = (typeof RSS_ARTICLE_STATUS)[number];
+
+export const rssArticles = pgTable(
+  "rss_articles",
+  {
+    id: serial("id").primaryKey(),
+    guid: text("guid").notNull(),
+    linkHash: text("link_hash").notNull(),
+    title: text("title").notNull(),
+    link: text("link").notNull(),
+    description: text("description"),
+    content: text("content"),
+    pubDate: timestamp("pub_date"),
+    source: text("source"),
+    topic: text("topic"),
+    status: text("status").default("new").notNull(),
+    embedConversationId: integer("embed_conversation_id"),
+    rawXml: text("raw_xml"),
+    createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  },
+  (t) => ({
+    guidIdx: index("rss_articles_guid_idx").on(t.guid),
+    linkHashIdx: index("rss_articles_link_hash_idx").on(t.linkHash),
+    statusIdx: index("rss_articles_status_idx").on(t.status),
+    topicIdx: index("rss_articles_topic_idx").on(t.topic),
+  })
+);
+
+export const insertRssArticleSchema = createInsertSchema(rssArticles).omit({
+  id: true,
+  createdAt: true,
+});
+export type RssArticle = typeof rssArticles.$inferSelect;
+export type CreateRssArticleRequest = z.infer<typeof insertRssArticleSchema>;
+
+// =========================
 // 8-Domain OWL Node Types
 // =========================
 export const OWL_TYPES = [

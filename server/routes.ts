@@ -31,6 +31,7 @@ import { storage } from "./storage";
 import OpenAI from "openai";
 import crypto from "node:crypto";
 import { runIngestionAgent } from "./ingestion-agent";
+import { fetchAllFeeds, embedNewArticles, fetchAndEmbed, getFeedStatus, startPeriodicFetch } from "./rss-feed";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -1032,6 +1033,51 @@ INSTRUCTIONS:
       throw err;
     }
   });
+
+  // ==================== RSS News Feed ====================
+  app.get(api.rss.list.path, async (req, res) => {
+    const status = (req.query.status as string) || undefined;
+    const topic = (req.query.topic as string) || undefined;
+    const articles = await storage.listRssArticles({ status, topic });
+    res.json(articles);
+  });
+
+  app.get(api.rss.status.path, async (_req, res) => {
+    const feedStatus = await getFeedStatus();
+    res.json({
+      ...feedStatus,
+      lastFetch: feedStatus.lastFetch ? feedStatus.lastFetch.toISOString() : null,
+    });
+  });
+
+  app.post(api.rss.fetch.path, async (_req, res) => {
+    try {
+      const fetchResults = await fetchAllFeeds();
+      res.json({ fetchResults });
+    } catch (err: any) {
+      res.status(500).json({ message: err?.message || "RSS fetch failed" });
+    }
+  });
+
+  app.post(api.rss.embed.path, async (_req, res) => {
+    try {
+      const result = await embedNewArticles();
+      res.json(result);
+    } catch (err: any) {
+      res.status(500).json({ message: err?.message || "Embed failed" });
+    }
+  });
+
+  app.post(api.rss.fetchAndEmbed.path, async (_req, res) => {
+    try {
+      const result = await fetchAndEmbed();
+      res.json(result);
+    } catch (err: any) {
+      res.status(500).json({ message: err?.message || "Fetch and embed failed" });
+    }
+  });
+
+  startPeriodicFetch(60);
 
   // ==================== Metadata ====================
   app.get("/api/ontology-meta", async (_req, res) => {

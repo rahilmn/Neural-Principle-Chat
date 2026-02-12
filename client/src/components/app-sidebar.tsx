@@ -8,6 +8,7 @@ import {
   Megaphone,
   Settings,
   BookOpen,
+  Rss,
 } from "lucide-react";
 import {
   Sidebar,
@@ -25,6 +26,7 @@ const kgItems = [
   { title: "Workbench", url: "/", icon: Brain },
   { title: "Graph Explorer", url: "/graph", icon: Network },
   { title: "Ontology", url: "/ontology", icon: BookOpen },
+  { title: "News Feed", url: "/rss", icon: Rss },
 ];
 
 const crmItems = [

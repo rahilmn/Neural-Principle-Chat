@@ -14,6 +14,7 @@ import {
   type GraphSnapshotResponse,
   type OntologyDocument,
   type ParseIntoOwlResponse,
+  type RssArticle,
 } from "./schema";
 
 export const errorSchemas = {
@@ -121,6 +122,74 @@ export const api = {
       responses: {
         200: z.custom<ParseIntoOwlResponse>(),
         400: errorSchemas.validation,
+      },
+    },
+  },
+
+  rss: {
+    list: {
+      method: "GET" as const,
+      path: "/api/rss/articles",
+      responses: {
+        200: z.array(z.custom<RssArticle>()),
+      },
+    },
+    status: {
+      method: "GET" as const,
+      path: "/api/rss/status",
+      responses: {
+        200: z.object({
+          lastFetch: z.string().nullable(),
+          isFetching: z.boolean(),
+          totalArticles: z.number(),
+          newCount: z.number(),
+          embeddedCount: z.number(),
+          topics: z.array(z.string()),
+        }),
+      },
+    },
+    fetch: {
+      method: "POST" as const,
+      path: "/api/rss/fetch",
+      responses: {
+        200: z.object({
+          fetchResults: z.array(z.object({
+            topic: z.string(),
+            fetched: z.number(),
+            newArticles: z.number(),
+            duplicates: z.number(),
+            errors: z.array(z.string()),
+          })),
+        }),
+      },
+    },
+    embed: {
+      method: "POST" as const,
+      path: "/api/rss/embed",
+      responses: {
+        200: z.object({
+          embedded: z.number(),
+          errors: z.array(z.string()),
+        }),
+      },
+    },
+    fetchAndEmbed: {
+      method: "POST" as const,
+      path: "/api/rss/fetch-and-embed",
+      responses: {
+        200: z.object({
+          fetchResults: z.array(z.object({
+            topic: z.string(),
+            fetched: z.number(),
+            newArticles: z.number(),
+            duplicates: z.number(),
+            errors: z.array(z.string()),
+          })),
+          embedResult: z.object({
+            embedded: z.number(),
+            errors: z.array(z.string()),
+          }),
+        }),
       },
     },
   },

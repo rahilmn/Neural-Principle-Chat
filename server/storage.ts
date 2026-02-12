@@ -16,6 +16,7 @@ import {
   stateTransitionRules,
   stateLogs,
   decayProfiles,
+  rssArticles,
   type Conversation,
   type Message,
   type OntologyDocument,
@@ -31,6 +32,7 @@ import {
   type StateTransitionRule,
   type StateLog,
   type DecayProfile,
+  type RssArticle,
   type CreateConversationRequest,
   type CreateMessageRequest,
   type CreateOntologyDocumentRequest,
@@ -47,6 +49,7 @@ import {
   type CreateStateTransitionRuleRequest,
   type CreateStateLogRequest,
   type CreateDecayProfileRequest,
+  type CreateRssArticleRequest,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -118,6 +121,12 @@ export interface IStorage {
 
   listDecayProfiles(): Promise<DecayProfile[]>;
   createDecayProfile(input: CreateDecayProfileRequest): Promise<DecayProfile>;
+
+  listRssArticles(filter?: { status?: string; topic?: string }): Promise<RssArticle[]>;
+  getRssArticleByGuid(guid: string): Promise<RssArticle | undefined>;
+  getRssArticleByLinkHash(linkHash: string): Promise<RssArticle | undefined>;
+  createRssArticle(input: CreateRssArticleRequest): Promise<RssArticle>;
+  updateRssArticleStatus(id: number, status: string, embedConversationId?: number): Promise<RssArticle>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -412,6 +421,39 @@ export class DatabaseStorage implements IStorage {
 
   async createDecayProfile(input: CreateDecayProfileRequest): Promise<DecayProfile> {
     const [row] = await db.insert(decayProfiles).values(input).returning();
+    return row;
+  }
+
+  // === RSS Articles ===
+  async listRssArticles(filter?: { status?: string; topic?: string }): Promise<RssArticle[]> {
+    const conditions = [];
+    if (filter?.status) conditions.push(eq(rssArticles.status, filter.status));
+    if (filter?.topic) conditions.push(eq(rssArticles.topic, filter.topic));
+    if (conditions.length > 0) {
+      return await db.select().from(rssArticles).where(and(...conditions)).orderBy(desc(rssArticles.createdAt));
+    }
+    return await db.select().from(rssArticles).orderBy(desc(rssArticles.createdAt));
+  }
+
+  async getRssArticleByGuid(guid: string): Promise<RssArticle | undefined> {
+    const [row] = await db.select().from(rssArticles).where(eq(rssArticles.guid, guid)).limit(1);
+    return row;
+  }
+
+  async getRssArticleByLinkHash(linkHash: string): Promise<RssArticle | undefined> {
+    const [row] = await db.select().from(rssArticles).where(eq(rssArticles.linkHash, linkHash)).limit(1);
+    return row;
+  }
+
+  async createRssArticle(input: CreateRssArticleRequest): Promise<RssArticle> {
+    const [row] = await db.insert(rssArticles).values(input).returning();
+    return row;
+  }
+
+  async updateRssArticleStatus(id: number, status: string, embedConversationId?: number): Promise<RssArticle> {
+    const updates: Record<string, any> = { status };
+    if (embedConversationId !== undefined) updates.embedConversationId = embedConversationId;
+    const [row] = await db.update(rssArticles).set(updates).where(eq(rssArticles.id, id)).returning();
     return row;
   }
 }
