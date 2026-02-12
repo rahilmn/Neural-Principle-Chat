@@ -565,7 +565,8 @@ export async function* runIngestionAgent(
     yield { type: "token", content: "\n" };
     yield { type: "stage", stage: 8, name: stages[7], status: "complete" };
 
-    result.summary = `OWL Ingestion Agent completed ReACT cycle: ${result.nodes.length} entities extracted (${result.nodes.filter(n => n.matchStatus === "new").length} new), ${result.edges.length} relationships built, ${result.statements.length} versioned statements, ${result.contradictions.length} contradictions resolved, ${result.temporalAnnotations.length} temporal annotations, ${result.swrlInferences.length} SWRL inferences, ${result.validationRejects.length} validation rejects.`;
+    const companySummary = (writeBack.companiesCreated > 0 || writeBack.companiesLinked > 0) ? `, ${writeBack.companiesCreated} CRM companies created, ${writeBack.companiesLinked} existing companies linked` : "";
+    result.summary = `OWL Ingestion Agent completed ReACT cycle: ${result.nodes.length} entities extracted (${result.nodes.filter(n => n.matchStatus === "new").length} new), ${result.edges.length} relationships built, ${result.statements.length} versioned statements, ${result.contradictions.length} contradictions resolved, ${result.temporalAnnotations.length} temporal annotations, ${result.swrlInferences.length} SWRL inferences, ${result.validationRejects.length} validation rejects${companySummary}.`;
 
     yield { type: "token", content: `---\n\n**Summary:** ${result.summary}\n` };
 
@@ -667,7 +668,7 @@ async function stage2_entityExtraction(
   const resp = await openai.chat.completions.create({
     model: ANALYSIS_MODEL,
     messages: [
-      { role: "system", content: `${REACT_SYSTEM_PROMPT}\n\nYou are executing Stage 2: Entity Extraction & Disambiguation.\nDomains identified: ${domainMapping.domains.join(", ")}\nCandidate classes: ${domainMapping.candidateClasses.join(", ")}\n\nRules:\n- For each entity found in text: check the graph for exact or fuzzy match\n- If match found: set matchesExisting=true and provide existingIri\n- If no match: set matchesExisting=false, existingIri=""\n- Assign pw:sourceSystem based on context (manual, brevo, hubspot, unipile, notion, supabase, scraper, llm)\n- Set confidenceScore (0.0–1.0) based on extraction certainty\n- For company/person entities that could benefit from enrichment, set webSearchQuery with a concise research query\n- Extract data properties as key-value pairs\n\n${ontologyContext}` },
+      { role: "system", content: `${REACT_SYSTEM_PROMPT}\n\nYou are executing Stage 2: Entity Extraction & Disambiguation.\nDomains identified: ${domainMapping.domains.join(", ")}\nCandidate classes: ${domainMapping.candidateClasses.join(", ")}\n\nRules:\n- For each entity found in text: check the graph for exact or fuzzy match\n- If match found: set matchesExisting=true and provide existingIri\n- If no match: set matchesExisting=false, existingIri=""\n- Assign pw:sourceSystem based on context (manual, brevo, hubspot, unipile, notion, supabase, scraper, llm)\n- Set confidenceScore (0.0–1.0) based on extraction certainty\n- For company/person entities that could benefit from enrichment, set webSearchQuery with a concise research query\n- Extract data properties as key-value pairs\n\nCRITICAL - Company Extraction:\n- ALWAYS extract companies mentioned in the text as type "Company" nodes (or "CompetitorClass" for competitor entities)\n- Include data properties: domain, industry, industryNaics, subIndustry, annualRevenue, employeeCount, headquartersCountry, headquartersCity where inferable\n- These Company nodes will be auto-synced to the CRM database\n- For news articles: extract ALL companies mentioned, even briefly referenced ones\n- Also extract related ontological content: NewsArticle, MarketSignal, Industry, PainPoint, SwotElement, PestelFactor, EsgAssessment nodes to link with companies\n\n${ontologyContext}` },
       { role: "system", content: graphContext },
       { role: "user", content: `Extract and disambiguate all entities from this text. For each entity, check against the existing graph nodes listed above.\n\nINPUT TEXT:\n${inputText}` },
     ],
@@ -1100,14 +1101,26 @@ async function stage8_databaseWriteBack(
     "SWOTItem": "pw:hasSwotItem",
     "PestelFactor": "pw:hasPestelFactor",
     "PESTELFactor": "pw:hasPestelFactor",
+    "MacroTrend": "pw:hasMacroTrend",
     "EsgAssessment": "pw:hasEsgAssessment",
     "EsgCategory": "pw:hasEsgCategory",
     "EsgDomain": "pw:hasEsgDomain",
   };
 
+  const companyRelatedIris = new Map<string, Set<string>>();
+  for (const companyNode of companyNodes) {
+    const relatedIris = new Set<string>();
+    for (const edge of result.edges) {
+      if (edge.fromNodeIri === companyNode.iri) relatedIris.add(edge.toNodeIri);
+      if (edge.toNodeIri === companyNode.iri) relatedIris.add(edge.fromNodeIri);
+    }
+    companyRelatedIris.set(companyNode.iri, relatedIris);
+  }
+
   for (const companyNode of companyNodes) {
     try {
-      const existing = await storage.getCompanyByName(companyNode.label);
+      const normalizedName = companyNode.label.trim();
+      const existing = await storage.getCompanyByName(normalizedName);
       if (existing) {
         companiesLinked++;
         if (!existing.graphNodeIri || existing.graphNodeIri !== companyNode.iri) {
@@ -1116,7 +1129,7 @@ async function stage8_databaseWriteBack(
       } else {
         const data = companyNode.data || {};
         await storage.createCompany({
-          name: companyNode.label,
+          name: normalizedName,
           domain: typeof data.domain === "string" ? data.domain : null,
           industry: typeof data.industry === "string" ? data.industry : (typeof data.industryNaics === "string" ? data.industryNaics : null),
           subIndustry: typeof data.subIndustry === "string" ? data.subIndustry : null,
@@ -1133,8 +1146,11 @@ async function stage8_databaseWriteBack(
         companiesCreated++;
       }
 
-      const contentNodes = result.nodes.filter(n => contentNodeTypes.has(n.type as string));
-      for (const contentNode of contentNodes) {
+      const relatedIris = companyRelatedIris.get(companyNode.iri) ?? new Set();
+      const linkedContentNodes = result.nodes.filter(n =>
+        contentNodeTypes.has(n.type as string) && relatedIris.has(n.iri)
+      );
+      for (const contentNode of linkedContentNodes) {
         const predicate = typeToPredicateMap[contentNode.type as string] || "pw:relatedTo";
         const edgeKey = `${companyNode.iri}|${predicate}|${contentNode.iri}`;
         if (!existingEdgeKeys.has(edgeKey)) {
