@@ -47,10 +47,14 @@ export default function EmbedAnalyzePanel({
   selectedId,
   onSelectId,
   onGraphUpdated,
+  pendingEmbedContent,
+  onEmbedContentConsumed,
 }: {
   selectedId: number | null;
   onSelectId: (id: number) => void;
   onGraphUpdated?: () => void;
+  pendingEmbedContent?: string | null;
+  onEmbedContentConsumed?: () => void;
 }) {
   const { toast } = useToast();
   const [confirmDelete, setConfirmDelete] = useState<null | Conversation>(null);
@@ -83,6 +87,58 @@ export default function EmbedAnalyzePanel({
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [conv.data?.messages, streamingText]);
+
+  useEffect(() => {
+    if (!pendingEmbedContent || isStreaming) return;
+    const autoEmbed = async () => {
+      try {
+        let convId = selectedId;
+        if (!convId) {
+          const created = await createConv.mutateAsync({ title: "Web Embed", type: "analyze" });
+          convId = created.id;
+          onSelectId(convId);
+        }
+        onEmbedContentConsumed?.();
+        const ac = new AbortController();
+        abortRef.current = ac;
+        setIsStreaming(true);
+        setStreamingText("");
+        setLastSummary(null);
+        setStages(STAGE_NAMES.map((name, i) => ({ stage: i + 1, name, status: "pending" })));
+        await sendSse.mutateAsync({
+          id: convId!,
+          input: { content: pendingEmbedContent },
+          signal: ac.signal,
+          onToken: (t) => setStreamingText((prev) => (prev || "") + t),
+          onDone: () => {
+            setIsStreaming(false);
+            abortRef.current = null;
+            setStreamingText("");
+            onGraphUpdated?.();
+          },
+          onError: (message) => {
+            setIsStreaming(false);
+            abortRef.current = null;
+            toast({ title: "Embed Error", description: message, variant: "destructive" });
+          },
+          onSummary: (data) => {
+            setLastSummary(data as unknown as IngestionSummary);
+            onGraphUpdated?.();
+          },
+          onStage: (data) => {
+            setStages((prev) =>
+              prev.map((s) => (s.stage === data.stage ? { ...s, status: data.status as StageInfo["status"] } : s))
+            );
+          },
+        });
+      } catch (e: any) {
+        setIsStreaming(false);
+        abortRef.current = null;
+        toast({ title: "Failed", description: e?.message ?? "Failed to embed", variant: "destructive" });
+      }
+    };
+    autoEmbed();
+  }, [pendingEmbedContent]);
 
   const messages = useMemo(() => {
     const base = conv.data?.messages ?? [];

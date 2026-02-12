@@ -20,6 +20,7 @@ export default function Workbench() {
   const [mode, setMode] = useState<PanelMode>("query");
   const [queryConversationId, setQueryConversationId] = useState<number | null>(null);
   const [analyzeConversationId, setAnalyzeConversationId] = useState<number | null>(null);
+  const [pendingEmbedContent, setPendingEmbedContent] = useState<string | null>(null);
 
   const [selectedIri, setSelectedIri] = useState<string | null>(null);
 
@@ -88,12 +89,18 @@ export default function Workbench() {
               <QueryChatPanel
                 selectedId={queryConversationId}
                 onSelectId={(id) => setQueryConversationId(id || null)}
+                onEmbedWebData={(content) => {
+                  setPendingEmbedContent(content);
+                  setMode("analyze");
+                }}
               />
             ) : (
               <EmbedAnalyzePanel
                 selectedId={analyzeConversationId}
                 onSelectId={(id) => setAnalyzeConversationId(id || null)}
                 onGraphUpdated={() => snapshot.refetch()}
+                pendingEmbedContent={pendingEmbedContent}
+                onEmbedContentConsumed={() => setPendingEmbedContent(null)}
               />
             )}
           </div>

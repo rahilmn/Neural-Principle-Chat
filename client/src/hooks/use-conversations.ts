@@ -147,6 +147,8 @@ export type SseCallbacks = {
   onError: (message: string) => void;
   onSummary?: (data: Record<string, unknown>) => void;
   onStage?: (data: { stage: number; name: string; status: string }) => void;
+  onWebSearch?: (data: { status: string }) => void;
+  onWebDataFetched?: (data: { webContent: string }) => void;
 };
 
 export function useSendMessageSse() {
@@ -161,6 +163,8 @@ export function useSendMessageSse() {
       onError,
       onSummary,
       onStage,
+      onWebSearch,
+      onWebDataFetched,
       signal,
     }: {
       id: number;
@@ -250,6 +254,12 @@ export function useSendMessageSse() {
                 name: evt.name as string,
                 status: evt.status as string,
               });
+            }
+            if (evt.type === "web_search" && onWebSearch) {
+              onWebSearch({ status: evt.status as string });
+            }
+            if (evt.type === "web_data_fetched" && onWebDataFetched) {
+              onWebDataFetched({ webContent: evt.webContent as string });
             }
             if (evt.type === "summary" && onSummary) {
               onSummary(evt as Record<string, unknown>);

@@ -375,34 +375,164 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       const graphSnapshot = await storage.getGraphSnapshot();
       const graphContext = buildGraphContext(graphSnapshot.nodes, graphSnapshot.edges);
 
-      const system = `You are an AI analyst with direct access to the Powerweave Unified Knowledge Graph organized in 6 information layers:\n- L1: Market Context — Industry x Geography macro intelligence (Porter's 5F, PESTEL, SWOT, news signals)\n- L2: Company, Product & Sales Intelligence — Company firmographics & signals, product hierarchy (Brand→Product→Module→Feature), sales interactions & transcripts\n- L3: Person Intelligence — PersonProfiles with work history, Big Five personality traits, communication style, domain expertise, decision patterns\n- L4: Convergence & Targeting (PMF) — ICP segments, personas, PMF matrix cells, targeting rules, messaging pillars\n- L5: Action & Feedback — CRM execution: campaigns, sequences, emails, deals, engagement events, funnel stages, follow-up rules\n- L6: ESG & Sustainability — ESG taxonomy, SDG targets, maturity assessment, resource data\nPlus cross-cutting versioning (temporal bounds, confidence scoring, multi-source conflict resolution) and temporal reasoning (decay profiles, state transitions).\nThe brands in scope are Onesource, Snowkap, and Procure.\nThe complete graph data is provided below. When traversing the graph, follow the layer flow: L1 contextualizes L2, L2 contacts feed L3, L2+L3 signals converge in L4, L4 targeting triggers L5 campaigns, L5 analytics feed back to L4 and L2. L6 ESG enriches L2 and L4.\nYou can fetch, filter, analyze, summarize, and cross-reference any data in the graph. When the user asks you to list, count, fetch, or analyze anything, use the graph data below to give precise, data-driven answers with specific node labels, relationships, and evidence. Always cite exact node labels and relationship predicates from the data.`;
+      const allConversations = await storage.listConversations();
+      const queryConvos = allConversations.filter(c => c.type === "query" && c.id !== conversationId);
+      let chatHistoryContext = "";
+      if (queryConvos.length > 0) {
+        const recentConvos = queryConvos.slice(-5);
+        const historyParts: string[] = ["=== PREVIOUS CHAT HISTORY (for context retrieval) ==="];
+        for (const rc of recentConvos) {
+          const rcMsgs = await storage.listMessages(rc.id);
+          if (rcMsgs.length === 0) continue;
+          historyParts.push(`\n--- Session: ${rc.title} ---`);
+          for (const m of rcMsgs.slice(-6)) {
+            historyParts.push(`[${m.role}]: ${m.content.slice(0, 300)}`);
+          }
+        }
+        chatHistoryContext = historyParts.join("\n");
+      }
 
-      const messagesForModel = [
-        { role: "system" as const, content: system },
-        { role: "system" as const, content: graphContext },
-        ...(ontologyText ? [{ role: "system" as const, content: `Ontology reference:\n${ontologyText.slice(0, 4000)}` }] : []),
+      const system = `You are an AI analyst with direct access to the Powerweave Unified Knowledge Graph (OWL 2 QL, v1.3.0) organized in 6 information layers plus 2 cross-cutting layers:
+- L1: Market Context — Industry x Geography, Porter's 5F, PESTEL, SWOT, news signals, macro trends
+- L2: Company, Product & Sales Intelligence — firmographics, tech stack, pain points, product hierarchy (Brand→Product→Module→Feature), deals, interactions, transcripts
+- L3: Person Intelligence — PersonProfiles, Big Five personality, communication style, decision patterns, work history, domain expertise
+- L4: Convergence & Targeting (PMF) — ICP segments, personas, persona mappings, PMF matrix cells, targeting rules, messaging pillars, demo tracks
+- L5: Action & Feedback — CRM execution: campaigns, sequences, steps, emails, engagement events, funnel stages, follow-up rules, sending domains
+- L6: ESG & Sustainability — ESG domains (E/S/G), categories, maturity assessment, SDG targets, disclosure standards
+- VC: Versioning (cross-cutting) — statement lifecycle, contradiction resolution (5-strategy: manual override > source priority > confidence > recency > consensus)
+- TM: Temporal (cross-cutting) — signal decay (5 profiles), Allen's 13 interval relations, fluent lifecycle
+
+The brands in scope are Onesource, Snowkap, and Procure.
+Ontology predicates available: ${ONTOLOGY_PREDICATES.join(", ")}
+
+Intelligence flow: L1→L2→L3→L4→L5 (with L6 enriching L2 and L4).
+
+INSTRUCTIONS:
+1. FIRST, check the knowledge graph data below to answer the user's question. Be precise — cite exact node labels, relationship predicates, and evidence.
+2. If the graph data FULLY answers the question, respond normally with graph-based evidence.
+3. If the graph data does NOT contain sufficient information, you MUST begin your response with the exact marker "<<NEEDS_WEB_SEARCH>>" on its own line, followed by your best partial answer from the graph. This marker tells the system to trigger a web search.
+4. If you reference previous conversations, note them briefly.
+5. Always be data-driven. When listing, counting, or analyzing, use concrete data from the graph.`;
+
+      const messagesForModel: { role: "system" | "user" | "assistant"; content: string }[] = [
+        { role: "system", content: system },
+        { role: "system", content: graphContext },
+      ];
+      if (ontologyText) {
+        messagesForModel.push({ role: "system", content: `Ontology reference:\n${ontologyText.slice(0, 4000)}` });
+      }
+      if (chatHistoryContext) {
+        messagesForModel.push({ role: "system", content: chatHistoryContext });
+      }
+      messagesForModel.push(
         ...history.map((m) => ({
           role: (m.role === "assistant" ? "assistant" : "user") as "user" | "assistant",
           content: m.content,
-        })),
-      ];
+        }))
+      );
 
-      const stream = await openai.chat.completions.create({
+      const dbResponse = await openai.chat.completions.create({
         model: "gpt-4.1",
         messages: messagesForModel,
-        stream: true,
         max_completion_tokens: 4000,
       });
 
-      let full = "";
-      for await (const chunk of stream) {
-        const delta = chunk.choices[0]?.delta?.content ?? "";
-        if (!delta) continue;
-        full += delta;
-        res.write(`data: ${JSON.stringify({ type: "token", content: delta })}\n\n`);
+      const dbAnswer = dbResponse.choices[0]?.message?.content ?? "";
+
+      const needsWebSearch = dbAnswer.includes("<<NEEDS_WEB_SEARCH>>");
+      const dbAnswerClean = dbAnswer.replace("<<NEEDS_WEB_SEARCH>>", "").trim();
+
+      let fullResponse = "";
+      let webDataFetched = false;
+      let fetchedWebContent = "";
+
+      if (needsWebSearch) {
+        if (dbAnswerClean) {
+          res.write(`data: ${JSON.stringify({ type: "token", content: dbAnswerClean + "\n\n---\n\n" })}\n\n`);
+          fullResponse += dbAnswerClean + "\n\n---\n\n";
+        }
+        res.write(`data: ${JSON.stringify({ type: "token", content: "Searching the web for additional information...\n\n" })}\n\n`);
+
+        const webQuery = contentToProcess.slice(0, 500);
+        res.write(`data: ${JSON.stringify({ type: "web_search", status: "searching" })}\n\n`);
+
+        let webResult = "";
+        try {
+          const webResp = await openai.responses.create({
+            model: "gpt-4.1",
+            tools: [{ type: "web_search_preview" as any }],
+            input: `Research this query thoroughly and provide factual, detailed information with sources. Query: ${webQuery}`,
+          } as any);
+          const textParts = (webResp as any).output?.filter((o: any) => o.type === "message")
+            ?.flatMap((o: any) => o.content)
+            ?.filter((c: any) => c.type === "output_text")
+            ?.map((c: any) => c.text) ?? [];
+          webResult = textParts.join("\n") || "";
+        } catch (e) {
+          console.error("Web search failed:", e);
+        }
+
+        res.write(`data: ${JSON.stringify({ type: "web_search", status: "complete" })}\n\n`);
+
+        if (webResult) {
+          webDataFetched = true;
+          fetchedWebContent = webResult;
+
+          const synthesisMessages: { role: "system" | "user" | "assistant"; content: string }[] = [
+            { role: "system", content: system.replace(/<<NEEDS_WEB_SEARCH>>/g, "") },
+            { role: "system", content: graphContext },
+            ...history.map((m) => ({
+              role: (m.role === "assistant" ? "assistant" : "user") as "user" | "assistant",
+              content: m.content,
+            })),
+            { role: "system", content: `The knowledge graph had limited data for this query. Here is additional information from the web:\n\n${webResult}` },
+            { role: "user", content: `Using both the knowledge graph data AND the web search results above, provide a comprehensive answer to the original question. Clearly mark any information that came from web sources with "**[Web Source]**" prefix.` },
+          ];
+
+          const synthesisStream = await openai.chat.completions.create({
+            model: "gpt-4.1",
+            messages: synthesisMessages,
+            stream: true,
+            max_completion_tokens: 4000,
+          });
+
+          for await (const chunk of synthesisStream) {
+            const delta = chunk.choices[0]?.delta?.content ?? "";
+            if (!delta) continue;
+            fullResponse += delta;
+            res.write(`data: ${JSON.stringify({ type: "token", content: delta })}\n\n`);
+          }
+        } else {
+          const fallbackNote = "Web search was attempted but returned no results. Here is what was found in the knowledge graph:\n\n";
+          res.write(`data: ${JSON.stringify({ type: "token", content: fallbackNote })}\n\n`);
+          fullResponse += fallbackNote;
+          if (!fullResponse.includes(dbAnswerClean) && dbAnswerClean) {
+            res.write(`data: ${JSON.stringify({ type: "token", content: dbAnswerClean })}\n\n`);
+            fullResponse += dbAnswerClean;
+          }
+        }
+      } else {
+        const streamFinal = await openai.chat.completions.create({
+          model: "gpt-4.1",
+          messages: messagesForModel,
+          stream: true,
+          max_completion_tokens: 4000,
+        });
+
+        for await (const chunk of streamFinal) {
+          const delta = chunk.choices[0]?.delta?.content ?? "";
+          if (!delta) continue;
+          fullResponse += delta;
+          res.write(`data: ${JSON.stringify({ type: "token", content: delta })}\n\n`);
+        }
       }
 
-      await storage.createMessage({ conversationId, role: "assistant", content: full });
+      await storage.createMessage({ conversationId, role: "assistant", content: fullResponse });
+
+      if (webDataFetched && fetchedWebContent) {
+        res.write(`data: ${JSON.stringify({ type: "web_data_fetched", webContent: fetchedWebContent })}\n\n`);
+      }
+
       res.write(`data: ${JSON.stringify({ type: "done" })}\n\n`);
     }
 
