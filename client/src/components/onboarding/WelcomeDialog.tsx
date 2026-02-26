@@ -61,7 +61,7 @@ export default function WelcomeDialog({ open, onClose }: WelcomeDialogProps) {
         <CardContent className="p-8 space-y-6">
           <div className="text-center space-y-2">
             <h2 className="text-2xl font-bold" data-testid="text-welcome-title">
-              Welcome to Powerweave
+              Welcome to Juice
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Your AI-powered marketing execution platform. Follow the playbook approach

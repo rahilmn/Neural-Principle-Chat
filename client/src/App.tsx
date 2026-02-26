@@ -17,6 +17,7 @@ import WelcomeDialog from "@/components/onboarding/WelcomeDialog";
 import OnboardingChecklist from "@/components/onboarding/OnboardingChecklist";
 import NotFound from "@/pages/not-found";
 import AuthPage from "@/pages/AuthPage";
+import LandingPage from "@/pages/LandingPage";
 import Workbench from "@/pages/Workbench";
 import GraphExplorer from "@/pages/GraphExplorer";
 import OntologyPage from "@/pages/OntologyPage";
@@ -79,7 +80,7 @@ function AppRouter() {
   return (
     <Switch>
       <Route path="/auth" component={AuthPage} />
-      <Route path="/">{() => <ProtectedRoute component={Workbench} />}</Route>
+      <Route path="/workbench">{() => <ProtectedRoute component={Workbench} />}</Route>
       <Route path="/graph">{() => <ProtectedRoute component={GraphExplorer} />}</Route>
       <Route path="/ontology">{() => <ProtectedRoute component={OntologyPage} />}</Route>
       <Route path="/rss">{() => <ProtectedRoute component={RssNewsFeed} />}</Route>
@@ -162,6 +163,8 @@ function AuthenticatedLayout() {
 
   if (location === "/auth") return <AppRouter />;
 
+  if (location === "/") return <LandingPage />;
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-screen bg-background">
@@ -191,7 +194,7 @@ function AuthenticatedLayout() {
           <div className="flex flex-col flex-1 min-w-0">
             <header className="flex items-center h-10 px-2 border-b border-border gap-2 flex-shrink-0">
               <SidebarTrigger data-testid="button-sidebar-toggle" />
-              <span className="text-xs text-muted-foreground">Powerweave Ontology Workbench</span>
+              <span className="text-xs text-muted-foreground">Juice</span>
               <div className="ml-auto flex items-center gap-2">
                 <Avatar className="h-6 w-6" data-testid="avatar-user">
                   <AvatarImage src={user?.avatarUrl || undefined} />

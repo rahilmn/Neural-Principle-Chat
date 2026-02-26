@@ -168,7 +168,7 @@ const executionSubGroups: NavSubGroup[] = [
 ];
 
 const intelligenceItems: NavItem[] = [
-  { title: "Workbench", url: "/", icon: Brain },
+  { title: "Workbench", url: "/workbench", icon: Brain },
   { title: "Graph Explorer", url: "/graph", icon: Network },
   { title: "Ontology", url: "/ontology", icon: BookOpen },
   { title: "News Feed", url: "/rss", icon: Rss },
@@ -269,8 +269,8 @@ export function AppSidebar() {
             <Network className="h-4 w-4 text-primary-foreground" />
           </div>
           <div className="overflow-hidden">
-            <p className="text-sm font-semibold leading-none truncate" data-testid="text-app-name">Powerweave</p>
-            <p className="text-[10px] text-muted-foreground leading-tight mt-0.5 truncate">Unified Ontology</p>
+            <p className="text-sm font-semibold leading-none truncate" data-testid="text-app-name">Juice</p>
+            <p className="text-[10px] text-muted-foreground leading-tight mt-0.5 truncate">Intelligent CRM</p>
           </div>
         </div>
         <div className="group-data-[collapsible=icon]:hidden" data-tour-step="brand-selector">

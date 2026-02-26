@@ -21,7 +21,7 @@ interface TourContextType {
 export const TOUR_STEPS: TourStep[] = [
   {
     id: "welcome",
-    title: "Welcome to Powerweave",
+    title: "Welcome to Juice",
     description:
       "Your AI-powered marketing execution platform. This playbook-driven approach takes you from product definition through market analysis, execution, and continuous refinement.",
     targetSelector: null,

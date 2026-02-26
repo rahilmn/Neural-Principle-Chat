@@ -552,7 +552,7 @@ export default function OntologyPage() {
         {/* Section 1: Page Header */}
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
-            <h1 className="text-lg font-semibold" data-testid="text-page-title">Powerweave Ontology</h1>
+            <h1 className="text-lg font-semibold" data-testid="text-page-title">Juice Ontology</h1>
             <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
               Phase 3 OWL 2 QL ontology with {statsQuery.data?.classes ?? "118"} classes, {statsQuery.data?.objectProperties ?? "113"} object properties, {statsQuery.data?.dataProperties ?? "67"} data properties, and {statsQuery.data?.namedIndividuals ?? "105"} named individuals.
             </p>

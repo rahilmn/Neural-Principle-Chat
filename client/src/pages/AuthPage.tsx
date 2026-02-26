@@ -23,7 +23,7 @@ export default function AuthPage() {
   const { refetch, isAuthenticated } = useAuth();
 
   if (isAuthenticated) {
-    return <Redirect to="/" />;
+    return <Redirect to="/workbench" />;
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -135,7 +135,7 @@ export default function AuthPage() {
             {mode === "signup" ? "Create your account" : mode === "otp-send" || mode === "otp-verify" ? "Sign in with code" : "Welcome back"}
           </CardTitle>
           <CardDescription>
-            {mode === "signup" ? "Get started with Powerweave" : mode === "otp-send" ? "We'll send a code to your email" : mode === "otp-verify" ? "Enter the 6-digit code" : "Sign in to your workspace"}
+            {mode === "signup" ? "Get started with Juice" : mode === "otp-send" ? "We'll send a code to your email" : mode === "otp-verify" ? "Enter the 6-digit code" : "Sign in to your workspace"}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

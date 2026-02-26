@@ -1,8 +1,17 @@
-# Powerweave Unified Ontology Workbench
+# Juice — The Intelligent CRM
 
 ## Overview
 
-The Powerweave Unified Ontology Workbench is an AI-assisted application for Product-Market Fit (PMF) analysis and CRM execution. It leverages a comprehensive OWL ontology to model PMF concepts, enabling the ingestion of unstructured text, transformation into structured knowledge graphs, and conversational AI-driven data querying. The system supports three brands (Onesource, Snowkap, Procure) and integrates a Knowledge Graph Workbench for exploration with a CRM Execution Space for business operations. Its core intelligence flow covers Market, Company/Product/Sales, Person, PMF Convergence, and CRM Action, including ESG integration.
+Juice is an AI-powered B2B GTM platform for Product-Market Fit (PMF) analysis and CRM execution. It turns product and market knowledge into targeted outreach and measurable pipeline through a knowledge graph intelligence layer. The system supports three brands (Onesource, Snowkap, Procure) and integrates a Knowledge Graph Workbench for exploration with a CRM Execution Space for business operations. Its core intelligence flow covers Market, Company/Product/Sales, Person, PMF Convergence, and CRM Action, including ESG integration.
+
+## Marketing Landing Page
+
+-   **File**: `client/src/pages/LandingPage.tsx`
+-   **Route**: `/` (public, shown to all users including unauthenticated)
+-   **Sections**: Hero, 5 Problems, 8 Questions (expandable), Playbook Method flow, Three Layers (Foundation/Execution/Intelligence Backbone), Why Juice vs traditional CRMs, Stakeholder Outcomes, Footer CTA
+-   **Design**: Dark theme, glass panels, gradient text, sticky nav with scroll detection, responsive
+-   **CTAs**: All link to `/auth` (login/signup page)
+-   **Routing**: Workbench moved from `/` to `/workbench`; landing page shows at `/` for all users
 
 ## User Preferences
 
