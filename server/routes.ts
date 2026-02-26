@@ -47,6 +47,17 @@ import {
   insertContactListMemberSchema,
   insertEmailMessageSchema,
   insertCallRecordSchema,
+  insertLandingPageSchema,
+  insertCustomerJourneySchema,
+  insertJourneyStepSchema,
+  insertTagSchema,
+  insertSignupFormSchema,
+  insertConnectedAppSchema,
+  insertEcommerceStoreSchema,
+  insertEcommerceProductSchema,
+  insertEcommerceOrderSchema,
+  insertAbandonedCartSchema,
+  insertInterestGroupSchema,
   type OwlType,
   owlTypeSchema,
   DOMAIN_GROUPS,
@@ -3700,6 +3711,707 @@ INSTRUCTIONS:
   app.delete("/api/dashboards/:id", async (req, res) => {
     await storage.deleteDashboard(Number(req.params.id));
     res.status(204).end();
+  });
+
+  // ==================== Mailchimp: Campaign Actions ====================
+  app.post("/api/campaigns/:id/actions/send", async (req, res) => {
+    const campaign = await storage.getCampaign(Number(req.params.id));
+    if (!campaign) return res.status(404).json({ message: "Campaign not found" });
+    const updated = await storage.updateCampaign(campaign.id, { status: "active", sentAt: new Date() });
+    res.json(updated);
+  });
+
+  app.post("/api/campaigns/:id/actions/schedule", async (req, res) => {
+    const campaign = await storage.getCampaign(Number(req.params.id));
+    if (!campaign) return res.status(404).json({ message: "Campaign not found" });
+    const { scheduledAt } = req.body;
+    if (!scheduledAt) return res.status(400).json({ message: "scheduledAt is required" });
+    const updated = await storage.updateCampaign(campaign.id, { status: "scheduled", scheduledAt: new Date(scheduledAt) });
+    res.json(updated);
+  });
+
+  app.post("/api/campaigns/:id/actions/unschedule", async (req, res) => {
+    const campaign = await storage.getCampaign(Number(req.params.id));
+    if (!campaign) return res.status(404).json({ message: "Campaign not found" });
+    const updated = await storage.updateCampaign(campaign.id, { status: "draft", scheduledAt: null });
+    res.json(updated);
+  });
+
+  app.post("/api/campaigns/:id/actions/pause", async (req, res) => {
+    const campaign = await storage.getCampaign(Number(req.params.id));
+    if (!campaign) return res.status(404).json({ message: "Campaign not found" });
+    const updated = await storage.updateCampaign(campaign.id, { status: "paused" });
+    res.json(updated);
+  });
+
+  app.post("/api/campaigns/:id/actions/resume", async (req, res) => {
+    const campaign = await storage.getCampaign(Number(req.params.id));
+    if (!campaign) return res.status(404).json({ message: "Campaign not found" });
+    const updated = await storage.updateCampaign(campaign.id, { status: "active" });
+    res.json(updated);
+  });
+
+  app.post("/api/campaigns/:id/actions/replicate", async (req, res) => {
+    const campaign = await storage.getCampaign(Number(req.params.id));
+    if (!campaign) return res.status(404).json({ message: "Campaign not found" });
+    const { id, createdAt, updatedAt, graphNodeIri, sentAt, scheduledAt, ...rest } = campaign as any;
+    const iri = `urn:pw:Campaign:${crypto.randomBytes(8).toString("hex")}`;
+    const copy = await storage.createCampaign({ ...rest, name: `${campaign.name} (Copy)`, status: "draft", graphNodeIri: iri });
+    await storage.createNode({ iri, label: copy.name, type: "Campaign", description: `Replicated from campaign ${campaign.id}`, domainModule: "pw-crm", data: { campaignId: copy.id } });
+    if (campaign.graphNodeIri) {
+      await storage.createEdge({ fromNodeIri: iri, toNodeIri: campaign.graphNodeIri, predicate: "campaignReplicatedFrom", layer: 5, domainModule: "pw-crm" });
+    }
+    res.status(201).json(copy);
+  });
+
+  app.post("/api/campaigns/:id/actions/test", async (req, res) => {
+    const campaign = await storage.getCampaign(Number(req.params.id));
+    if (!campaign) return res.status(404).json({ message: "Campaign not found" });
+    const { email } = req.body;
+    if (!email) return res.status(400).json({ message: "email is required" });
+    res.json({ message: `Test email queued for ${email}`, campaignId: campaign.id, testEmail: email });
+  });
+
+  app.post("/api/campaigns/:id/actions/create-resend", async (req, res) => {
+    const campaign = await storage.getCampaign(Number(req.params.id));
+    if (!campaign) return res.status(404).json({ message: "Campaign not found" });
+    const { id, createdAt, updatedAt, graphNodeIri, sentAt, scheduledAt, ...rest } = campaign as any;
+    const iri = `urn:pw:Campaign:${crypto.randomBytes(8).toString("hex")}`;
+    const resend = await storage.createCampaign({ ...rest, name: `${campaign.name} (Resend to Non-Openers)`, status: "draft", graphNodeIri: iri });
+    await storage.createNode({ iri, label: resend.name, type: "Campaign", description: `Resend for non-openers of campaign ${campaign.id}`, domainModule: "pw-crm", data: { campaignId: resend.id, originalCampaignId: campaign.id } });
+    res.status(201).json(resend);
+  });
+
+  // ==================== Mailchimp: Campaign Reports ====================
+  app.get("/api/campaigns/:id/report", async (req, res) => {
+    const campaign = await storage.getCampaign(Number(req.params.id));
+    if (!campaign) return res.status(404).json({ message: "Campaign not found" });
+    const allEmails = await storage.listEmailMessages({ companyId: undefined, contactId: undefined, status: undefined });
+    const campaignEmails = allEmails.filter((e: any) => e.campaignId === campaign.id);
+    const sent = campaignEmails.length;
+    const opened = campaignEmails.filter((e: any) => e.openedAt).length;
+    const clicked = campaignEmails.filter((e: any) => e.clickedAt).length;
+    const bounced = campaignEmails.filter((e: any) => e.bouncedAt).length;
+    const replied = campaignEmails.filter((e: any) => e.repliedAt).length;
+    const delivered = sent - bounced;
+    res.json({
+      campaignId: campaign.id,
+      campaignName: campaign.name,
+      sent,
+      delivered,
+      opened,
+      clicked,
+      bounced,
+      replied,
+      openRate: delivered > 0 ? (opened / delivered * 100).toFixed(2) : "0.00",
+      clickRate: delivered > 0 ? (clicked / delivered * 100).toFixed(2) : "0.00",
+      bounceRate: sent > 0 ? (bounced / sent * 100).toFixed(2) : "0.00",
+      clickToOpenRate: opened > 0 ? (clicked / opened * 100).toFixed(2) : "0.00",
+    });
+  });
+
+  app.get("/api/campaigns/:id/report/click-details", async (req, res) => {
+    const events = await storage.listEngagementEvents();
+    const clickEvents = events.filter((e: any) => e.campaignId === Number(req.params.id) && e.eventType === "click");
+    const linkCounts: Record<string, number> = {};
+    clickEvents.forEach((e: any) => {
+      const url = (e.data as any)?.url || "unknown";
+      linkCounts[url] = (linkCounts[url] || 0) + 1;
+    });
+    res.json({ campaignId: Number(req.params.id), clicks: linkCounts });
+  });
+
+  app.get("/api/campaigns/:id/report/open-activity", async (req, res) => {
+    const allEmails = await storage.listEmailMessages({});
+    const campaignEmails = allEmails.filter((e: any) => e.campaignId === Number(req.params.id) && e.openedAt);
+    const byDay: Record<string, number> = {};
+    campaignEmails.forEach((e: any) => {
+      const day = new Date(e.openedAt).toISOString().split("T")[0];
+      byDay[day] = (byDay[day] || 0) + 1;
+    });
+    res.json({ campaignId: Number(req.params.id), opensByDay: byDay });
+  });
+
+  app.get("/api/campaigns/:id/report/recipients", async (req, res) => {
+    const allEmails = await storage.listEmailMessages({});
+    const campaignEmails = allEmails.filter((e: any) => e.campaignId === Number(req.params.id));
+    const recipients = campaignEmails.map((e: any) => ({
+      emailId: e.id,
+      contactId: e.contactId,
+      toEmail: e.toEmail,
+      status: e.status,
+      openedAt: e.openedAt,
+      clickedAt: e.clickedAt,
+      bouncedAt: e.bouncedAt,
+    }));
+    res.json({ campaignId: Number(req.params.id), recipients });
+  });
+
+  // ==================== Mailchimp: Audience Reports ====================
+  app.get("/api/audience/growth", async (_req, res) => {
+    const allContacts = await storage.listContacts();
+    const byDay: Record<string, number> = {};
+    allContacts.forEach((c: any) => {
+      const day = new Date(c.createdAt).toISOString().split("T")[0];
+      byDay[day] = (byDay[day] || 0) + 1;
+    });
+    res.json({ totalContacts: allContacts.length, growthByDay: byDay });
+  });
+
+  app.get("/api/audience/engagement", async (_req, res) => {
+    const allContacts = await storage.listContacts();
+    const events = await storage.listEngagementEvents();
+    const contactsWithEngagement = new Set(events.map((e: any) => e.contactId));
+    const active = allContacts.filter((c: any) => contactsWithEngagement.has(c.id)).length;
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const newContacts = allContacts.filter((c: any) => new Date(c.createdAt) >= thirtyDaysAgo).length;
+    res.json({ total: allContacts.length, active, inactive: allContacts.length - active, newLast30Days: newContacts });
+  });
+
+  app.get("/api/campaigns/compare", async (req, res) => {
+    const ids = String(req.query.ids || "").split(",").map(Number).filter(Boolean);
+    if (ids.length < 2) return res.status(400).json({ message: "Provide at least 2 campaign ids" });
+    const results = [];
+    for (const id of ids) {
+      const campaign = await storage.getCampaign(id);
+      if (!campaign) continue;
+      const allEmails = await storage.listEmailMessages({});
+      const cEmails = allEmails.filter((e: any) => e.campaignId === id);
+      const sent = cEmails.length;
+      const opened = cEmails.filter((e: any) => e.openedAt).length;
+      const clicked = cEmails.filter((e: any) => e.clickedAt).length;
+      const bounced = cEmails.filter((e: any) => e.bouncedAt).length;
+      const delivered = sent - bounced;
+      results.push({
+        campaignId: id,
+        campaignName: campaign.name,
+        sent, delivered, opened, clicked, bounced,
+        openRate: delivered > 0 ? (opened / delivered * 100).toFixed(2) : "0.00",
+        clickRate: delivered > 0 ? (clicked / delivered * 100).toFixed(2) : "0.00",
+      });
+    }
+    res.json({ comparisons: results });
+  });
+
+  // ==================== Mailchimp: Landing Pages ====================
+  app.get("/api/landing-pages", async (_req, res) => {
+    const result = await storage.listLandingPages();
+    res.json(result);
+  });
+
+  app.get("/api/landing-pages/:id", async (req, res) => {
+    const page = await storage.getLandingPage(Number(req.params.id));
+    if (!page) return res.status(404).json({ message: "Not found" });
+    res.json(page);
+  });
+
+  app.post("/api/landing-pages", async (req, res) => {
+    const iri = `urn:pw:LandingPage:${crypto.randomBytes(8).toString("hex")}`;
+    const page = await storage.createLandingPage({ ...req.body, graphNodeIri: iri });
+    await storage.createNode({ iri, label: page.title, type: "LandingPage", description: page.description || "", domainModule: "pw-crm", data: { landingPageId: page.id } });
+    res.status(201).json(page);
+  });
+
+  app.patch("/api/landing-pages/:id", async (req, res) => {
+    const page = await storage.updateLandingPage(Number(req.params.id), req.body);
+    res.json(page);
+  });
+
+  app.delete("/api/landing-pages/:id", async (req, res) => {
+    await storage.deleteLandingPage(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  app.post("/api/landing-pages/:id/publish", async (req, res) => {
+    const page = await storage.getLandingPage(Number(req.params.id));
+    if (!page) return res.status(404).json({ message: "Not found" });
+    const publishedUrl = `/lp/${page.slug}`;
+    const updated = await storage.updateLandingPage(page.id, { status: "published", publishedUrl });
+    res.json(updated);
+  });
+
+  app.post("/api/landing-pages/:id/unpublish", async (req, res) => {
+    const page = await storage.getLandingPage(Number(req.params.id));
+    if (!page) return res.status(404).json({ message: "Not found" });
+    const updated = await storage.updateLandingPage(page.id, { status: "draft", publishedUrl: null });
+    res.json(updated);
+  });
+
+  app.get("/api/landing-pages/slug/:slug/view", async (req, res) => {
+    const pages = await storage.listLandingPages();
+    const page = pages.find((p: any) => p.slug === req.params.slug);
+    if (!page || page.status !== "published") return res.status(404).json({ message: "Not found" });
+    await storage.updateLandingPage(page.id, { viewCount: (page.viewCount || 0) + 1 });
+    res.json({ html: page.htmlContent, css: page.cssContent, title: page.title });
+  });
+
+  app.post("/api/landing-pages/slug/:slug/convert", async (req, res) => {
+    const pages = await storage.listLandingPages();
+    const page = pages.find((p: any) => p.slug === req.params.slug);
+    if (!page) return res.status(404).json({ message: "Not found" });
+    await storage.updateLandingPage(page.id, { conversionCount: (page.conversionCount || 0) + 1 });
+    res.json({ message: "Conversion recorded" });
+  });
+
+  // ==================== Mailchimp: Customer Journeys ====================
+  app.get("/api/customer-journeys", async (_req, res) => {
+    const result = await storage.listCustomerJourneys();
+    res.json(result);
+  });
+
+  app.get("/api/customer-journeys/:id", async (req, res) => {
+    const journey = await storage.getCustomerJourney(Number(req.params.id));
+    if (!journey) return res.status(404).json({ message: "Not found" });
+    const steps = await storage.listJourneySteps(journey.id);
+    res.json({ ...journey, steps });
+  });
+
+  app.post("/api/customer-journeys", async (req, res) => {
+    const iri = `urn:pw:CustomerJourney:${crypto.randomBytes(8).toString("hex")}`;
+    const journey = await storage.createCustomerJourney({ ...req.body, graphNodeIri: iri });
+    await storage.createNode({ iri, label: journey.name, type: "CustomerJourney", description: journey.description || "", domainModule: "pw-crm", data: { journeyId: journey.id } });
+    res.status(201).json(journey);
+  });
+
+  app.patch("/api/customer-journeys/:id", async (req, res) => {
+    const journey = await storage.updateCustomerJourney(Number(req.params.id), req.body);
+    res.json(journey);
+  });
+
+  app.delete("/api/customer-journeys/:id", async (req, res) => {
+    await storage.deleteCustomerJourney(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  app.post("/api/customer-journeys/:id/activate", async (req, res) => {
+    const journey = await storage.getCustomerJourney(Number(req.params.id));
+    if (!journey) return res.status(404).json({ message: "Not found" });
+    const updated = await storage.updateCustomerJourney(journey.id, { status: "active" });
+    res.json(updated);
+  });
+
+  app.post("/api/customer-journeys/:id/pause", async (req, res) => {
+    const journey = await storage.getCustomerJourney(Number(req.params.id));
+    if (!journey) return res.status(404).json({ message: "Not found" });
+    const updated = await storage.updateCustomerJourney(journey.id, { status: "paused" });
+    res.json(updated);
+  });
+
+  app.post("/api/customer-journeys/journeys/:journeyId/steps/:stepId/actions/trigger", async (req, res) => {
+    const journey = await storage.getCustomerJourney(Number(req.params.journeyId));
+    if (!journey) return res.status(404).json({ message: "Journey not found" });
+    const { contactEmail } = req.body;
+    if (!contactEmail) return res.status(400).json({ message: "contactEmail is required" });
+    if (journey.graphNodeIri) {
+      const contactIri = stableIri("Contact", contactEmail);
+      await storage.createEdge({ fromNodeIri: journey.graphNodeIri, toNodeIri: contactIri, predicate: "journeyEnrollsContact", layer: 5, domainModule: "pw-crm" });
+    }
+    res.json({ message: `Contact ${contactEmail} enrolled in journey step ${req.params.stepId}`, journeyId: journey.id, stepId: Number(req.params.stepId) });
+  });
+
+  // ==================== Mailchimp: Journey Steps ====================
+  app.get("/api/customer-journeys/:id/steps", async (req, res) => {
+    const steps = await storage.listJourneySteps(Number(req.params.id));
+    res.json(steps);
+  });
+
+  app.post("/api/customer-journeys/:id/steps", async (req, res) => {
+    const step = await storage.createJourneyStep({ ...req.body, journeyId: Number(req.params.id) });
+    const journey = await storage.getCustomerJourney(Number(req.params.id));
+    if (journey?.graphNodeIri) {
+      const stepIri = `urn:pw:JourneyStep:${crypto.randomBytes(8).toString("hex")}`;
+      await storage.createNode({ iri: stepIri, label: `${step.stepType} step`, type: "JourneyStep", description: JSON.stringify(step.stepConfig), domainModule: "pw-crm", data: { stepId: step.id, journeyId: step.journeyId } });
+      await storage.createEdge({ fromNodeIri: journey.graphNodeIri, toNodeIri: stepIri, predicate: "hasJourneyStep", layer: 5, domainModule: "pw-crm" });
+    }
+    res.status(201).json(step);
+  });
+
+  app.patch("/api/customer-journeys/:journeyId/steps/:stepId", async (req, res) => {
+    const step = await storage.updateJourneyStep(Number(req.params.stepId), req.body);
+    res.json(step);
+  });
+
+  app.delete("/api/customer-journeys/:journeyId/steps/:stepId", async (req, res) => {
+    await storage.deleteJourneyStep(Number(req.params.stepId));
+    res.status(204).end();
+  });
+
+  // ==================== Mailchimp: Tags ====================
+  app.get("/api/tags", async (_req, res) => {
+    const result = await storage.listTags();
+    res.json(result);
+  });
+
+  app.get("/api/tags/:id", async (req, res) => {
+    const tag = await storage.getTag(Number(req.params.id));
+    if (!tag) return res.status(404).json({ message: "Not found" });
+    res.json(tag);
+  });
+
+  app.post("/api/tags", async (req, res) => {
+    const tag = await storage.createTag(req.body);
+    res.status(201).json(tag);
+  });
+
+  app.patch("/api/tags/:id", async (req, res) => {
+    const tag = await storage.updateTag(Number(req.params.id), req.body);
+    res.json(tag);
+  });
+
+  app.delete("/api/tags/:id", async (req, res) => {
+    await storage.deleteTag(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  // ==================== Mailchimp: Contact Tags ====================
+  app.get("/api/contacts/:id/tags", async (req, res) => {
+    const contactTagList = await storage.listContactTags(Number(req.params.id));
+    const allTags = await storage.listTags();
+    const tagMap = new Map(allTags.map((t: any) => [t.id, t]));
+    const enriched = contactTagList.map((ct: any) => ({ ...ct, tag: tagMap.get(ct.tagId) }));
+    res.json(enriched);
+  });
+
+  app.post("/api/contacts/:id/tags", async (req, res) => {
+    const { tagId } = req.body;
+    if (!tagId) return res.status(400).json({ message: "tagId is required" });
+    const result = await storage.addContactTag({ contactId: Number(req.params.id), tagId });
+    const contact = await storage.getContact(Number(req.params.id));
+    if (contact?.graphNodeIri) {
+      const tag = await storage.getTag(tagId);
+      if (tag) {
+        await storage.createEdge({ fromNodeIri: contact.graphNodeIri, toNodeIri: stableIri("Tag", tag.name), predicate: "taggedWith", layer: 5, domainModule: "pw-crm" });
+      }
+    }
+    res.status(201).json(result);
+  });
+
+  app.delete("/api/contacts/:id/tags/:tagId", async (req, res) => {
+    await storage.removeContactTag(Number(req.params.id), Number(req.params.tagId));
+    res.status(204).end();
+  });
+
+  // ==================== Mailchimp: Interest Groups ====================
+  app.get("/api/interest-groups", async (_req, res) => {
+    const result = await storage.listInterestGroups();
+    res.json(result);
+  });
+
+  app.get("/api/interest-groups/:id", async (req, res) => {
+    const group = await storage.getInterestGroup(Number(req.params.id));
+    if (!group) return res.status(404).json({ message: "Not found" });
+    res.json(group);
+  });
+
+  app.post("/api/interest-groups", async (req, res) => {
+    const group = await storage.createInterestGroup(req.body);
+    res.status(201).json(group);
+  });
+
+  app.patch("/api/interest-groups/:id", async (req, res) => {
+    const group = await storage.updateInterestGroup(Number(req.params.id), req.body);
+    res.json(group);
+  });
+
+  app.delete("/api/interest-groups/:id", async (req, res) => {
+    await storage.deleteInterestGroup(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  // ==================== Mailchimp: Contact Groups ====================
+  app.get("/api/contacts/:id/groups", async (req, res) => {
+    const contactGroupList = await storage.listContactGroups(Number(req.params.id));
+    const allGroups = await storage.listInterestGroups();
+    const groupMap = new Map(allGroups.map((g: any) => [g.id, g]));
+    const enriched = contactGroupList.map((cg: any) => ({ ...cg, group: groupMap.get(cg.groupId) }));
+    res.json(enriched);
+  });
+
+  app.post("/api/contacts/:id/groups", async (req, res) => {
+    const { groupId } = req.body;
+    if (!groupId) return res.status(400).json({ message: "groupId is required" });
+    const result = await storage.addContactGroup({ contactId: Number(req.params.id), groupId });
+    res.status(201).json(result);
+  });
+
+  app.delete("/api/contacts/:id/groups/:groupId", async (req, res) => {
+    await storage.removeContactGroup(Number(req.params.id), Number(req.params.groupId));
+    res.status(204).end();
+  });
+
+  // ==================== Mailchimp: Signup Forms ====================
+  app.get("/api/signup-forms", async (_req, res) => {
+    const result = await storage.listSignupForms();
+    res.json(result);
+  });
+
+  app.get("/api/signup-forms/:id", async (req, res) => {
+    const form = await storage.getSignupForm(Number(req.params.id));
+    if (!form) return res.status(404).json({ message: "Not found" });
+    res.json(form);
+  });
+
+  app.post("/api/signup-forms", async (req, res) => {
+    const iri = `urn:pw:SignupForm:${crypto.randomBytes(8).toString("hex")}`;
+    const form = await storage.createSignupForm({ ...req.body, graphNodeIri: iri });
+    await storage.createNode({ iri, label: form.title, type: "SignupForm", description: `${form.formType} form`, domainModule: "pw-crm", data: { formId: form.id } });
+    res.status(201).json(form);
+  });
+
+  app.patch("/api/signup-forms/:id", async (req, res) => {
+    const form = await storage.updateSignupForm(Number(req.params.id), req.body);
+    res.json(form);
+  });
+
+  app.delete("/api/signup-forms/:id", async (req, res) => {
+    await storage.deleteSignupForm(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  app.post("/api/signup-forms/:id/submit", async (req, res) => {
+    const form = await storage.getSignupForm(Number(req.params.id));
+    if (!form) return res.status(404).json({ message: "Form not found" });
+    if (!form.isActive) return res.status(400).json({ message: "Form is not active" });
+    const contactData = req.body;
+    if (!contactData.email && !contactData.name) return res.status(400).json({ message: "At least email or name required" });
+    const contactIri = stableIri("Contact", contactData.email || contactData.name);
+    const contact = await storage.createContact({
+      name: contactData.name || contactData.email,
+      email: contactData.email,
+      phone: contactData.phone,
+      graphNodeIri: contactIri,
+    });
+    await storage.createNode({ iri: contactIri, label: contact.name, type: "Contact", description: `From signup form: ${form.title}`, domainModule: "pw-crm", data: { contactId: contact.id } });
+    if (form.graphNodeIri) {
+      await storage.createEdge({ fromNodeIri: form.graphNodeIri, toNodeIri: contactIri, predicate: "formCollectsContact", layer: 5, domainModule: "pw-crm" });
+    }
+    if (form.autoTags && form.autoTags.length > 0) {
+      const allTags = await storage.listTags();
+      for (const tagName of form.autoTags) {
+        const tag = allTags.find((t: any) => t.name === tagName);
+        if (tag) {
+          try { await storage.addContactTag({ contactId: contact.id, tagId: tag.id }); } catch {}
+        }
+      }
+    }
+    await storage.updateSignupForm(form.id, { submitCount: (form.submitCount || 0) + 1 });
+    res.status(201).json({ contact, message: "Contact created from form submission" });
+  });
+
+  // ==================== Mailchimp: Connected Apps ====================
+  app.get("/api/connected-apps", async (_req, res) => {
+    const result = await storage.listConnectedApps();
+    res.json(result);
+  });
+
+  app.get("/api/connected-apps/:id", async (req, res) => {
+    const app_ = await storage.getConnectedApp(Number(req.params.id));
+    if (!app_) return res.status(404).json({ message: "Not found" });
+    res.json(app_);
+  });
+
+  app.post("/api/connected-apps", async (req, res) => {
+    const iri = `urn:pw:ConnectedApp:${crypto.randomBytes(8).toString("hex")}`;
+    const app_ = await storage.createConnectedApp({ ...req.body, graphNodeIri: iri });
+    await storage.createNode({ iri, label: app_.appName, type: "ConnectedApp", description: `${app_.appType} integration`, domainModule: "pw-crm", data: { connectedAppId: app_.id } });
+    res.status(201).json(app_);
+  });
+
+  app.patch("/api/connected-apps/:id", async (req, res) => {
+    const app_ = await storage.updateConnectedApp(Number(req.params.id), req.body);
+    res.json(app_);
+  });
+
+  app.delete("/api/connected-apps/:id", async (req, res) => {
+    await storage.deleteConnectedApp(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  // ==================== Mailchimp: Email Domains (enhanced) ====================
+  app.get("/api/email-domains", async (_req, res) => {
+    const result = await storage.listEmailDomains();
+    res.json(result);
+  });
+
+  app.get("/api/email-domains/:id", async (req, res) => {
+    const domain = await storage.getEmailDomain(Number(req.params.id));
+    if (!domain) return res.status(404).json({ message: "Not found" });
+    res.json(domain);
+  });
+
+  app.post("/api/email-domains", async (req, res) => {
+    const iri = `urn:pw:EmailDomainAuth:${crypto.randomBytes(8).toString("hex")}`;
+    const domain = await storage.createEmailDomain({ ...req.body, graphNodeIri: iri });
+    await storage.createNode({ iri, label: domain.domainName, type: "EmailDomainAuth", description: `Email domain: ${domain.domainName}`, domainModule: "pw-crm", data: { emailDomainId: domain.id } });
+    res.status(201).json(domain);
+  });
+
+  app.patch("/api/email-domains/:id", async (req, res) => {
+    const domain = await storage.updateEmailDomain(Number(req.params.id), req.body);
+    res.json(domain);
+  });
+
+  app.delete("/api/email-domains/:id", async (req, res) => {
+    await storage.deleteEmailDomain(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  app.post("/api/email-domains/:id/verify", async (req, res) => {
+    const domain = await storage.getEmailDomain(Number(req.params.id));
+    if (!domain) return res.status(404).json({ message: "Not found" });
+    const updated = await storage.updateEmailDomain(domain.id, { verificationStatus: "verified", verifiedAt: new Date() });
+    res.json(updated);
+  });
+
+  // ==================== Mailchimp: E-commerce Stores ====================
+  app.get("/api/ecommerce/stores", async (_req, res) => {
+    const result = await storage.listEcommerceStores();
+    res.json(result);
+  });
+
+  app.get("/api/ecommerce/stores/:id", async (req, res) => {
+    const store = await storage.getEcommerceStore(Number(req.params.id));
+    if (!store) return res.status(404).json({ message: "Not found" });
+    res.json(store);
+  });
+
+  app.post("/api/ecommerce/stores", async (req, res) => {
+    const iri = `urn:pw:EcommerceStore:${crypto.randomBytes(8).toString("hex")}`;
+    const store = await storage.createEcommerceStore({ ...req.body, graphNodeIri: iri });
+    await storage.createNode({ iri, label: store.storeName, type: "EcommerceStore", description: `${store.platform} store`, domainModule: "pw-crm", data: { storeId: store.id } });
+    res.status(201).json(store);
+  });
+
+  app.patch("/api/ecommerce/stores/:id", async (req, res) => {
+    const store = await storage.updateEcommerceStore(Number(req.params.id), req.body);
+    res.json(store);
+  });
+
+  app.delete("/api/ecommerce/stores/:id", async (req, res) => {
+    await storage.deleteEcommerceStore(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  // ==================== Mailchimp: E-commerce Products ====================
+  app.get("/api/ecommerce/products", async (req, res) => {
+    const storeId = req.query.storeId ? Number(req.query.storeId) : undefined;
+    const result = await storage.listEcommerceProducts(storeId);
+    res.json(result);
+  });
+
+  app.get("/api/ecommerce/products/:id", async (req, res) => {
+    const product = await storage.getEcommerceProduct(Number(req.params.id));
+    if (!product) return res.status(404).json({ message: "Not found" });
+    res.json(product);
+  });
+
+  app.post("/api/ecommerce/products", async (req, res) => {
+    const iri = `urn:pw:EcommerceProduct:${crypto.randomBytes(8).toString("hex")}`;
+    const product = await storage.createEcommerceProduct({ ...req.body, graphNodeIri: iri });
+    await storage.createNode({ iri, label: product.name, type: "EcommerceProduct", description: product.description || "", domainModule: "pw-crm", data: { ecommerceProductId: product.id } });
+    res.status(201).json(product);
+  });
+
+  app.patch("/api/ecommerce/products/:id", async (req, res) => {
+    const product = await storage.updateEcommerceProduct(Number(req.params.id), req.body);
+    res.json(product);
+  });
+
+  app.delete("/api/ecommerce/products/:id", async (req, res) => {
+    await storage.deleteEcommerceProduct(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  // ==================== Mailchimp: E-commerce Orders ====================
+  app.get("/api/ecommerce/orders", async (req, res) => {
+    const storeId = req.query.storeId ? Number(req.query.storeId) : undefined;
+    const contactId = req.query.contactId ? Number(req.query.contactId) : undefined;
+    const result = await storage.listEcommerceOrders(storeId, contactId);
+    res.json(result);
+  });
+
+  app.get("/api/ecommerce/orders/:id", async (req, res) => {
+    const order = await storage.getEcommerceOrder(Number(req.params.id));
+    if (!order) return res.status(404).json({ message: "Not found" });
+    res.json(order);
+  });
+
+  app.post("/api/ecommerce/orders", async (req, res) => {
+    const iri = `urn:pw:EcommerceOrder:${crypto.randomBytes(8).toString("hex")}`;
+    const order = await storage.createEcommerceOrder({ ...req.body, graphNodeIri: iri });
+    await storage.createNode({ iri, label: `Order ${order.orderId || order.id}`, type: "EcommerceOrder", description: `${order.orderStatus} - ${order.currency} ${order.totalAmount}`, domainModule: "pw-crm", data: { ecommerceOrderId: order.id } });
+    if (order.contactId) {
+      const contact = await storage.getContact(order.contactId);
+      if (contact?.graphNodeIri) {
+        await storage.createEdge({ fromNodeIri: contact.graphNodeIri, toNodeIri: iri, predicate: "placedOrder", layer: 5, domainModule: "pw-crm" });
+      }
+    }
+    res.status(201).json(order);
+  });
+
+  app.patch("/api/ecommerce/orders/:id", async (req, res) => {
+    const order = await storage.updateEcommerceOrder(Number(req.params.id), req.body);
+    res.json(order);
+  });
+
+  app.delete("/api/ecommerce/orders/:id", async (req, res) => {
+    await storage.deleteEcommerceOrder(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  // ==================== Mailchimp: Abandoned Carts ====================
+  app.get("/api/ecommerce/abandoned-carts", async (req, res) => {
+    const storeId = req.query.storeId ? Number(req.query.storeId) : undefined;
+    const result = await storage.listAbandonedCarts(storeId);
+    res.json(result);
+  });
+
+  app.get("/api/ecommerce/abandoned-carts/:id", async (req, res) => {
+    const cart = await storage.getAbandonedCart(Number(req.params.id));
+    if (!cart) return res.status(404).json({ message: "Not found" });
+    res.json(cart);
+  });
+
+  app.post("/api/ecommerce/abandoned-carts", async (req, res) => {
+    const iri = `urn:pw:AbandonedCart:${crypto.randomBytes(8).toString("hex")}`;
+    const cart = await storage.createAbandonedCart({ ...req.body, graphNodeIri: iri });
+    await storage.createNode({ iri, label: `Abandoned Cart $${cart.cartTotal || 0}`, type: "AbandonedCart", description: `${(cart.items || []).length} items`, domainModule: "pw-crm", data: { abandonedCartId: cart.id } });
+    if (cart.contactId) {
+      const contact = await storage.getContact(cart.contactId);
+      if (contact?.graphNodeIri) {
+        await storage.createEdge({ fromNodeIri: contact.graphNodeIri, toNodeIri: iri, predicate: "abandonedCart", layer: 5, domainModule: "pw-crm" });
+      }
+    }
+    res.status(201).json(cart);
+  });
+
+  app.patch("/api/ecommerce/abandoned-carts/:id", async (req, res) => {
+    const cart = await storage.updateAbandonedCart(Number(req.params.id), req.body);
+    res.json(cart);
+  });
+
+  app.delete("/api/ecommerce/abandoned-carts/:id", async (req, res) => {
+    await storage.deleteAbandonedCart(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  app.post("/api/ecommerce/abandoned-carts/:id/send-recovery", async (req, res) => {
+    const cart = await storage.getAbandonedCart(Number(req.params.id));
+    if (!cart) return res.status(404).json({ message: "Not found" });
+    const updated = await storage.updateAbandonedCart(cart.id, { recoveryEmailSent: true });
+    res.json({ message: "Recovery email queued", cart: updated });
+  });
+
+  app.get("/api/ecommerce/stores/:id/recommendations", async (req, res) => {
+    const storeId = Number(req.params.id);
+    const contactId = req.query.contactId ? Number(req.query.contactId) : undefined;
+    const products = await storage.listEcommerceProducts(storeId);
+    if (!contactId) return res.json({ recommendations: products.slice(0, 5) });
+    const orders = await storage.listEcommerceOrders(undefined, contactId);
+    const purchasedIds = new Set<number>();
+    orders.forEach((o: any) => (o.items || []).forEach((i: any) => purchasedIds.add(i.productId)));
+    const notPurchased = products.filter((p: any) => !purchasedIds.has(p.id));
+    res.json({ recommendations: notPurchased.slice(0, 5), basedOnOrders: orders.length });
   });
 
   return httpServer;

@@ -26,6 +26,9 @@ import {
   savedSearches, contactLists, contactListMembers, emailMessages, callRecords,
   leads, activityReminders, fileAttachments, bookings, salesGoals,
   customActivityTypes, webhooks, webhookDeliveries, customReports, dashboards,
+  landingPages, customerJourneys, journeySteps, tags, contactTags,
+  interestGroups, contactGroups, signupForms, connectedApps,
+  ecommerceStores, ecommerceProducts, ecommerceOrders, abandonedCarts,
   type Conversation, type Message, type OntologyDocument,
   type GraphNode, type GraphEdge,
   type Company, type Contact, type Deal, type Campaign, type EngagementEvent,
@@ -396,6 +399,85 @@ export interface IStorage {
   createDashboard(input: any): Promise<any>;
   updateDashboard(id: number, updates: any): Promise<any>;
   deleteDashboard(id: number): Promise<void>;
+
+  listLandingPages(): Promise<any[]>;
+  getLandingPage(id: number): Promise<any | undefined>;
+  createLandingPage(input: any): Promise<any>;
+  updateLandingPage(id: number, updates: any): Promise<any>;
+  deleteLandingPage(id: number): Promise<void>;
+
+  listCustomerJourneys(): Promise<any[]>;
+  getCustomerJourney(id: number): Promise<any | undefined>;
+  createCustomerJourney(input: any): Promise<any>;
+  updateCustomerJourney(id: number, updates: any): Promise<any>;
+  deleteCustomerJourney(id: number): Promise<void>;
+
+  listJourneySteps(journeyId: number): Promise<any[]>;
+  createJourneyStep(input: any): Promise<any>;
+  updateJourneyStep(id: number, updates: any): Promise<any>;
+  deleteJourneyStep(id: number): Promise<void>;
+
+  listTags(): Promise<any[]>;
+  getTag(id: number): Promise<any | undefined>;
+  createTag(input: any): Promise<any>;
+  updateTag(id: number, updates: any): Promise<any>;
+  deleteTag(id: number): Promise<void>;
+
+  listContactTags(contactId: number): Promise<any[]>;
+  addContactTag(input: any): Promise<any>;
+  removeContactTag(contactId: number, tagId: number): Promise<void>;
+
+  listInterestGroups(): Promise<any[]>;
+  getInterestGroup(id: number): Promise<any | undefined>;
+  createInterestGroup(input: any): Promise<any>;
+  updateInterestGroup(id: number, updates: any): Promise<any>;
+  deleteInterestGroup(id: number): Promise<void>;
+
+  listContactGroups(contactId: number): Promise<any[]>;
+  addContactGroup(input: any): Promise<any>;
+  removeContactGroup(contactId: number, groupId: number): Promise<void>;
+
+  listSignupForms(): Promise<any[]>;
+  getSignupForm(id: number): Promise<any | undefined>;
+  createSignupForm(input: any): Promise<any>;
+  updateSignupForm(id: number, updates: any): Promise<any>;
+  deleteSignupForm(id: number): Promise<void>;
+
+  listConnectedApps(): Promise<any[]>;
+  getConnectedApp(id: number): Promise<any | undefined>;
+  createConnectedApp(input: any): Promise<any>;
+  updateConnectedApp(id: number, updates: any): Promise<any>;
+  deleteConnectedApp(id: number): Promise<void>;
+
+  listEcommerceStores(): Promise<any[]>;
+  getEcommerceStore(id: number): Promise<any | undefined>;
+  createEcommerceStore(input: any): Promise<any>;
+  updateEcommerceStore(id: number, updates: any): Promise<any>;
+  deleteEcommerceStore(id: number): Promise<void>;
+
+  listEcommerceProducts(storeId?: number): Promise<any[]>;
+  getEcommerceProduct(id: number): Promise<any | undefined>;
+  createEcommerceProduct(input: any): Promise<any>;
+  updateEcommerceProduct(id: number, updates: any): Promise<any>;
+  deleteEcommerceProduct(id: number): Promise<void>;
+
+  listEcommerceOrders(storeId?: number, contactId?: number): Promise<any[]>;
+  getEcommerceOrder(id: number): Promise<any | undefined>;
+  createEcommerceOrder(input: any): Promise<any>;
+  updateEcommerceOrder(id: number, updates: any): Promise<any>;
+  deleteEcommerceOrder(id: number): Promise<void>;
+
+  listAbandonedCarts(storeId?: number): Promise<any[]>;
+  getAbandonedCart(id: number): Promise<any | undefined>;
+  createAbandonedCart(input: any): Promise<any>;
+  updateAbandonedCart(id: number, updates: any): Promise<any>;
+  deleteAbandonedCart(id: number): Promise<void>;
+
+  getEmailDomain(id: number): Promise<any | undefined>;
+  updateEmailDomain(id: number, updates: any): Promise<any>;
+  listEmailDomains(): Promise<any[]>;
+  createEmailDomain(input: any): Promise<any>;
+  deleteEmailDomain(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1318,6 +1400,256 @@ export class DatabaseStorage implements IStorage {
   }
   async deleteDashboard(id: number): Promise<void> {
     await db.delete(dashboards).where(eq(dashboards.id, id));
+  }
+
+  async listLandingPages(): Promise<any[]> {
+    return await db.select().from(landingPages).orderBy(desc(landingPages.createdAt));
+  }
+  async getLandingPage(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(landingPages).where(eq(landingPages.id, id));
+    return row;
+  }
+  async createLandingPage(input: any): Promise<any> {
+    const [row] = await db.insert(landingPages).values(input).returning();
+    return row;
+  }
+  async updateLandingPage(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(landingPages).set({ ...updates, updatedAt: new Date() }).where(eq(landingPages.id, id)).returning();
+    return row;
+  }
+  async deleteLandingPage(id: number): Promise<void> {
+    await db.delete(landingPages).where(eq(landingPages.id, id));
+  }
+
+  async listCustomerJourneys(): Promise<any[]> {
+    return await db.select().from(customerJourneys).orderBy(desc(customerJourneys.createdAt));
+  }
+  async getCustomerJourney(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(customerJourneys).where(eq(customerJourneys.id, id));
+    return row;
+  }
+  async createCustomerJourney(input: any): Promise<any> {
+    const [row] = await db.insert(customerJourneys).values(input).returning();
+    return row;
+  }
+  async updateCustomerJourney(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(customerJourneys).set({ ...updates, updatedAt: new Date() }).where(eq(customerJourneys.id, id)).returning();
+    return row;
+  }
+  async deleteCustomerJourney(id: number): Promise<void> {
+    await db.delete(customerJourneys).where(eq(customerJourneys.id, id));
+  }
+
+  async listJourneySteps(journeyId: number): Promise<any[]> {
+    return await db.select().from(journeySteps).where(eq(journeySteps.journeyId, journeyId)).orderBy(journeySteps.position);
+  }
+  async createJourneyStep(input: any): Promise<any> {
+    const [row] = await db.insert(journeySteps).values(input).returning();
+    return row;
+  }
+  async updateJourneyStep(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(journeySteps).set(updates).where(eq(journeySteps.id, id)).returning();
+    return row;
+  }
+  async deleteJourneyStep(id: number): Promise<void> {
+    await db.delete(journeySteps).where(eq(journeySteps.id, id));
+  }
+
+  async listTags(): Promise<any[]> {
+    return await db.select().from(tags).orderBy(tags.name);
+  }
+  async getTag(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(tags).where(eq(tags.id, id));
+    return row;
+  }
+  async createTag(input: any): Promise<any> {
+    const [row] = await db.insert(tags).values(input).returning();
+    return row;
+  }
+  async updateTag(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(tags).set(updates).where(eq(tags.id, id)).returning();
+    return row;
+  }
+  async deleteTag(id: number): Promise<void> {
+    await db.delete(tags).where(eq(tags.id, id));
+  }
+
+  async listContactTags(contactId: number): Promise<any[]> {
+    return await db.select().from(contactTags).where(eq(contactTags.contactId, contactId));
+  }
+  async addContactTag(input: any): Promise<any> {
+    const [row] = await db.insert(contactTags).values(input).returning();
+    return row;
+  }
+  async removeContactTag(contactId: number, tagId: number): Promise<void> {
+    await db.delete(contactTags).where(and(eq(contactTags.contactId, contactId), eq(contactTags.tagId, tagId)));
+  }
+
+  async listInterestGroups(): Promise<any[]> {
+    return await db.select().from(interestGroups).orderBy(interestGroups.displayOrder);
+  }
+  async getInterestGroup(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(interestGroups).where(eq(interestGroups.id, id));
+    return row;
+  }
+  async createInterestGroup(input: any): Promise<any> {
+    const [row] = await db.insert(interestGroups).values(input).returning();
+    return row;
+  }
+  async updateInterestGroup(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(interestGroups).set(updates).where(eq(interestGroups.id, id)).returning();
+    return row;
+  }
+  async deleteInterestGroup(id: number): Promise<void> {
+    await db.delete(interestGroups).where(eq(interestGroups.id, id));
+  }
+
+  async listContactGroups(contactId: number): Promise<any[]> {
+    return await db.select().from(contactGroups).where(eq(contactGroups.contactId, contactId));
+  }
+  async addContactGroup(input: any): Promise<any> {
+    const [row] = await db.insert(contactGroups).values(input).returning();
+    return row;
+  }
+  async removeContactGroup(contactId: number, groupId: number): Promise<void> {
+    await db.delete(contactGroups).where(and(eq(contactGroups.contactId, contactId), eq(contactGroups.groupId, groupId)));
+  }
+
+  async listSignupForms(): Promise<any[]> {
+    return await db.select().from(signupForms).orderBy(desc(signupForms.createdAt));
+  }
+  async getSignupForm(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(signupForms).where(eq(signupForms.id, id));
+    return row;
+  }
+  async createSignupForm(input: any): Promise<any> {
+    const [row] = await db.insert(signupForms).values(input).returning();
+    return row;
+  }
+  async updateSignupForm(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(signupForms).set(updates).where(eq(signupForms.id, id)).returning();
+    return row;
+  }
+  async deleteSignupForm(id: number): Promise<void> {
+    await db.delete(signupForms).where(eq(signupForms.id, id));
+  }
+
+  async listConnectedApps(): Promise<any[]> {
+    return await db.select().from(connectedApps).orderBy(desc(connectedApps.createdAt));
+  }
+  async getConnectedApp(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(connectedApps).where(eq(connectedApps.id, id));
+    return row;
+  }
+  async createConnectedApp(input: any): Promise<any> {
+    const [row] = await db.insert(connectedApps).values(input).returning();
+    return row;
+  }
+  async updateConnectedApp(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(connectedApps).set(updates).where(eq(connectedApps.id, id)).returning();
+    return row;
+  }
+  async deleteConnectedApp(id: number): Promise<void> {
+    await db.delete(connectedApps).where(eq(connectedApps.id, id));
+  }
+
+  async listEcommerceStores(): Promise<any[]> {
+    return await db.select().from(ecommerceStores).orderBy(desc(ecommerceStores.createdAt));
+  }
+  async getEcommerceStore(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(ecommerceStores).where(eq(ecommerceStores.id, id));
+    return row;
+  }
+  async createEcommerceStore(input: any): Promise<any> {
+    const [row] = await db.insert(ecommerceStores).values(input).returning();
+    return row;
+  }
+  async updateEcommerceStore(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(ecommerceStores).set(updates).where(eq(ecommerceStores.id, id)).returning();
+    return row;
+  }
+  async deleteEcommerceStore(id: number): Promise<void> {
+    await db.delete(ecommerceStores).where(eq(ecommerceStores.id, id));
+  }
+
+  async listEcommerceProducts(storeId?: number): Promise<any[]> {
+    if (storeId) return await db.select().from(ecommerceProducts).where(eq(ecommerceProducts.storeId, storeId)).orderBy(desc(ecommerceProducts.createdAt));
+    return await db.select().from(ecommerceProducts).orderBy(desc(ecommerceProducts.createdAt));
+  }
+  async getEcommerceProduct(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(ecommerceProducts).where(eq(ecommerceProducts.id, id));
+    return row;
+  }
+  async createEcommerceProduct(input: any): Promise<any> {
+    const [row] = await db.insert(ecommerceProducts).values(input).returning();
+    return row;
+  }
+  async updateEcommerceProduct(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(ecommerceProducts).set(updates).where(eq(ecommerceProducts.id, id)).returning();
+    return row;
+  }
+  async deleteEcommerceProduct(id: number): Promise<void> {
+    await db.delete(ecommerceProducts).where(eq(ecommerceProducts.id, id));
+  }
+
+  async listEcommerceOrders(storeId?: number, contactId?: number): Promise<any[]> {
+    if (storeId) return await db.select().from(ecommerceOrders).where(eq(ecommerceOrders.storeId, storeId)).orderBy(desc(ecommerceOrders.createdAt));
+    if (contactId) return await db.select().from(ecommerceOrders).where(eq(ecommerceOrders.contactId, contactId)).orderBy(desc(ecommerceOrders.createdAt));
+    return await db.select().from(ecommerceOrders).orderBy(desc(ecommerceOrders.createdAt));
+  }
+  async getEcommerceOrder(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(ecommerceOrders).where(eq(ecommerceOrders.id, id));
+    return row;
+  }
+  async createEcommerceOrder(input: any): Promise<any> {
+    const [row] = await db.insert(ecommerceOrders).values(input).returning();
+    return row;
+  }
+  async updateEcommerceOrder(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(ecommerceOrders).set(updates).where(eq(ecommerceOrders.id, id)).returning();
+    return row;
+  }
+  async deleteEcommerceOrder(id: number): Promise<void> {
+    await db.delete(ecommerceOrders).where(eq(ecommerceOrders.id, id));
+  }
+
+  async listAbandonedCarts(storeId?: number): Promise<any[]> {
+    if (storeId) return await db.select().from(abandonedCarts).where(eq(abandonedCarts.storeId, storeId)).orderBy(desc(abandonedCarts.abandonedAt));
+    return await db.select().from(abandonedCarts).orderBy(desc(abandonedCarts.abandonedAt));
+  }
+  async getAbandonedCart(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(abandonedCarts).where(eq(abandonedCarts.id, id));
+    return row;
+  }
+  async createAbandonedCart(input: any): Promise<any> {
+    const [row] = await db.insert(abandonedCarts).values(input).returning();
+    return row;
+  }
+  async updateAbandonedCart(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(abandonedCarts).set(updates).where(eq(abandonedCarts.id, id)).returning();
+    return row;
+  }
+  async deleteAbandonedCart(id: number): Promise<void> {
+    await db.delete(abandonedCarts).where(eq(abandonedCarts.id, id));
+  }
+
+  async getEmailDomain(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(emailDomains).where(eq(emailDomains.id, id));
+    return row;
+  }
+  async updateEmailDomain(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(emailDomains).set(updates).where(eq(emailDomains.id, id)).returning();
+    return row;
+  }
+  async listEmailDomains(): Promise<any[]> {
+    return await db.select().from(emailDomains).orderBy(desc(emailDomains.createdAt));
+  }
+  async createEmailDomain(input: any): Promise<any> {
+    const [row] = await db.insert(emailDomains).values(input).returning();
+    return row;
+  }
+  async deleteEmailDomain(id: number): Promise<void> {
+    await db.delete(emailDomains).where(eq(emailDomains.id, id));
   }
 }
 

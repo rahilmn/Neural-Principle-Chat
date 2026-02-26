@@ -29,6 +29,11 @@ import {
   Inbox,
   Goal,
   FileBarChart,
+  FormInput,
+  ShoppingCart,
+  Globe,
+  Route,
+  Tags,
 } from "lucide-react";
 import {
   Sidebar,
@@ -62,6 +67,7 @@ const salesItems = [
   { title: "Quotes", url: "/crm/quotes", icon: Receipt },
   { title: "Products", url: "/crm/products", icon: Package },
   { title: "Forecasting", url: "/crm/forecasting", icon: TrendingUp },
+  { title: "E-commerce", url: "/crm/ecommerce", icon: ShoppingCart },
 ];
 
 const marketingItems = [
@@ -71,6 +77,10 @@ const marketingItems = [
   { title: "Segments", url: "/crm/segments", icon: Filter },
   { title: "Workflows", url: "/crm/workflows", icon: Workflow },
   { title: "Lead Scoring", url: "/crm/lead-scoring", icon: Target },
+  { title: "Signup Forms", url: "/crm/signup-forms", icon: FormInput },
+  { title: "Landing Pages", url: "/crm/landing-pages", icon: Globe },
+  { title: "Journeys", url: "/crm/journeys", icon: Route },
+  { title: "Tags", url: "/crm/tags", icon: Tags },
 ];
 
 const analyticsItems = [

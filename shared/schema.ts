@@ -349,6 +349,15 @@ export const campaigns = pgTable(
     segmentId: integer("segment_id"),
     emailDomainId: integer("email_domain_id"),
     brandId: integer("brand_id"),
+    scheduledAt: timestamp("scheduled_at"),
+    sentAt: timestamp("sent_at"),
+    sendTimeOptimize: boolean("send_time_optimize").default(false),
+    rssUrl: text("rss_url"),
+    socialChannels: text("social_channels").array(),
+    testWinnerCriteria: text("test_winner_criteria"),
+    testSendPct: integer("test_send_pct"),
+    replyToEmail: text("reply_to_email"),
+    previewText: text("preview_text"),
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   },
@@ -894,6 +903,12 @@ export const emailDomains = pgTable("email_domains", {
   warmupStatus: text("warmup_status").default("cold"),
   dailySendLimit: integer("daily_send_limit"),
   deliverabilityScore: doublePrecision("deliverability_score"),
+  verificationStatus: text("verification_status").default("pending"),
+  dkimRecord: text("dkim_record"),
+  spfRecord: text("spf_record"),
+  dmarcRecord: text("dmarc_record"),
+  verifiedAt: timestamp("verified_at"),
+  graphNodeIri: text("graph_node_iri"),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 export const insertEmailDomainSchema = createInsertSchema(emailDomains).omit({ id: true, createdAt: true });
@@ -2302,6 +2317,216 @@ export type Dashboard = typeof dashboards.$inferSelect;
 export type CreateDashboardRequest = z.infer<typeof insertDashboardSchema>;
 
 // =========================
+// Mailchimp: Landing Pages
+// =========================
+export const landingPages = pgTable("landing_pages", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  slug: text("slug").notNull().unique(),
+  description: text("description"),
+  htmlContent: text("html_content"),
+  cssContent: text("css_content"),
+  status: text("status").default("draft").notNull(),
+  publishedUrl: text("published_url"),
+  formFields: jsonb("form_fields").$type<Array<{name: string; type: string; label: string; required: boolean}>>().default([]).notNull(),
+  viewCount: integer("view_count").default(0).notNull(),
+  conversionCount: integer("conversion_count").default(0).notNull(),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertLandingPageSchema = createInsertSchema(landingPages).omit({ id: true, createdAt: true, updatedAt: true });
+export type LandingPage = typeof landingPages.$inferSelect;
+export type CreateLandingPageRequest = z.infer<typeof insertLandingPageSchema>;
+
+// =========================
+// Mailchimp: Customer Journeys
+// =========================
+export const customerJourneys = pgTable("customer_journeys", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  audienceSegmentId: integer("audience_segment_id"),
+  status: text("status").default("draft").notNull(),
+  triggerConfig: jsonb("trigger_config").$type<Record<string, unknown>>().default({}).notNull(),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertCustomerJourneySchema = createInsertSchema(customerJourneys).omit({ id: true, createdAt: true, updatedAt: true });
+export type CustomerJourney = typeof customerJourneys.$inferSelect;
+export type CreateCustomerJourneyRequest = z.infer<typeof insertCustomerJourneySchema>;
+
+export const journeySteps = pgTable("journey_steps", {
+  id: serial("id").primaryKey(),
+  journeyId: integer("journey_id").notNull().references(() => customerJourneys.id, { onDelete: "cascade" }),
+  stepType: text("step_type").notNull(),
+  stepConfig: jsonb("step_config").$type<Record<string, unknown>>().default({}).notNull(),
+  parentStepId: integer("parent_step_id"),
+  branchLabel: text("branch_label"),
+  position: integer("position").default(0).notNull(),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertJourneyStepSchema = createInsertSchema(journeySteps).omit({ id: true, createdAt: true });
+export type JourneyStep = typeof journeySteps.$inferSelect;
+export type CreateJourneyStepRequest = z.infer<typeof insertJourneyStepSchema>;
+
+// =========================
+// Mailchimp: Tags & Contact Tags
+// =========================
+export const tags = pgTable("tags", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  color: text("color"),
+  description: text("description"),
+  contactCount: integer("contact_count").default(0).notNull(),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertTagSchema = createInsertSchema(tags).omit({ id: true, createdAt: true });
+export type Tag = typeof tags.$inferSelect;
+export type CreateTagRequest = z.infer<typeof insertTagSchema>;
+
+export const contactTags = pgTable("contact_tags", {
+  id: serial("id").primaryKey(),
+  contactId: integer("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  tagId: integer("tag_id").notNull().references(() => tags.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertContactTagSchema = createInsertSchema(contactTags).omit({ id: true, createdAt: true });
+export type ContactTag = typeof contactTags.$inferSelect;
+
+// =========================
+// Mailchimp: Interest Groups
+// =========================
+export const interestGroups = pgTable("interest_groups", {
+  id: serial("id").primaryKey(),
+  categoryName: text("category_name").notNull(),
+  groupName: text("group_name").notNull(),
+  description: text("description"),
+  displayOrder: integer("display_order").default(0).notNull(),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertInterestGroupSchema = createInsertSchema(interestGroups).omit({ id: true, createdAt: true });
+export type InterestGroup = typeof interestGroups.$inferSelect;
+export type CreateInterestGroupRequest = z.infer<typeof insertInterestGroupSchema>;
+
+export const contactGroups = pgTable("contact_groups", {
+  id: serial("id").primaryKey(),
+  contactId: integer("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  groupId: integer("group_id").notNull().references(() => interestGroups.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertContactGroupSchema = createInsertSchema(contactGroups).omit({ id: true, createdAt: true });
+export type ContactGroup = typeof contactGroups.$inferSelect;
+
+// =========================
+// Mailchimp: Signup Forms
+// =========================
+export const signupForms = pgTable("signup_forms", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  formType: text("form_type").default("embedded").notNull(),
+  fields: jsonb("fields").$type<Array<{name: string; type: string; label: string; required: boolean}>>().default([]).notNull(),
+  targetAudienceId: integer("target_audience_id"),
+  autoTags: text("auto_tags").array(),
+  autoGroups: integer("auto_groups").array(),
+  doubleOptIn: boolean("double_opt_in").default(false),
+  redirectUrl: text("redirect_url"),
+  submitCount: integer("submit_count").default(0).notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertSignupFormSchema = createInsertSchema(signupForms).omit({ id: true, createdAt: true });
+export type SignupForm = typeof signupForms.$inferSelect;
+export type CreateSignupFormRequest = z.infer<typeof insertSignupFormSchema>;
+
+// =========================
+// Mailchimp: Connected Apps
+// =========================
+export const connectedApps = pgTable("connected_apps", {
+  id: serial("id").primaryKey(),
+  appName: text("app_name").notNull(),
+  appType: text("app_type").default("other").notNull(),
+  status: text("status").default("active").notNull(),
+  configJson: jsonb("config_json").$type<Record<string, unknown>>().default({}).notNull(),
+  apiKeyRef: text("api_key_ref"),
+  lastSyncAt: timestamp("last_sync_at"),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertConnectedAppSchema = createInsertSchema(connectedApps).omit({ id: true, createdAt: true });
+export type ConnectedApp = typeof connectedApps.$inferSelect;
+export type CreateConnectedAppRequest = z.infer<typeof insertConnectedAppSchema>;
+
+// =========================
+// Mailchimp: E-commerce
+// =========================
+export const ecommerceStores = pgTable("ecommerce_stores", {
+  id: serial("id").primaryKey(),
+  storeName: text("store_name").notNull(),
+  platform: text("platform").default("custom").notNull(),
+  storeUrl: text("store_url"),
+  apiKeyRef: text("api_key_ref"),
+  syncStatus: text("sync_status").default("active").notNull(),
+  lastSyncAt: timestamp("last_sync_at"),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertEcommerceStoreSchema = createInsertSchema(ecommerceStores).omit({ id: true, createdAt: true });
+export type EcommerceStore = typeof ecommerceStores.$inferSelect;
+export type CreateEcommerceStoreRequest = z.infer<typeof insertEcommerceStoreSchema>;
+
+export const ecommerceProducts = pgTable("ecommerce_products", {
+  id: serial("id").primaryKey(),
+  storeId: integer("store_id").notNull().references(() => ecommerceStores.id, { onDelete: "cascade" }),
+  externalProductId: text("external_product_id"),
+  name: text("name").notNull(),
+  description: text("description"),
+  price: doublePrecision("price"),
+  imageUrl: text("image_url"),
+  category: text("category"),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertEcommerceProductSchema = createInsertSchema(ecommerceProducts).omit({ id: true, createdAt: true });
+export type EcommerceProduct = typeof ecommerceProducts.$inferSelect;
+export type CreateEcommerceProductRequest = z.infer<typeof insertEcommerceProductSchema>;
+
+export const ecommerceOrders = pgTable("ecommerce_orders", {
+  id: serial("id").primaryKey(),
+  storeId: integer("store_id").notNull().references(() => ecommerceStores.id, { onDelete: "cascade" }),
+  orderId: text("order_id"),
+  contactId: integer("contact_id").references(() => contacts.id),
+  totalAmount: doublePrecision("total_amount"),
+  currency: text("currency").default("USD"),
+  orderStatus: text("order_status").default("pending").notNull(),
+  items: jsonb("items").$type<Array<{productId: number; name: string; quantity: number; price: number}>>().default([]).notNull(),
+  orderDate: timestamp("order_date"),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertEcommerceOrderSchema = createInsertSchema(ecommerceOrders).omit({ id: true, createdAt: true });
+export type EcommerceOrder = typeof ecommerceOrders.$inferSelect;
+export type CreateEcommerceOrderRequest = z.infer<typeof insertEcommerceOrderSchema>;
+
+export const abandonedCarts = pgTable("abandoned_carts", {
+  id: serial("id").primaryKey(),
+  storeId: integer("store_id").notNull().references(() => ecommerceStores.id, { onDelete: "cascade" }),
+  contactId: integer("contact_id").references(() => contacts.id),
+  items: jsonb("items").$type<Array<{productId: number; name: string; quantity: number; price: number}>>().default([]).notNull(),
+  cartTotal: doublePrecision("cart_total"),
+  abandonedAt: timestamp("abandoned_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  recoveryEmailSent: boolean("recovery_email_sent").default(false),
+  recoveredAt: timestamp("recovered_at"),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertAbandonedCartSchema = createInsertSchema(abandonedCarts).omit({ id: true, createdAt: true });
+export type AbandonedCart = typeof abandonedCarts.$inferSelect;
+export type CreateAbandonedCartRequest = z.infer<typeof insertAbandonedCartSchema>;
+
+// =========================
 // 8-Domain OWL Node Types
 // =========================
 export const OWL_TYPES = [
@@ -2616,6 +2841,25 @@ export const OWL_TYPES = [
   "WebhookDelivery",
   "CustomReport",
   "PipedriveDashboard",
+  // Mailchimp — Marketing Automation
+  "LandingPage",
+  "CustomerJourney",
+  "JourneyStep",
+  "SignupForm",
+  // Mailchimp — Audience Management
+  "Tag",
+  "InterestGroup",
+  // Mailchimp — Reports
+  "CampaignReport",
+  "AudienceReport",
+  // Mailchimp — Integrations
+  "ConnectedApp",
+  "EmailDomainAuth",
+  // Mailchimp — E-commerce
+  "EcommerceStore",
+  "EcommerceOrder",
+  "EcommerceProduct",
+  "AbandonedCart",
 ] as const;
 
 export type OwlType = (typeof OWL_TYPES)[number];
@@ -2641,9 +2885,13 @@ export const DOMAIN_GROUPS: Record<string, string[]> = {
   "AI & Agents": ["AgentWorkflowRecord", "AgentActionRecord", "AgentTriggerRecord", "VectorStoreRecord", "VectorEmbeddingRecord", "RaciEntryRecord", "AiWorkloadRecord", "HumanTimeRecord", "DataQualityRuleRecord", "SeoKeywordRecord"],
   "Multimodal": ["MultimodalAssetRecord", "TranscriptionRecord", "OcrRecord", "MultimodalEmbeddingRecord", "MultimodalAnnotationRecord", "MultimodalProcessingJobRecord"],
   "System & Auth": ["Tenant", "SysBrand", "SysProduct", "SysChannel", "ComplianceJurisdiction", "LeadLifecycleStage", "DealStageValue", "EventType", "SourceSystem", "AuthRoleRecord", "AuthPermissionRecord", "AuditLogRecord", "DataSubjectRequestRecord", "ApiKeyRecord", "ConsentRecord", "EtlTokenMapping", "EtlIngestionJobRecord", "EtlUnresolvedTokenRecord"],
-  "Analytics & Cache": ["CacheLeadScoreRecord", "CacheCampaignMetricRecord", "CacheFunnelMetricRecord", "CachePipelineForecastRecord", "CacheRepMetricRecord", "CacheHealthRecord", "CacheCohortRecord", "CacheDedupRecord", "CacheTokenRecord", "SegmentDriftRecord", "FeedbackSignalRecord", "RefinementActionRecord", "EightQuestionResponseRecord", "AnalyticsDashboard", "AnalyticsReport", "CustomReport", "PipedriveDashboard"],
+  "Analytics & Cache": ["CacheLeadScoreRecord", "CacheCampaignMetricRecord", "CacheFunnelMetricRecord", "CachePipelineForecastRecord", "CacheRepMetricRecord", "CacheHealthRecord", "CacheCohortRecord", "CacheDedupRecord", "CacheTokenRecord", "SegmentDriftRecord", "FeedbackSignalRecord", "RefinementActionRecord", "EightQuestionResponseRecord", "AnalyticsDashboard", "AnalyticsReport", "CustomReport", "PipedriveDashboard", "CampaignReport", "AudienceReport"],
   "Data Management": ["CsvImportJob", "BulkEditJob", "DedupCandidate", "DealStageHistoryRecord"],
   "Owner & Assignment": ["OwnerAssignment"],
+  "Marketing Automation": ["CustomerJourney", "JourneyStep", "LandingPage", "SignupForm"],
+  "E-commerce": ["EcommerceStore", "EcommerceOrder", "EcommerceProduct", "AbandonedCart"],
+  "Audience Management": ["Tag", "InterestGroup"],
+  "Integrations": ["ConnectedApp", "EmailDomainAuth"],
   "Cross-cutting": ["Organization", "Person", "Role", "Process", "Activity", "Metric", "Event", "Signal", "BacklogItem", "PersonalityConstruct", "Statement", "ContradictionLog", "TermVersionLog", "SynonymRedirect", "StatementStatus", "ResolutionStrategy", "TermAction", "TemporalInstant", "TemporalInterval", "AllenRelation", "DecayProfile", "StateTransitionRule", "StateLog", "FunnelStageTenure"],
 };
 
@@ -3066,6 +3314,41 @@ export const ONTOLOGY_PREDICATES = [
   // Pipedrive — Reports
   "hasReport",
   "dashboardContains",
+  // Mailchimp — Campaign Actions
+  "campaignScheduledAt",
+  "campaignSentAt",
+  "campaignReplicatedFrom",
+  "campaignHasRssFeed",
+  "campaignTargetsSocial",
+  // Mailchimp — Landing Pages
+  "hasLandingPage",
+  "landingPageConverts",
+  // Mailchimp — Customer Journeys
+  "hasJourneyStep",
+  "journeyTriggers",
+  "journeyBranchesTo",
+  "journeyEnrollsContact",
+  // Mailchimp — Tags & Groups
+  "hasTag",
+  "taggedWith",
+  "belongsToGroup",
+  "hasInterestCategory",
+  // Mailchimp — Signup Forms
+  "hasSignupForm",
+  "formCollectsContact",
+  // Mailchimp — Reports
+  "hasCampaignReport",
+  "reportsOnAudience",
+  // Mailchimp — Integrations
+  "hasConnectedApp",
+  "hasDomainAuth",
+  "verifiedDomain",
+  // Mailchimp — E-commerce
+  "hasStore",
+  "placedOrder",
+  "abandonedCart",
+  "recommendsProduct",
+  "recoveredCart",
 ] as const;
 
 export type OntologyPredicate = (typeof ONTOLOGY_PREDICATES)[number];

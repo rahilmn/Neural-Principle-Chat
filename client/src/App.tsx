@@ -34,6 +34,11 @@ import LeadsInboxPage from "@/pages/crm/LeadsInboxPage";
 import CalendarPage from "@/pages/crm/CalendarPage";
 import GoalsPage from "@/pages/crm/GoalsPage";
 import ReportsPage from "@/pages/crm/ReportsPage";
+import SignupFormsPage from "@/pages/crm/SignupFormsPage";
+import EcommercePage from "@/pages/crm/EcommercePage";
+import LandingPagesPage from "@/pages/crm/LandingPagesPage";
+import JourneysPage from "@/pages/crm/JourneysPage";
+import TagsPage from "@/pages/crm/TagsPage";
 
 function Router() {
   return (
@@ -69,6 +74,11 @@ function Router() {
       <Route path="/crm/calendar" component={CalendarPage} />
       <Route path="/crm/goals" component={GoalsPage} />
       <Route path="/crm/reports" component={ReportsPage} />
+      <Route path="/crm/signup-forms" component={SignupFormsPage} />
+      <Route path="/crm/ecommerce" component={EcommercePage} />
+      <Route path="/crm/landing-pages" component={LandingPagesPage} />
+      <Route path="/crm/journeys" component={JourneysPage} />
+      <Route path="/crm/tags" component={TagsPage} />
       <Route component={NotFound} />
     </Switch>
   );
