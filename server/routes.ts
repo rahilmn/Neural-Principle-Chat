@@ -1827,19 +1827,51 @@ INSTRUCTIONS:
         results.eventTypes = eventTypes.length;
       }
 
+      const { db } = await import("./db");
+      const schema = await import("@shared/schema");
+
       const existingJurisdictions = await storage.listSysComplianceJurisdictions();
       if (existingJurisdictions.length === 0) {
-        const { db } = await import("./db");
-        const { sysComplianceJurisdictions } = await import("@shared/schema");
         const jurisdictions = [
           { code: "GDPR_EU", displayName: "GDPR (European Union)", rulesJson: { optInRequired: true, rightToErasure: true, doubleOptIn: true } },
           { code: "CANSPAM_US", displayName: "CAN-SPAM (United States)", rulesJson: { optOutRequired: true, physicalAddressRequired: true, unsubscribeHonor: true } },
           { code: "DPDPA_IN", displayName: "DPDPA (India)", rulesJson: { consentRequired: true, dataPrincipalRights: true, crossBorderRestrictions: true } },
         ];
         for (const j of jurisdictions) {
-          await db.insert(sysComplianceJurisdictions).values(j).returning();
+          await db.insert(schema.sysComplianceJurisdictions).values(j).returning();
         }
         results.jurisdictions = jurisdictions.length;
+      }
+      const existingSourceSystems = await db.select().from(schema.sysSourceSystems);
+      if (existingSourceSystems.length === 0) {
+        const sourceSystems = [
+          { systemCode: "hubspot", displayName: "HubSpot", apiBaseUrl: "https://api.hubapi.com", authMethod: "oauth2", entityTypesJson: { entities: ["contacts", "companies", "deals"] }, isActive: true },
+          { systemCode: "salesforce", displayName: "Salesforce", apiBaseUrl: "https://login.salesforce.com", authMethod: "oauth2", entityTypesJson: { entities: ["leads", "accounts", "opportunities"] }, isActive: true },
+          { systemCode: "apollo", displayName: "Apollo.io", apiBaseUrl: "https://api.apollo.io", authMethod: "api_key", entityTypesJson: { entities: ["contacts", "accounts"] }, isActive: true },
+          { systemCode: "linkedin", displayName: "LinkedIn Sales Nav", apiBaseUrl: "https://api.linkedin.com", authMethod: "oauth2", entityTypesJson: { entities: ["contacts", "companies"] }, isActive: true },
+          { systemCode: "web_scrape", displayName: "Web Scraper", apiBaseUrl: null, authMethod: "none", entityTypesJson: { entities: ["companies"] }, isActive: true },
+        ];
+        for (const s of sourceSystems) {
+          await db.insert(schema.sysSourceSystems).values(s).returning();
+        }
+        results.sourceSystems = sourceSystems.length;
+      }
+
+      const existingProducts = await db.select().from(schema.sysProducts);
+      if (existingProducts.length === 0) {
+        const allBrands = await storage.listSysBrands();
+        const brandMap: Record<string, number> = {};
+        for (const b of allBrands) brandMap[b.brandCode] = b.id;
+
+        const products = [
+          { brandId: brandMap["ONESRC"], productName: "Onesource Platform", parentProductId: null, isActive: true },
+          { brandId: brandMap["SNWKP"], productName: "Snowkap Analytics", parentProductId: null, isActive: true },
+          { brandId: brandMap["PROCR"], productName: "Procure Suite", parentProductId: null, isActive: true },
+        ];
+        for (const p of products) {
+          await db.insert(schema.sysProducts).values(p).returning();
+        }
+        results.products = products.length;
       }
 
       res.json({ message: "Seed data populated", results });

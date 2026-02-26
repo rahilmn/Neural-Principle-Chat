@@ -23,7 +23,7 @@ Preferred communication style: Simple, everyday language.
 -   **API**: RESTful API with Zod validation.
 -   **Real-time**: Server-Sent Events (SSE) for chat responses.
 
-### Data Layer — Five-Tier Database Schema (~94 tables)
+### Data Layer — Five-Tier Database Schema (109 tables)
 
 The database follows a five-tier architecture using serial IDs (single-workspace, no multi-tenant isolation):
 
@@ -35,7 +35,7 @@ The database follows a five-tier architecture using serial IDs (single-workspace
 -   `sysLifecycleStages` — 9 stages from raw_lead to churned
 -   `sysDealStages` — 8 stages from discovery to closed_lost
 -   `sysEventTypes` — 9 event types with scoring
--   `sysSourceSystems` — External system integrations
+-   `sysSourceSystems` — External system integrations (HubSpot, Salesforce, Apollo, LinkedIn, Web Scraper)
 
 #### Tier 2 — Tenant Core Tables (enriched existing + new)
 -   `companies` — Enriched with parentAccountId, accountStatus, annualRevenue, linkedinUrl, dedupHash, region, foundedYear
