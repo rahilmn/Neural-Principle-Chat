@@ -30,14 +30,69 @@ The platform utilizes a dark-mode-first design with a consistent aesthetic based
 -   **Navigation**: A four-part "Marketing Playbook" sidebar structure: Foundation, Execution (Databases, Segmentation, Content & Messaging, Campaigns, Sales Operations, Analytics & Refinement), Intelligence (Workbench, Graph Explorer, Ontology, News Feed), and Governance.
 -   **Brand Context**: A `BrandProvider` allows switching between Onesource, Snowkap, and Procure, with active brand stored in localStorage.
 -   **Onboarding**: A 7-step guided tour with a spotlight overlay, a welcome dialog, and an onboarding checklist to guide new users.
--   **Data Layer**: PostgreSQL with a five-tier schema across 114+ tables, supporting CRM integrations and ontology.
--   **CRM Integration**: Full CRUD for CRM entities (companies, contacts, deals, activities), multi-source tracking, bulk actions, and duplicate detection. Specific integrations with Apollo.io (advanced search, scoring, sequences), Pipedrive (pipeline view, activity reminders, reporting), and Mailchimp (campaigns, journeys, e-commerce integration). Includes a structured sales funnel (MQL-to-Deal) with dedicated tables for cold calling, meetings, and performance tracking.
+-   **Data Layer**: PostgreSQL with a five-tier schema across 160+ tables, supporting CRM integrations, ontology, and the 14-step Intelligence Layer SOP.
+-   **CRM Integration**: Full CRUD for all 60 CRM function sections (465 line items) including companies, contacts, deals, activities, pipelines, sequences, playbooks, templates, documents, products, quotes, payment links, teams, notes, filters, audience segments, customer journeys, meeting scheduler, and more. Multi-source tracking, bulk actions, and duplicate detection. Specific integrations with Apollo.io, Pipedrive, and Mailchimp.
 -   **Webhook & HTTP Node Integration**: n8n-inspired system for incoming webhooks with auth validation and field mapping, and outgoing HTTP nodes for CRM events with retry policies and variable interpolation.
 -   **RSS News Feed**: User-managed RSS feed fetching, auto-ingestion, deduplication, and AI summary enrichment via GPT-4.1.
 -   **Statement Versioning & Contradiction Resolution**: Versioned facts with temporal bounds, confidence scoring, source provenance, and a five-strategy contradiction resolution mechanism using temporal reasoning.
--   **Graph & Ontology Model**: An OWL-inspired 6-layer architecture with 160+ node types and 155+ ontology predicates, VIBGYOR color-coded for 3D visualization. Includes an AI-powered `parse` endpoint for extraction and chat traversal.
+-   **Graph & Ontology Model**: An OWL-inspired 6-layer architecture with 210+ node types and 275+ ontology predicates, VIBGYOR color-coded for 3D visualization. Includes an AI-powered `parse` endpoint for extraction and chat traversal.
 -   **OWL Ingestion Agent**: A ReACT (Reason + Act) framework agent for ontology ingestion, including entity extraction, relationship building, data property validation, statement versioning, temporal reasoning, SWRL rule evaluation, and database write-back.
 -   **AI Integration**: Utilizes OpenAI API (GPT-4.1) for chat completions, text parsing, ingestion, qualification, and enrichment, including web search capabilities.
+
+### 14-Step Intelligence Layer SOP
+
+Every endpoint, table, and feature in the CRM is enhanced through a mandatory 14-step Intelligence Layer SOP, orchestrated by `applyIntelligenceLayer()` in `server/intelligence/index.ts`:
+
+1. **SHACL-like SQL constraints** (`server/intelligence/shacl.ts`) — CHECK constraints, trigger-style validation, violation logging
+2. **Statement versioning & contradiction handling** (`server/intelligence/versioning.ts`) — bi-temporal statements, 5-strategy resolution via `server/temporal.ts`
+3. **Temporal reasoning** (`server/intelligence/temporal.ts`) — Allen's Interval Algebra, signal decay, valid_from/valid_to
+4. **Confidence propagation** (`server/intelligence/confidence.ts`) — confidence_score, decay profiles, source weighting via SOURCE_SYSTEM_PRIORITY
+5. **LLM-safe inference gates** (`server/intelligence/inference-gate.ts`) — gating layer before LLM calls with confidence thresholds
+6. **Probabilistic reasoning** (`server/intelligence/probabilistic.ts`) — probability scoring, weighted evidence
+7. **Bayesian belief updates** (`server/intelligence/probabilistic.ts`) — prior→posterior updates on entity properties
+8. **RACI access controls** (`server/intelligence/raci.ts`) — role-based row-level security enforcement via RACI matrix
+9. **Automated policy enforcement** (`server/intelligence/policy.ts`) — middleware for business rules, compliance checks
+10. **Belief drift detection** (`server/intelligence/drift.ts`) — org-level knowledge shift tracking over sliding windows
+11. **LangGraph + pgvector semantic querying** (`server/intelligence/langgraph.ts`, `server/intelligence/embeddings.ts`) — node registration, embedding columns, semantic retrieval logs
+12. **API documentation** (`server/intelligence/api-docs.ts`) — auto-generated docs per endpoint with edge cases
+13. **I/O log databases** (`server/intelligence/io-logger.ts`) — structured request/response logging per endpoint
+14. **OWL ontology mapping** (`server/intelligence/owl-mapper.ts`) — graph_node_iri, graph_nodes/edges, predicate registration
+
+### Intelligence Infrastructure Tables
+
+- `api_endpoint_docs` — 289 registered API endpoint docs
+- `io_logs` — structured I/O logging for every endpoint
+- `semantic_retrieval_logs` — logs every semantic query
+- `shacl_constraints` / `shacl_violations` — 45 constraint definitions with violation logging
+- `inference_gates` / `inference_gate_logs` — 6 LLM-safe inference gates
+- `bayesian_belief_states` / `bayesian_updates` — Bayesian belief tracking
+- `belief_drift_events` — org-level drift detection
+- `raci_policies` — 108 RACI policies for 27 resource types
+- `policy_rules` / `policy_violations` — 5 automated policy rules
+- `langgraph_nodes` / `langgraph_executions` — 129 LangGraph node registrations
+- `entity_embeddings` — pgvector embeddings for entity fields
+- `owl_type_mappings` — 38 OWL type mappings
+
+### CRM Entity Tables (all with graphNodeIri, confidenceScore, sourceSystem)
+
+- `documents`, `document_associations`, `document_views`, `document_signatures`
+- `custom_properties`, `property_values`, `property_groups`
+- `templates`, `template_versions`, `template_usage`
+- `playbooks`, `playbook_steps`, `playbook_enrollments`, `playbook_step_completions`
+- `sequences`, `sequence_steps`, `sequence_enrollments`
+- `dedup_reviews`
+- `lead_activities`, `lead_scores`
+- `enrichment_jobs`, `integration_logs`
+- `email_accounts`, `calendar_connections`, `snippets`
+- `meeting_scheduler_links`, `meeting_bookings`
+- `products`, `deal_products`
+- `saved_filters`
+- `teams`, `team_members`
+- `crm_activity_types`, `notes`
+- `automation_history`, `journey_enrollments`
+- `audience_segments`, `payment_links`
+- `association_labels`, `record_followers`
+- `subscription_preferences`, `marketing_status`
 
 ## QA / Testing Accounts
 

@@ -3,6 +3,10 @@ import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
 import { setupAuth } from "./auth";
+import { ioLoggerMiddleware } from "./intelligence/io-logger";
+import { checkRaci } from "./intelligence/raci";
+import { enforcePolicy } from "./intelligence/policy";
+import { pool } from "./db";
 
 const app = express();
 const httpServer = createServer(app);
@@ -61,7 +65,57 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use(ioLoggerMiddleware());
+
+app.use("/api", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const userRole = (req as any).user?.role ?? "member";
+    const pathParts = req.path.replace(/^\//, "").split("/");
+    const resourceType = pathParts[0] ?? "unknown";
+    const action = req.method === "GET" ? "read" : req.method === "DELETE" ? "delete" : req.method === "PATCH" || req.method === "PUT" ? "update" : "create";
+    const workspaceId = (req as any).workspaceId ?? null;
+    const raciResult = await checkRaci(resourceType, action, userRole, workspaceId);
+    (req as any).raciResult = raciResult;
+    if (raciResult && raciResult.denied === true) {
+      return res.status(403).json({ message: "Access denied by RACI policy", reason: raciResult.reason });
+    }
+  } catch {
+  }
+  next();
+});
+
+app.use("/api", async (req: Request, res: Response, next: NextFunction) => {
+  if (req.method !== "POST" && req.method !== "PATCH" && req.method !== "PUT" && req.method !== "DELETE") {
+    return next();
+  }
+  try {
+    const pathParts = req.path.replace(/^\//, "").split("/");
+    const resourceType = pathParts[0] ?? "unknown";
+    const action = req.method === "DELETE" ? "delete" : req.method === "PATCH" || req.method === "PUT" ? "update" : "create";
+    const entityId = pathParts[1] ?? "new";
+    const userId = (req as any).user?.id ?? null;
+    const workspaceId = (req as any).workspaceId ?? null;
+    const policyResult = await enforcePolicy(resourceType, action, entityId, req.body ?? {}, userId, workspaceId);
+    (req as any).policyResult = policyResult;
+    if (policyResult && policyResult.blocked === true && policyResult.severity === "error") {
+      return res.status(422).json({ message: "Blocked by policy rule", violations: policyResult.violations });
+    }
+  } catch {
+  }
+  next();
+});
+
+async function enablePgVector() {
+  try {
+    await pool.query("CREATE EXTENSION IF NOT EXISTS vector");
+    log("pgvector extension enabled", "intelligence");
+  } catch (err: any) {
+    log(`pgvector extension check: ${err.message}`, "intelligence");
+  }
+}
+
 (async () => {
+  await enablePgVector();
   await setupAuth(app);
   await registerRoutes(httpServer, app);
 

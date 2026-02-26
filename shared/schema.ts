@@ -80,6 +80,14 @@ export const insertWorkspaceMemberSchema = createInsertSchema(workspaceMembers).
 export type InsertWorkspaceMember = z.infer<typeof insertWorkspaceMemberSchema>;
 export type WorkspaceMember = typeof workspaceMembers.$inferSelect;
 
+export const pgSession = pgTable("session", {
+  sid: varchar("sid").primaryKey(),
+  sess: jsonb("sess").notNull(),
+  expire: timestamp("expire", { precision: 6 }).notNull(),
+}, (t) => ({
+  expireIdx: index("IDX_session_expire").on(t.expire),
+}));
+
 export const workspaceInvites = pgTable("workspace_invites", {
   id: serial("id").primaryKey(),
   workspaceId: integer("workspace_id").references(() => workspaces.id, { onDelete: "cascade" }).notNull(),
@@ -2817,6 +2825,981 @@ export const repMeetingPerformance = pgTable("rep_meeting_performance", {
 export const insertRepMeetingPerformanceSchema = createInsertSchema(repMeetingPerformance).omit({ id: true, createdAt: true, updatedAt: true });
 export type RepMeetingPerformance = typeof repMeetingPerformance.$inferSelect;
 
+// =====================================================
+// CRM: Documents & E-Signatures
+// =====================================================
+
+export const documents = pgTable("documents", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description"),
+  fileUrl: text("file_url"),
+  mimeType: text("mime_type"),
+  fileSize: integer("file_size"),
+  status: text("status").default("draft").notNull(),
+  version: integer("version").default(1).notNull(),
+  folderId: integer("folder_id"),
+  ownerId: varchar("owner_id"),
+  isPublished: boolean("is_published").default(false),
+  publishedUrl: text("published_url"),
+  viewCount: integer("view_count").default(0).notNull(),
+  lastViewedAt: timestamp("last_viewed_at"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  statusIdx: index("documents_status_idx").on(t.status),
+  ownerIdx: index("documents_owner_idx").on(t.ownerId),
+  workspaceIdx: index("documents_workspace_idx").on(t.workspaceId),
+}));
+export const insertDocumentSchema = createInsertSchema(documents).omit({ id: true, createdAt: true, updatedAt: true });
+export type Document = typeof documents.$inferSelect;
+export type InsertDocument = z.infer<typeof insertDocumentSchema>;
+
+export const documentAssociations = pgTable("document_associations", {
+  id: serial("id").primaryKey(),
+  documentId: integer("document_id").references(() => documents.id, { onDelete: "cascade" }).notNull(),
+  entityType: text("entity_type").notNull(),
+  entityId: integer("entity_id").notNull(),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  documentIdx: index("doc_assoc_document_idx").on(t.documentId),
+  entityIdx: index("doc_assoc_entity_idx").on(t.entityType, t.entityId),
+}));
+export const insertDocumentAssociationSchema = createInsertSchema(documentAssociations).omit({ id: true, createdAt: true });
+export type DocumentAssociation = typeof documentAssociations.$inferSelect;
+export type InsertDocumentAssociation = z.infer<typeof insertDocumentAssociationSchema>;
+
+export const documentViews = pgTable("document_views", {
+  id: serial("id").primaryKey(),
+  documentId: integer("document_id").references(() => documents.id, { onDelete: "cascade" }).notNull(),
+  viewerId: varchar("viewer_id"),
+  viewerEmail: text("viewer_email"),
+  viewedAt: timestamp("viewed_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  durationSeconds: integer("duration_seconds"),
+  pageCount: integer("page_count"),
+}, (t) => ({
+  documentIdx: index("doc_views_document_idx").on(t.documentId),
+}));
+export const insertDocumentViewSchema = createInsertSchema(documentViews).omit({ id: true, viewedAt: true });
+export type DocumentView = typeof documentViews.$inferSelect;
+export type InsertDocumentView = z.infer<typeof insertDocumentViewSchema>;
+
+export const documentSignatures = pgTable("document_signatures", {
+  id: serial("id").primaryKey(),
+  documentId: integer("document_id").references(() => documents.id, { onDelete: "cascade" }).notNull(),
+  signerEmail: text("signer_email").notNull(),
+  signerName: text("signer_name"),
+  status: text("status").default("pending").notNull(),
+  requestedAt: timestamp("requested_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  signedAt: timestamp("signed_at"),
+  signatureData: jsonb("signature_data").$type<Record<string, unknown>>(),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  documentIdx: index("doc_sig_document_idx").on(t.documentId),
+  statusIdx: index("doc_sig_status_idx").on(t.status),
+}));
+export const insertDocumentSignatureSchema = createInsertSchema(documentSignatures).omit({ id: true, createdAt: true, requestedAt: true });
+export type DocumentSignature = typeof documentSignatures.$inferSelect;
+export type InsertDocumentSignature = z.infer<typeof insertDocumentSignatureSchema>;
+
+// =====================================================
+// CRM: Custom Properties
+// =====================================================
+
+export const propertyGroups = pgTable("property_groups", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  displayOrder: integer("display_order").default(0).notNull(),
+  entityType: text("entity_type").notNull(),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  entityTypeIdx: index("property_groups_entity_type_idx").on(t.entityType),
+  workspaceIdx: index("property_groups_workspace_idx").on(t.workspaceId),
+}));
+export const insertPropertyGroupSchema = createInsertSchema(propertyGroups).omit({ id: true, createdAt: true });
+export type PropertyGroup = typeof propertyGroups.$inferSelect;
+export type InsertPropertyGroup = z.infer<typeof insertPropertyGroupSchema>;
+
+export const customProperties = pgTable("custom_properties", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  label: text("label").notNull(),
+  entityType: text("entity_type").notNull(),
+  fieldType: text("field_type").notNull(),
+  description: text("description"),
+  isRequired: boolean("is_required").default(false),
+  defaultValue: text("default_value"),
+  options: jsonb("options").$type<string[]>(),
+  groupId: integer("group_id").references(() => propertyGroups.id),
+  displayOrder: integer("display_order").default(0).notNull(),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  entityTypeIdx: index("custom_properties_entity_type_idx").on(t.entityType),
+  workspaceIdx: index("custom_properties_workspace_idx").on(t.workspaceId),
+}));
+export const insertCustomPropertySchema = createInsertSchema(customProperties).omit({ id: true, createdAt: true, updatedAt: true });
+export type CustomProperty = typeof customProperties.$inferSelect;
+export type InsertCustomProperty = z.infer<typeof insertCustomPropertySchema>;
+
+export const propertyValues = pgTable("property_values", {
+  id: serial("id").primaryKey(),
+  propertyId: integer("property_id").references(() => customProperties.id, { onDelete: "cascade" }).notNull(),
+  entityType: text("entity_type").notNull(),
+  entityId: integer("entity_id").notNull(),
+  value: text("value"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  propertyIdx: index("property_values_property_idx").on(t.propertyId),
+  entityIdx: index("property_values_entity_idx").on(t.entityType, t.entityId),
+}));
+export const insertPropertyValueSchema = createInsertSchema(propertyValues).omit({ id: true, createdAt: true, updatedAt: true });
+export type PropertyValue = typeof propertyValues.$inferSelect;
+export type InsertPropertyValue = z.infer<typeof insertPropertyValueSchema>;
+
+// =====================================================
+// CRM: Templates
+// =====================================================
+
+export const templates = pgTable("templates", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  templateType: text("template_type").notNull(),
+  subject: text("subject"),
+  bodyHtml: text("body_html"),
+  bodyText: text("body_text"),
+  variables: jsonb("variables").$type<string[]>(),
+  category: text("category"),
+  isActive: boolean("is_active").default(true).notNull(),
+  usageCount: integer("usage_count").default(0).notNull(),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  typeIdx: index("templates_type_idx").on(t.templateType),
+  workspaceIdx: index("templates_workspace_idx").on(t.workspaceId),
+}));
+export const insertTemplateSchema = createInsertSchema(templates).omit({ id: true, createdAt: true, updatedAt: true });
+export type Template = typeof templates.$inferSelect;
+export type InsertTemplate = z.infer<typeof insertTemplateSchema>;
+
+export const templateVersions = pgTable("template_versions", {
+  id: serial("id").primaryKey(),
+  templateId: integer("template_id").references(() => templates.id, { onDelete: "cascade" }).notNull(),
+  version: integer("version").notNull(),
+  subject: text("subject"),
+  bodyHtml: text("body_html"),
+  bodyText: text("body_text"),
+  changedBy: varchar("changed_by"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  templateIdx: index("template_versions_template_idx").on(t.templateId),
+}));
+export const insertTemplateVersionSchema = createInsertSchema(templateVersions).omit({ id: true, createdAt: true });
+export type TemplateVersion = typeof templateVersions.$inferSelect;
+export type InsertTemplateVersion = z.infer<typeof insertTemplateVersionSchema>;
+
+export const templateUsage = pgTable("template_usage", {
+  id: serial("id").primaryKey(),
+  templateId: integer("template_id").references(() => templates.id, { onDelete: "cascade" }).notNull(),
+  usedBy: varchar("used_by"),
+  usedAt: timestamp("used_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  entityType: text("entity_type"),
+  entityId: integer("entity_id"),
+}, (t) => ({
+  templateIdx: index("template_usage_template_idx").on(t.templateId),
+}));
+export const insertTemplateUsageSchema = createInsertSchema(templateUsage).omit({ id: true, usedAt: true });
+export type TemplateUsage = typeof templateUsage.$inferSelect;
+export type InsertTemplateUsage = z.infer<typeof insertTemplateUsageSchema>;
+
+// =====================================================
+// CRM: Playbooks
+// =====================================================
+
+export const playbooks = pgTable("playbooks", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  status: text("status").default("draft").notNull(),
+  triggerType: text("trigger_type"),
+  triggerConfig: jsonb("trigger_config").$type<Record<string, unknown>>(),
+  goalMetric: text("goal_metric"),
+  enrollmentCount: integer("enrollment_count").default(0).notNull(),
+  completionRate: doublePrecision("completion_rate"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  statusIdx: index("playbooks_status_idx").on(t.status),
+  workspaceIdx: index("playbooks_workspace_idx").on(t.workspaceId),
+}));
+export const insertPlaybookSchema = createInsertSchema(playbooks).omit({ id: true, createdAt: true, updatedAt: true });
+export type Playbook = typeof playbooks.$inferSelect;
+export type InsertPlaybook = z.infer<typeof insertPlaybookSchema>;
+
+export const playbookSteps = pgTable("playbook_steps", {
+  id: serial("id").primaryKey(),
+  playbookId: integer("playbook_id").references(() => playbooks.id, { onDelete: "cascade" }).notNull(),
+  stepOrder: integer("step_order").notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  stepType: text("step_type").notNull(),
+  config: jsonb("config").$type<Record<string, unknown>>(),
+  isRequired: boolean("is_required").default(false),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  playbookIdx: index("playbook_steps_playbook_idx").on(t.playbookId),
+}));
+export const insertPlaybookStepSchema = createInsertSchema(playbookSteps).omit({ id: true, createdAt: true });
+export type PlaybookStep = typeof playbookSteps.$inferSelect;
+export type InsertPlaybookStep = z.infer<typeof insertPlaybookStepSchema>;
+
+export const playbookEnrollments = pgTable("playbook_enrollments", {
+  id: serial("id").primaryKey(),
+  playbookId: integer("playbook_id").references(() => playbooks.id, { onDelete: "cascade" }).notNull(),
+  entityType: text("entity_type").notNull(),
+  entityId: integer("entity_id").notNull(),
+  status: text("status").default("active").notNull(),
+  enrolledAt: timestamp("enrolled_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  completedAt: timestamp("completed_at"),
+  unenrolledAt: timestamp("unenrolled_at"),
+  currentStepId: integer("current_step_id"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  playbookIdx: index("playbook_enrollments_playbook_idx").on(t.playbookId),
+  entityIdx: index("playbook_enrollments_entity_idx").on(t.entityType, t.entityId),
+}));
+export const insertPlaybookEnrollmentSchema = createInsertSchema(playbookEnrollments).omit({ id: true, createdAt: true, enrolledAt: true });
+export type PlaybookEnrollment = typeof playbookEnrollments.$inferSelect;
+export type InsertPlaybookEnrollment = z.infer<typeof insertPlaybookEnrollmentSchema>;
+
+export const playbookStepCompletions = pgTable("playbook_step_completions", {
+  id: serial("id").primaryKey(),
+  enrollmentId: integer("enrollment_id").references(() => playbookEnrollments.id, { onDelete: "cascade" }).notNull(),
+  stepId: integer("step_id").references(() => playbookSteps.id).notNull(),
+  completedAt: timestamp("completed_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  completedBy: varchar("completed_by"),
+  notes: text("notes"),
+}, (t) => ({
+  enrollmentIdx: index("playbook_step_comp_enrollment_idx").on(t.enrollmentId),
+  stepIdx: index("playbook_step_comp_step_idx").on(t.stepId),
+}));
+export const insertPlaybookStepCompletionSchema = createInsertSchema(playbookStepCompletions).omit({ id: true, completedAt: true });
+export type PlaybookStepCompletion = typeof playbookStepCompletions.$inferSelect;
+export type InsertPlaybookStepCompletion = z.infer<typeof insertPlaybookStepCompletionSchema>;
+
+// =====================================================
+// CRM: Sequences
+// =====================================================
+
+export const sequences = pgTable("sequences", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  status: text("status").default("draft").notNull(),
+  triggerType: text("trigger_type"),
+  rules: jsonb("rules").$type<Record<string, unknown>>(),
+  enrollmentCount: integer("enrollment_count").default(0).notNull(),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  statusIdx: index("sequences_status_idx").on(t.status),
+  workspaceIdx: index("sequences_workspace_idx").on(t.workspaceId),
+}));
+export const insertSequenceSchema = createInsertSchema(sequences).omit({ id: true, createdAt: true, updatedAt: true });
+export type Sequence = typeof sequences.$inferSelect;
+export type InsertSequence = z.infer<typeof insertSequenceSchema>;
+
+export const sequenceSteps = pgTable("sequence_steps", {
+  id: serial("id").primaryKey(),
+  sequenceId: integer("sequence_id").references(() => sequences.id, { onDelete: "cascade" }).notNull(),
+  stepOrder: integer("step_order").notNull(),
+  stepType: text("step_type").notNull(),
+  channel: text("channel"),
+  templateId: integer("template_id"),
+  delayMinutes: integer("delay_minutes").default(0),
+  subject: text("subject"),
+  body: text("body"),
+  config: jsonb("config").$type<Record<string, unknown>>(),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  sequenceIdx: index("sequence_steps_sequence_idx").on(t.sequenceId),
+}));
+export const insertSequenceStepSchema = createInsertSchema(sequenceSteps).omit({ id: true, createdAt: true });
+export type SequenceStep = typeof sequenceSteps.$inferSelect;
+export type InsertSequenceStep = z.infer<typeof insertSequenceStepSchema>;
+
+export const sequenceEnrollments = pgTable("sequence_enrollments", {
+  id: serial("id").primaryKey(),
+  sequenceId: integer("sequence_id").references(() => sequences.id, { onDelete: "cascade" }).notNull(),
+  contactId: integer("contact_id").references(() => contacts.id).notNull(),
+  status: text("status").default("active").notNull(),
+  currentStepId: integer("current_step_id"),
+  enrolledAt: timestamp("enrolled_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  pausedAt: timestamp("paused_at"),
+  completedAt: timestamp("completed_at"),
+  unenrolledAt: timestamp("unenrolled_at"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  sequenceIdx: index("sequence_enrollments_sequence_idx").on(t.sequenceId),
+  contactIdx: index("sequence_enrollments_contact_idx").on(t.contactId),
+  statusIdx: index("sequence_enrollments_status_idx").on(t.status),
+}));
+export const insertSequenceEnrollmentSchema = createInsertSchema(sequenceEnrollments).omit({ id: true, createdAt: true, enrolledAt: true });
+export type SequenceEnrollment = typeof sequenceEnrollments.$inferSelect;
+export type InsertSequenceEnrollment = z.infer<typeof insertSequenceEnrollmentSchema>;
+
+// =====================================================
+// CRM: Dedup Reviews
+// =====================================================
+
+export const dedupReviews = pgTable("dedup_reviews", {
+  id: serial("id").primaryKey(),
+  entityType: text("entity_type").notNull(),
+  entityIdA: integer("entity_id_a").notNull(),
+  entityIdB: integer("entity_id_b").notNull(),
+  matchScore: doublePrecision("match_score"),
+  matchFields: jsonb("match_fields").$type<string[]>(),
+  status: text("status").default("pending").notNull(),
+  resolution: text("resolution"),
+  resolvedBy: varchar("resolved_by"),
+  resolvedAt: timestamp("resolved_at"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  entityTypeIdx: index("dedup_reviews_entity_type_idx").on(t.entityType),
+  statusIdx: index("dedup_reviews_status_idx").on(t.status),
+  workspaceIdx: index("dedup_reviews_workspace_idx").on(t.workspaceId),
+}));
+export const insertDedupReviewSchema = createInsertSchema(dedupReviews).omit({ id: true, createdAt: true });
+export type DedupReview = typeof dedupReviews.$inferSelect;
+export type InsertDedupReview = z.infer<typeof insertDedupReviewSchema>;
+
+// =====================================================
+// CRM: Lead Activities & Scores
+// =====================================================
+
+export const leadActivities = pgTable("lead_activities", {
+  id: serial("id").primaryKey(),
+  leadId: integer("lead_id").references(() => leads.id, { onDelete: "cascade" }).notNull(),
+  activityType: text("activity_type").notNull(),
+  description: text("description"),
+  metadata: jsonb("metadata").$type<Record<string, unknown>>(),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  leadIdx: index("lead_activities_lead_idx").on(t.leadId),
+  typeIdx: index("lead_activities_type_idx").on(t.activityType),
+}));
+export const insertLeadActivitySchema = createInsertSchema(leadActivities).omit({ id: true, createdAt: true });
+export type LeadActivity = typeof leadActivities.$inferSelect;
+export type InsertLeadActivity = z.infer<typeof insertLeadActivitySchema>;
+
+export const leadScores = pgTable("lead_scores", {
+  id: serial("id").primaryKey(),
+  leadId: integer("lead_id").references(() => leads.id, { onDelete: "cascade" }).notNull(),
+  scoreType: text("score_type").notNull(),
+  scoreValue: integer("score_value").notNull(),
+  reason: text("reason"),
+  scoredAt: timestamp("scored_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  leadIdx: index("lead_scores_lead_idx").on(t.leadId),
+}));
+export const insertLeadScoreSchema = createInsertSchema(leadScores).omit({ id: true, createdAt: true, scoredAt: true });
+export type LeadScore = typeof leadScores.$inferSelect;
+export type InsertLeadScore = z.infer<typeof insertLeadScoreSchema>;
+
+// =====================================================
+// CRM: Enrichment Jobs
+// =====================================================
+
+export const enrichmentJobs = pgTable("enrichment_jobs", {
+  id: serial("id").primaryKey(),
+  entityType: text("entity_type").notNull(),
+  entityId: integer("entity_id").notNull(),
+  provider: text("provider").notNull(),
+  status: text("status").default("pending").notNull(),
+  requestData: jsonb("request_data").$type<Record<string, unknown>>(),
+  responseData: jsonb("response_data").$type<Record<string, unknown>>(),
+  fieldsUpdated: jsonb("fields_updated").$type<string[]>(),
+  startedAt: timestamp("started_at"),
+  completedAt: timestamp("completed_at"),
+  error: text("error"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  entityIdx: index("enrichment_jobs_entity_idx").on(t.entityType, t.entityId),
+  statusIdx: index("enrichment_jobs_status_idx").on(t.status),
+  workspaceIdx: index("enrichment_jobs_workspace_idx").on(t.workspaceId),
+}));
+export const insertEnrichmentJobSchema = createInsertSchema(enrichmentJobs).omit({ id: true, createdAt: true });
+export type EnrichmentJob = typeof enrichmentJobs.$inferSelect;
+export type InsertEnrichmentJob = z.infer<typeof insertEnrichmentJobSchema>;
+
+// =====================================================
+// CRM: Integration Logs
+// =====================================================
+
+export const integrationLogs = pgTable("integration_logs", {
+  id: serial("id").primaryKey(),
+  integrationName: text("integration_name").notNull(),
+  direction: text("direction").default("inbound").notNull(),
+  entityType: text("entity_type"),
+  entityId: integer("entity_id"),
+  status: text("status").default("success").notNull(),
+  requestPayload: jsonb("request_payload").$type<Record<string, unknown>>(),
+  responsePayload: jsonb("response_payload").$type<Record<string, unknown>>(),
+  error: text("error"),
+  durationMs: integer("duration_ms"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  integrationIdx: index("integration_logs_name_idx").on(t.integrationName),
+  statusIdx: index("integration_logs_status_idx").on(t.status),
+  workspaceIdx: index("integration_logs_workspace_idx").on(t.workspaceId),
+}));
+export const insertIntegrationLogSchema = createInsertSchema(integrationLogs).omit({ id: true, createdAt: true });
+export type IntegrationLog = typeof integrationLogs.$inferSelect;
+export type InsertIntegrationLog = z.infer<typeof insertIntegrationLogSchema>;
+
+// =====================================================
+// CRM: Email Accounts & Calendar Connections
+// =====================================================
+
+export const emailAccounts = pgTable("email_accounts", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  email: text("email").notNull(),
+  provider: text("provider").notNull(),
+  status: text("status").default("active").notNull(),
+  accessToken: text("access_token"),
+  refreshToken: text("refresh_token"),
+  tokenExpiresAt: timestamp("token_expires_at"),
+  syncStatus: text("sync_status").default("idle"),
+  lastSyncAt: timestamp("last_sync_at"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  userIdx: index("email_accounts_user_idx").on(t.userId),
+  workspaceIdx: index("email_accounts_workspace_idx").on(t.workspaceId),
+}));
+export const insertEmailAccountSchema = createInsertSchema(emailAccounts).omit({ id: true, createdAt: true });
+export type EmailAccount = typeof emailAccounts.$inferSelect;
+export type InsertEmailAccount = z.infer<typeof insertEmailAccountSchema>;
+
+export const calendarConnections = pgTable("calendar_connections", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  provider: text("provider").notNull(),
+  calendarId: text("calendar_id"),
+  status: text("status").default("active").notNull(),
+  accessToken: text("access_token"),
+  refreshToken: text("refresh_token"),
+  tokenExpiresAt: timestamp("token_expires_at"),
+  syncStatus: text("sync_status").default("idle"),
+  lastSyncAt: timestamp("last_sync_at"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  userIdx: index("calendar_connections_user_idx").on(t.userId),
+  workspaceIdx: index("calendar_connections_workspace_idx").on(t.workspaceId),
+}));
+export const insertCalendarConnectionSchema = createInsertSchema(calendarConnections).omit({ id: true, createdAt: true });
+export type CalendarConnection = typeof calendarConnections.$inferSelect;
+export type InsertCalendarConnection = z.infer<typeof insertCalendarConnectionSchema>;
+
+export const snippets = pgTable("snippets", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  shortcut: text("shortcut"),
+  content: text("content").notNull(),
+  category: text("category"),
+  usageCount: integer("usage_count").default(0).notNull(),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  workspaceIdx: index("snippets_workspace_idx").on(t.workspaceId),
+}));
+export const insertSnippetSchema = createInsertSchema(snippets).omit({ id: true, createdAt: true, updatedAt: true });
+export type SnippetRecord = typeof snippets.$inferSelect;
+export type InsertSnippet = z.infer<typeof insertSnippetSchema>;
+
+// =====================================================
+// CRM: Meeting Scheduler
+// =====================================================
+
+export const meetingSchedulerLinks = pgTable("meeting_scheduler_links", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  slug: text("slug").unique(),
+  description: text("description"),
+  duration: integer("duration").default(30).notNull(),
+  location: text("location"),
+  availableHours: jsonb("available_hours").$type<Record<string, string[]>>(),
+  bufferMinutes: integer("buffer_minutes").default(0),
+  maxBookingsPerDay: integer("max_bookings_per_day"),
+  ownerId: varchar("owner_id"),
+  isActive: boolean("is_active").default(true).notNull(),
+  totalBookings: integer("total_bookings").default(0).notNull(),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  workspaceIdx: index("meeting_scheduler_links_workspace_idx").on(t.workspaceId),
+}));
+export const insertMeetingSchedulerLinkSchema = createInsertSchema(meetingSchedulerLinks).omit({ id: true, createdAt: true, updatedAt: true });
+export type MeetingSchedulerLink = typeof meetingSchedulerLinks.$inferSelect;
+export type InsertMeetingSchedulerLink = z.infer<typeof insertMeetingSchedulerLinkSchema>;
+
+export const meetingBookings = pgTable("meeting_bookings", {
+  id: serial("id").primaryKey(),
+  schedulerLinkId: integer("scheduler_link_id").references(() => meetingSchedulerLinks.id).notNull(),
+  guestName: text("guest_name").notNull(),
+  guestEmail: text("guest_email").notNull(),
+  guestPhone: text("guest_phone"),
+  startTime: timestamp("start_time").notNull(),
+  endTime: timestamp("end_time").notNull(),
+  status: text("status").default("confirmed").notNull(),
+  notes: text("notes"),
+  contactId: integer("contact_id").references(() => contacts.id),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  linkIdx: index("meeting_bookings_link_idx").on(t.schedulerLinkId),
+  statusIdx: index("meeting_bookings_status_idx").on(t.status),
+}));
+export const insertMeetingBookingSchema = createInsertSchema(meetingBookings).omit({ id: true, createdAt: true });
+export type MeetingBooking = typeof meetingBookings.$inferSelect;
+export type InsertMeetingBooking = z.infer<typeof insertMeetingBookingSchema>;
+
+// =====================================================
+// CRM: Products & Deal Products
+// =====================================================
+
+export const products = pgTable("products", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  sku: text("sku"),
+  unitPrice: doublePrecision("unit_price"),
+  currency: text("currency").default("USD"),
+  category: text("category"),
+  isActive: boolean("is_active").default(true).notNull(),
+  taxRate: doublePrecision("tax_rate"),
+  imageUrl: text("image_url"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  nameIdx: index("products_name_idx").on(t.name),
+  workspaceIdx: index("products_workspace_idx").on(t.workspaceId),
+}));
+export const insertProductSchema = createInsertSchema(products).omit({ id: true, createdAt: true, updatedAt: true });
+export type ProductRecord = typeof products.$inferSelect;
+export type InsertProduct = z.infer<typeof insertProductSchema>;
+
+export const dealProducts = pgTable("deal_products", {
+  id: serial("id").primaryKey(),
+  dealId: integer("deal_id").references(() => deals.id, { onDelete: "cascade" }).notNull(),
+  productId: integer("product_id").references(() => products.id).notNull(),
+  quantity: integer("quantity").default(1).notNull(),
+  unitPrice: doublePrecision("unit_price").notNull(),
+  discountPct: doublePrecision("discount_pct").default(0),
+  lineTotal: doublePrecision("line_total").notNull(),
+  notes: text("notes"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  dealIdx: index("deal_products_deal_idx").on(t.dealId),
+  productIdx: index("deal_products_product_idx").on(t.productId),
+}));
+export const insertDealProductSchema = createInsertSchema(dealProducts).omit({ id: true, createdAt: true });
+export type DealProduct = typeof dealProducts.$inferSelect;
+export type InsertDealProduct = z.infer<typeof insertDealProductSchema>;
+
+// =====================================================
+// CRM: Saved Filters
+// =====================================================
+
+export const savedFilters = pgTable("saved_filters", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  entityType: text("entity_type").notNull(),
+  filterCriteria: jsonb("filter_criteria").$type<Record<string, unknown>>().notNull(),
+  isDefault: boolean("is_default").default(false),
+  isShared: boolean("is_shared").default(false),
+  ownerId: varchar("owner_id"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  entityTypeIdx: index("saved_filters_entity_type_idx").on(t.entityType),
+  workspaceIdx: index("saved_filters_workspace_idx").on(t.workspaceId),
+}));
+export const insertSavedFilterSchema = createInsertSchema(savedFilters).omit({ id: true, createdAt: true, updatedAt: true });
+export type SavedFilter = typeof savedFilters.$inferSelect;
+export type InsertSavedFilter = z.infer<typeof insertSavedFilterSchema>;
+
+// =====================================================
+// CRM: Teams
+// =====================================================
+
+export const teams = pgTable("teams", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  leaderId: varchar("leader_id"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  workspaceIdx: index("teams_workspace_idx").on(t.workspaceId),
+}));
+export const insertTeamSchema = createInsertSchema(teams).omit({ id: true, createdAt: true, updatedAt: true });
+export type Team = typeof teams.$inferSelect;
+export type InsertTeam = z.infer<typeof insertTeamSchema>;
+
+export const teamMembers = pgTable("team_members", {
+  id: serial("id").primaryKey(),
+  teamId: integer("team_id").references(() => teams.id, { onDelete: "cascade" }).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  role: text("role").default("member").notNull(),
+  joinedAt: timestamp("joined_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  teamIdx: index("team_members_team_idx").on(t.teamId),
+  userIdx: index("team_members_user_idx").on(t.userId),
+}));
+export const insertTeamMemberSchema = createInsertSchema(teamMembers).omit({ id: true, joinedAt: true });
+export type TeamMember = typeof teamMembers.$inferSelect;
+export type InsertTeamMember = z.infer<typeof insertTeamMemberSchema>;
+
+// =====================================================
+// CRM: Activity Types
+// =====================================================
+
+export const activityTypes = pgTable("crm_activity_types", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  icon: text("icon"),
+  color: text("color"),
+  isDefault: boolean("is_default").default(false),
+  isActive: boolean("is_active").default(true).notNull(),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  workspaceIdx: index("crm_activity_types_workspace_idx").on(t.workspaceId),
+}));
+export const insertActivityTypeSchema = createInsertSchema(activityTypes).omit({ id: true, createdAt: true });
+export type ActivityType = typeof activityTypes.$inferSelect;
+export type InsertActivityType = z.infer<typeof insertActivityTypeSchema>;
+
+// =====================================================
+// CRM: Notes
+// =====================================================
+
+export const notes = pgTable("notes", {
+  id: serial("id").primaryKey(),
+  content: text("content").notNull(),
+  entityType: text("entity_type").notNull(),
+  entityId: integer("entity_id").notNull(),
+  isPinned: boolean("is_pinned").default(false),
+  authorId: varchar("author_id"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  entityIdx: index("notes_entity_idx").on(t.entityType, t.entityId),
+  workspaceIdx: index("notes_workspace_idx").on(t.workspaceId),
+}));
+export const insertNoteSchema = createInsertSchema(notes).omit({ id: true, createdAt: true, updatedAt: true });
+export type NoteRecord = typeof notes.$inferSelect;
+export type InsertNote = z.infer<typeof insertNoteSchema>;
+
+// =====================================================
+// CRM: Automation History
+// =====================================================
+
+export const automationHistory = pgTable("automation_history", {
+  id: serial("id").primaryKey(),
+  workflowId: integer("workflow_id").references(() => agentWorkflows.id),
+  entityType: text("entity_type"),
+  entityId: integer("entity_id"),
+  actionType: text("action_type").notNull(),
+  status: text("status").default("completed").notNull(),
+  input: jsonb("input").$type<Record<string, unknown>>(),
+  output: jsonb("output").$type<Record<string, unknown>>(),
+  error: text("error"),
+  durationMs: integer("duration_ms"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  workflowIdx: index("automation_history_workflow_idx").on(t.workflowId),
+  entityIdx: index("automation_history_entity_idx").on(t.entityType, t.entityId),
+  workspaceIdx: index("automation_history_workspace_idx").on(t.workspaceId),
+}));
+export const insertAutomationHistorySchema = createInsertSchema(automationHistory).omit({ id: true, createdAt: true });
+export type AutomationHistory = typeof automationHistory.$inferSelect;
+export type InsertAutomationHistory = z.infer<typeof insertAutomationHistorySchema>;
+
+// =====================================================
+// CRM: Journey Enrollments
+// =====================================================
+
+export const journeyEnrollments = pgTable("journey_enrollments", {
+  id: serial("id").primaryKey(),
+  journeyId: integer("journey_id").references(() => customerJourneys.id, { onDelete: "cascade" }).notNull(),
+  contactId: integer("contact_id").references(() => contacts.id).notNull(),
+  status: text("status").default("active").notNull(),
+  currentStepId: integer("current_step_id"),
+  enrolledAt: timestamp("enrolled_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  completedAt: timestamp("completed_at"),
+  removedAt: timestamp("removed_at"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  journeyIdx: index("journey_enrollments_journey_idx").on(t.journeyId),
+  contactIdx: index("journey_enrollments_contact_idx").on(t.contactId),
+  statusIdx: index("journey_enrollments_status_idx").on(t.status),
+}));
+export const insertJourneyEnrollmentSchema = createInsertSchema(journeyEnrollments).omit({ id: true, createdAt: true, enrolledAt: true });
+export type JourneyEnrollment = typeof journeyEnrollments.$inferSelect;
+export type InsertJourneyEnrollment = z.infer<typeof insertJourneyEnrollmentSchema>;
+
+// =====================================================
+// CRM: Audience Segments
+// =====================================================
+
+export const audienceSegments = pgTable("audience_segments", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  segmentType: text("segment_type").default("static").notNull(),
+  filterCriteria: jsonb("filter_criteria").$type<Record<string, unknown>>(),
+  memberCount: integer("member_count").default(0).notNull(),
+  lastEvaluatedAt: timestamp("last_evaluated_at"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  workspaceIdx: index("audience_segments_workspace_idx").on(t.workspaceId),
+}));
+export const insertAudienceSegmentSchema = createInsertSchema(audienceSegments).omit({ id: true, createdAt: true, updatedAt: true });
+export type AudienceSegment = typeof audienceSegments.$inferSelect;
+export type InsertAudienceSegment = z.infer<typeof insertAudienceSegmentSchema>;
+
+// =====================================================
+// CRM: Payment Links
+// =====================================================
+
+export const paymentLinks = pgTable("payment_links", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  amount: doublePrecision("amount"),
+  currency: text("currency").default("USD"),
+  description: text("description"),
+  paymentUrl: text("payment_url"),
+  status: text("status").default("active").notNull(),
+  expiresAt: timestamp("expires_at"),
+  quoteId: integer("quote_id"),
+  dealId: integer("deal_id").references(() => deals.id),
+  paymentCount: integer("payment_count").default(0).notNull(),
+  totalCollected: doublePrecision("total_collected").default(0),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  statusIdx: index("payment_links_status_idx").on(t.status),
+  workspaceIdx: index("payment_links_workspace_idx").on(t.workspaceId),
+}));
+export const insertPaymentLinkSchema = createInsertSchema(paymentLinks).omit({ id: true, createdAt: true, updatedAt: true });
+export type PaymentLink = typeof paymentLinks.$inferSelect;
+export type InsertPaymentLink = z.infer<typeof insertPaymentLinkSchema>;
+
+// =====================================================
+// CRM: Association Labels & Record Followers
+// =====================================================
+
+export const associationLabels = pgTable("association_labels", {
+  id: serial("id").primaryKey(),
+  label: text("label").notNull(),
+  fromType: text("from_type").notNull(),
+  toType: text("to_type").notNull(),
+  description: text("description"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  labelIdx: index("association_labels_label_idx").on(t.label),
+  workspaceIdx: index("association_labels_workspace_idx").on(t.workspaceId),
+}));
+export const insertAssociationLabelSchema = createInsertSchema(associationLabels).omit({ id: true, createdAt: true });
+export type AssociationLabel = typeof associationLabels.$inferSelect;
+export type InsertAssociationLabel = z.infer<typeof insertAssociationLabelSchema>;
+
+export const recordFollowers = pgTable("record_followers", {
+  id: serial("id").primaryKey(),
+  entityType: text("entity_type").notNull(),
+  entityId: integer("entity_id").notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  followedAt: timestamp("followed_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  entityIdx: index("record_followers_entity_idx").on(t.entityType, t.entityId),
+  userIdx: index("record_followers_user_idx").on(t.userId),
+}));
+export const insertRecordFollowerSchema = createInsertSchema(recordFollowers).omit({ id: true, followedAt: true });
+export type RecordFollower = typeof recordFollowers.$inferSelect;
+export type InsertRecordFollower = z.infer<typeof insertRecordFollowerSchema>;
+
+// =====================================================
+// CRM: Subscription Preferences & Marketing Status
+// =====================================================
+
+export const subscriptionPreferences = pgTable("subscription_preferences", {
+  id: serial("id").primaryKey(),
+  contactId: integer("contact_id").references(() => contacts.id, { onDelete: "cascade" }).notNull(),
+  channel: text("channel").notNull(),
+  isOptedIn: boolean("is_opted_in").default(true).notNull(),
+  optedInAt: timestamp("opted_in_at"),
+  optedOutAt: timestamp("opted_out_at"),
+  reason: text("reason"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  contactIdx: index("subscription_prefs_contact_idx").on(t.contactId),
+  channelIdx: index("subscription_prefs_channel_idx").on(t.channel),
+}));
+export const insertSubscriptionPreferenceSchema = createInsertSchema(subscriptionPreferences).omit({ id: true, createdAt: true, updatedAt: true });
+export type SubscriptionPreference = typeof subscriptionPreferences.$inferSelect;
+export type InsertSubscriptionPreference = z.infer<typeof insertSubscriptionPreferenceSchema>;
+
+export const marketingStatus = pgTable("marketing_status", {
+  id: serial("id").primaryKey(),
+  contactId: integer("contact_id").references(() => contacts.id, { onDelete: "cascade" }).notNull(),
+  status: text("status").default("subscribed").notNull(),
+  lastChangedAt: timestamp("last_changed_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  changedBy: varchar("changed_by"),
+  reason: text("reason"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  contactIdx: index("marketing_status_contact_idx").on(t.contactId),
+  statusIdx: index("marketing_status_status_idx").on(t.status),
+}));
+export const insertMarketingStatusSchema = createInsertSchema(marketingStatus).omit({ id: true, createdAt: true, lastChangedAt: true });
+export type MarketingStatusRecord = typeof marketingStatus.$inferSelect;
+export type InsertMarketingStatus = z.infer<typeof insertMarketingStatusSchema>;
+
 // =========================
 // 8-Domain OWL Node Types
 // =========================
@@ -3158,6 +4141,53 @@ export const OWL_TYPES = [
   "MeetingProspect",
   "MeetingLog",
   "RepMeetingPerformance",
+  // T004 CRM Entity Types
+  "Document",
+  "DocumentAssociation",
+  "DocumentView",
+  "DocumentSignature",
+  "CustomProperty",
+  "PropertyValue",
+  "PropertyGroup",
+  "Template",
+  "TemplateVersion",
+  "TemplateUsageRecord",
+  "Playbook",
+  "PlaybookStep",
+  "PlaybookEnrollment",
+  "PlaybookStepCompletion",
+  "SequenceRecord",
+  "SequenceStepRecord",
+  "SequenceEnrollment",
+  "DedupReview",
+  "LeadActivity",
+  "LeadScoreRecord",
+  "EnrichmentJob",
+  "IntegrationLog",
+  "EmailAccount",
+  "CalendarConnection",
+  "SnippetRecord",
+  "MeetingSchedulerLink",
+  "MeetingBooking",
+  "ProductRecord",
+  "DealProduct",
+  "SavedFilter",
+  "Team",
+  "TeamMember",
+  "ActivityType",
+  "NoteRecord",
+  "AutomationHistoryRecord",
+  "CustomerJourneyRecord",
+  "JourneyStepRecord",
+  "JourneyEnrollment",
+  "AudienceSegment",
+  "SignupFormRecord",
+  "LandingPageRecord",
+  "PaymentLink",
+  "AssociationLabel",
+  "RecordFollower",
+  "SubscriptionPreference",
+  "MarketingStatusRecord",
 ] as const;
 
 export type OwlType = (typeof OWL_TYPES)[number];
@@ -3170,7 +4200,16 @@ export const DOMAIN_GROUPS: Record<string, string[]> = {
   "Product Intelligence": ["Brand", "Product", "Module", "Feature", "PainPoint", "ValueClaim", "ProofPoint", "ProductNarrative", "UserJourney", "UserStory", "Epic", "Deliverable", "Issue", "FeatureDiscovery", "BusinessAnalysis", "BRD", "FSD", "InformationArchitecture", "UIScreen", "PricingModelRecord", "ValueClaimRecord", "FeatureRequirementRecord", "BacklogItemRecord", "ProductInsightRecord"],
   "Sales Intelligence": ["Interaction", "DiscoveryCall", "DemoCall", "Meeting", "CallLog", "Email", "Transcript", "Objection", "Rebuttal", "CompetitorMention", "DemoTrack", "DemoCliffMoment", "SalesMotion", "DiscoveryQuestion", "FeatureRequest", "BookingLinkRecord", "CustomerMeetingNoteRecord", "CustomerRecordingRecord", "CustomerFeedbackRecord"],
   "PMF Layer": ["ICP", "ICPSegment", "Persona", "BuyerRole", "PMFMatrixCell", "TargetingRule", "SegmentationLogic", "MessagingPillar", "AiAgentGuideline", "IntentTrigger", "PmfMatrixEntry", "PmfVariantRecord", "QualificationSlabRecord", "PersonaRecord", "SegmentRecord"],
-  "CRM Execution": ["FunnelStage", "Campaign", "Newsletter", "CampaignSequence", "SequenceStep", "PersonalizationContext", "ChannelExecution", "SendingDomain", "Email", "CallLog", "Deal", "DealStage", "EngagementEvent", "Qualification", "DomainDeliverability", "Contact", "FollowUpRule", "ContactScore", "Collateral", "Task", "Agent", "ActivityRecord", "CampaignStep", "CampaignRecipient", "PipelineRecord", "TerritoryRecord", "EmailDomainRecord", "ContentAssetRecord", "ContentVariantRecord", "ContractRecord", "RenewalRecord", "SupportTicketRecord", "AttributionTouchRecord", "SlaDefinitionRecord", "LinkedinMessageRecord", "WhatsappMessageRecord", "WebinarRecord", "TradeShowRecord", "ReferralProgramRecord", "SuppressionRecord", "NotificationRuleRecord", "PlaybookStageRecord", "StageTransitionRecord", "StageDependencyRecord", "CustomActivityType", "FileAttachment"],
+  "CRM Execution": ["FunnelStage", "Campaign", "Newsletter", "CampaignSequence", "SequenceStep", "PersonalizationContext", "ChannelExecution", "SendingDomain", "Email", "CallLog", "Deal", "DealStage", "EngagementEvent", "Qualification", "DomainDeliverability", "Contact", "FollowUpRule", "ContactScore", "Collateral", "Task", "Agent", "ActivityRecord", "CampaignStep", "CampaignRecipient", "PipelineRecord", "TerritoryRecord", "EmailDomainRecord", "ContentAssetRecord", "ContentVariantRecord", "ContractRecord", "RenewalRecord", "SupportTicketRecord", "AttributionTouchRecord", "SlaDefinitionRecord", "LinkedinMessageRecord", "WhatsappMessageRecord", "WebinarRecord", "TradeShowRecord", "ReferralProgramRecord", "SuppressionRecord", "NotificationRuleRecord", "PlaybookStageRecord", "StageTransitionRecord", "StageDependencyRecord", "CustomActivityType", "FileAttachment", "Playbook", "PlaybookStep", "PlaybookEnrollment", "PlaybookStepCompletion", "SequenceRecord", "SequenceStepRecord", "SequenceEnrollment", "ActivityType", "NoteRecord", "AutomationHistoryRecord", "RecordFollower", "AssociationLabel"],
+  "Documents & Templates": ["Document", "DocumentAssociation", "DocumentView", "DocumentSignature", "Template", "TemplateVersion", "TemplateUsageRecord", "SnippetRecord"],
+  "Custom Properties": ["CustomProperty", "PropertyValue", "PropertyGroup"],
+  "Teams & Users": ["Team", "TeamMember"],
+  "Products & Commerce": ["ProductRecord", "DealProduct", "PaymentLink"],
+  "Lead Management": ["LeadActivity", "LeadScoreRecord", "DedupReview", "EnrichmentJob"],
+  "Email & Calendar": ["EmailAccount", "CalendarConnection", "MeetingSchedulerLink", "MeetingBooking"],
+  "Journeys & Segments": ["CustomerJourneyRecord", "JourneyStepRecord", "JourneyEnrollment", "AudienceSegment", "SignupFormRecord", "LandingPageRecord"],
+  "Saved Filters": ["SavedFilter"],
+  "Subscriptions & Marketing": ["SubscriptionPreference", "MarketingStatusRecord", "IntegrationLog"],
   "ESG Intelligence": ["ESGDomain", "EsgCategoryGroup", "ESGCategory", "SDGTarget", "AssessmentNode", "AssessmentScore", "CalculatedValue", "ReportingValue", "EsgPerformanceIndicator", "DisclosureStandard", "CategoryMaturity", "DomainMaturity", "MaturityLevel", "MaturityScore", "MaturityIndicator", "ResourceUnit", "WaterUsage", "WasteOutput", "EsgOperationalUnit", "EsgAction", "CausalRelationship", "EsgWeight", "EsgReadinessScore", "PerformanceIndicator", "ImpactMetricRecord", "FinancialOutcomeRecord", "NonFinancialOutcomeRecord"],
   "Quotes & Commerce": ["Quote", "QuoteLineItem", "PricingModelRecord", "ContractRecord"],
   "Sequences & Outreach": ["Sequence", "SequenceStep", "EmailTemplate", "Snippet", "CampaignStep", "CampaignRecipient", "SequenceVariant"],
@@ -3664,6 +4703,138 @@ export const ONTOLOGY_PREDICATES = [
   "proposalCreatedDeal",
   "assignedRep",
   "meetingRepPerforms",
+  // T004 CRM Predicates — Documents
+  "hasDocument",
+  "documentAssociatedWith",
+  "viewedDocument",
+  "signedDocument",
+  "requestedSignature",
+  "publishedDocument",
+  "sharedDocument",
+  "duplicatedDocument",
+  // T004 CRM Predicates — Custom Properties
+  "hasCustomProperty",
+  "hasPropertyValue",
+  "hasPropertyGroup",
+  "propertyBelongsToGroup",
+  // T004 CRM Predicates — Templates
+  "hasTemplate",
+  "hasTemplateVersion",
+  "usedTemplate",
+  "restoredTemplateVersion",
+  "duplicatedTemplate",
+  // T004 CRM Predicates — Playbooks
+  "hasPlaybook",
+  "hasPlaybookStep",
+  "enrolledInPlaybook",
+  "completedPlaybookStep",
+  "unenrolledFromPlaybook",
+  // T004 CRM Predicates — Sequences
+  "hasSequence",
+  "hasSequenceStepRecord",
+  "enrolledInSequenceRecord",
+  "pausedSequence",
+  "resumedSequence",
+  "completedSequenceStep",
+  // T004 CRM Predicates — Dedup
+  "hasDedupReview",
+  "mergedDuplicate",
+  "rejectedDuplicate",
+  // T004 CRM Predicates — Leads
+  "hasLeadActivity",
+  "hasLeadScore",
+  "scoredLead",
+  "archivedLead",
+  // T004 CRM Predicates — Enrichment
+  "hasEnrichmentJob",
+  "enrichedEntity",
+  "enrichmentCompleted",
+  "enrichmentFailed",
+  // T004 CRM Predicates — Integrations
+  "hasIntegrationLog",
+  "integrationSynced",
+  "integrationFailed",
+  "connectedIntegration",
+  "testedIntegration",
+  "connectedSite",
+  "disconnectedSite",
+  "authorizedApp",
+  "revokedApp",
+  // T004 CRM Predicates — Email/Calendar
+  "hasEmailAccount",
+  "hasCalendarConnection",
+  "hasSnippet",
+  "connectedEmail",
+  "disconnectedEmail",
+  "connectedCalendar",
+  "disconnectedCalendar",
+  // T004 CRM Predicates — Meetings
+  "hasMeetingSchedulerLink",
+  "hasMeetingBooking",
+  "scheduledMeetingLink",
+  "bookedMeetingSlot",
+  // T004 CRM Predicates — Products
+  "hasProductRecord",
+  "hasDealProduct",
+  "addedLineItem",
+  "removedLineItem",
+  "updatedLineItem",
+  // T004 CRM Predicates — Saved Filters
+  "hasSavedFilter",
+  "appliedFilter",
+  // T004 CRM Predicates — Teams
+  "hasTeam",
+  "hasTeamMember",
+  "addedTeamMember",
+  "removedTeamMember",
+  // T004 CRM Predicates — Activity Types
+  "hasActivityTypeRecord",
+  "createdActivityType",
+  // T004 CRM Predicates — Notes
+  "hasNote",
+  "pinnedNote",
+  "unpinnedNote",
+  // T004 CRM Predicates — Automation History
+  "hasAutomationHistory",
+  "automationTriggered",
+  "automationCompleted",
+  "automationFailed",
+  // T004 CRM Predicates — Customer Journeys
+  "hasCustomerJourney",
+  "hasJourneyStepRecord",
+  "hasJourneyEnrollment",
+  "activatedJourney",
+  "pausedJourney",
+  "resumedJourney",
+  "completedJourney",
+  // T004 CRM Predicates — Audience & Marketing
+  "hasAudienceSegment",
+  "hasSignupFormRecord",
+  "hasLandingPageRecord",
+  "addedSegmentMember",
+  "removedSegmentMember",
+  // T004 CRM Predicates — Payment Links
+  "hasPaymentLink",
+  "createdPaymentLink",
+  // T026 CRM Predicates — Quotes & Products
+  "publishedQuote",
+  "signedQuote",
+  "sharedQuote",
+  // T004 CRM Predicates — Association Labels
+  "hasAssociationLabel",
+  "labeledAssociation",
+  "removedAssociationLabel",
+  // T004 CRM Predicates — Record Followers
+  "followsRecord",
+  "unfollowedRecord",
+  // T004 CRM Predicates — Subscriptions & Marketing Status
+  "hasSubscriptionPreference",
+  "hasMarketingStatus",
+  "updatedMarketingStatus",
+  "updatedSubscriptionPreference",
+  // T030 CRM Predicates — Global Search & Batch
+  "searchedFor",
+  "batchProcessed",
 ] as const;
 
 export type OntologyPredicate = (typeof ONTOLOGY_PREDICATES)[number];
@@ -3825,3 +4996,526 @@ export const parseIntoOwlRequestSchema = z.object({
     filename: z.string().optional(),
   }).optional(),
 });
+
+// =====================================================
+// INTELLIGENCE LAYER INFRASTRUCTURE (14-Step SOP)
+// =====================================================
+
+// SOP Step 12: API Endpoint Documentation
+export const apiEndpointDocs = pgTable("api_endpoint_docs", {
+  id: serial("id").primaryKey(),
+  method: text("method").notNull(),
+  path: text("path").notNull(),
+  summary: text("summary"),
+  description: text("description"),
+  requestSchema: jsonb("request_schema").$type<Record<string, unknown>>(),
+  responseSchema: jsonb("response_schema").$type<Record<string, unknown>>(),
+  edgeCases: jsonb("edge_cases").$type<string[]>(),
+  version: text("version").default("1.0"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  pathIdx: index("api_endpoint_docs_path_idx").on(t.method, t.path),
+}));
+export const insertApiEndpointDocSchema = createInsertSchema(apiEndpointDocs).omit({ id: true, createdAt: true });
+export type ApiEndpointDoc = typeof apiEndpointDocs.$inferSelect;
+export type InsertApiEndpointDoc = z.infer<typeof insertApiEndpointDocSchema>;
+
+// SOP Step 13: I/O Logging
+export const ioLogs = pgTable("io_logs", {
+  id: serial("id").primaryKey(),
+  method: text("method").notNull(),
+  path: text("path").notNull(),
+  requestBody: jsonb("request_body").$type<Record<string, unknown>>(),
+  responseBody: jsonb("response_body").$type<Record<string, unknown>>(),
+  statusCode: integer("status_code"),
+  userId: varchar("user_id"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  durationMs: integer("duration_ms"),
+  error: text("error"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  pathIdx: index("io_logs_path_idx").on(t.method, t.path),
+  userIdx: index("io_logs_user_idx").on(t.userId),
+  workspaceIdx: index("io_logs_workspace_idx").on(t.workspaceId),
+  createdAtIdx: index("io_logs_created_at_idx").on(t.createdAt),
+}));
+export const insertIoLogSchema = createInsertSchema(ioLogs).omit({ id: true, createdAt: true });
+export type IoLog = typeof ioLogs.$inferSelect;
+export type InsertIoLog = z.infer<typeof insertIoLogSchema>;
+
+// SOP Step 11: Semantic Retrieval Logs
+export const semanticRetrievalLogs = pgTable("semantic_retrieval_logs", {
+  id: serial("id").primaryKey(),
+  query: text("query").notNull(),
+  entityType: text("entity_type"),
+  entityId: text("entity_id"),
+  embeddingModel: text("embedding_model"),
+  similarityScore: doublePrecision("similarity_score"),
+  retrievedNodeIris: jsonb("retrieved_node_iris").$type<string[]>(),
+  resultCount: integer("result_count"),
+  latencyMs: integer("latency_ms"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  entityIdx: index("semantic_retrieval_entity_idx").on(t.entityType, t.entityId),
+  workspaceIdx: index("semantic_retrieval_workspace_idx").on(t.workspaceId),
+}));
+export const insertSemanticRetrievalLogSchema = createInsertSchema(semanticRetrievalLogs).omit({ id: true, createdAt: true });
+export type SemanticRetrievalLog = typeof semanticRetrievalLogs.$inferSelect;
+export type InsertSemanticRetrievalLog = z.infer<typeof insertSemanticRetrievalLogSchema>;
+
+// SOP Step 1: SHACL-like Constraints
+export const shaclConstraints = pgTable("shacl_constraints", {
+  id: serial("id").primaryKey(),
+  targetTable: text("target_table").notNull(),
+  targetColumn: text("target_column"),
+  constraintType: text("constraint_type").notNull(),
+  constraintValue: jsonb("constraint_value").$type<Record<string, unknown>>(),
+  severity: text("severity").default("violation").notNull(),
+  message: text("message"),
+  enabled: boolean("enabled").default(true).notNull(),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  tableIdx: index("shacl_constraints_table_idx").on(t.targetTable),
+}));
+export const insertShaclConstraintSchema = createInsertSchema(shaclConstraints).omit({ id: true, createdAt: true });
+export type ShaclConstraint = typeof shaclConstraints.$inferSelect;
+export type InsertShaclConstraint = z.infer<typeof insertShaclConstraintSchema>;
+
+export const shaclViolations = pgTable("shacl_violations", {
+  id: serial("id").primaryKey(),
+  constraintId: integer("constraint_id").references(() => shaclConstraints.id),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  violatingValue: jsonb("violating_value").$type<unknown>(),
+  severity: text("severity").default("violation").notNull(),
+  message: text("message"),
+  resolvedAt: timestamp("resolved_at"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  entityIdx: index("shacl_violations_entity_idx").on(t.entityType, t.entityId),
+  constraintIdx: index("shacl_violations_constraint_idx").on(t.constraintId),
+}));
+export const insertShaclViolationSchema = createInsertSchema(shaclViolations).omit({ id: true, createdAt: true });
+export type ShaclViolation = typeof shaclViolations.$inferSelect;
+export type InsertShaclViolation = z.infer<typeof insertShaclViolationSchema>;
+
+// SOP Step 5: Inference Gates
+export const inferenceGates = pgTable("inference_gates", {
+  id: serial("id").primaryKey(),
+  gateName: text("gate_name").notNull(),
+  entityType: text("entity_type").notNull(),
+  inputSchema: jsonb("input_schema").$type<Record<string, unknown>>(),
+  outputSchema: jsonb("output_schema").$type<Record<string, unknown>>(),
+  confidenceThreshold: doublePrecision("confidence_threshold").default(0.7),
+  maxTokens: integer("max_tokens").default(4096),
+  requiresHumanReview: boolean("requires_human_review").default(false),
+  enabled: boolean("enabled").default(true).notNull(),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  entityTypeIdx: index("inference_gates_entity_type_idx").on(t.entityType),
+}));
+export const insertInferenceGateSchema = createInsertSchema(inferenceGates).omit({ id: true, createdAt: true });
+export type InferenceGate = typeof inferenceGates.$inferSelect;
+export type InsertInferenceGate = z.infer<typeof insertInferenceGateSchema>;
+
+export const inferenceGateLogs = pgTable("inference_gate_logs", {
+  id: serial("id").primaryKey(),
+  gateId: integer("gate_id").references(() => inferenceGates.id),
+  entityId: text("entity_id"),
+  entityType: text("entity_type"),
+  input: jsonb("input").$type<Record<string, unknown>>(),
+  output: jsonb("output").$type<Record<string, unknown>>(),
+  confidenceScore: doublePrecision("confidence_score"),
+  passed: boolean("passed").notNull(),
+  blockedReason: text("blocked_reason"),
+  tokenUsage: integer("token_usage"),
+  costUsd: doublePrecision("cost_usd"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  gateIdx: index("inference_gate_logs_gate_idx").on(t.gateId),
+  entityIdx: index("inference_gate_logs_entity_idx").on(t.entityType, t.entityId),
+}));
+export const insertInferenceGateLogSchema = createInsertSchema(inferenceGateLogs).omit({ id: true, createdAt: true });
+export type InferenceGateLog = typeof inferenceGateLogs.$inferSelect;
+export type InsertInferenceGateLog = z.infer<typeof insertInferenceGateLogSchema>;
+
+// SOP Steps 6-7: Bayesian Belief States & Updates
+export const bayesianBeliefStates = pgTable("bayesian_belief_states", {
+  id: serial("id").primaryKey(),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  propertyName: text("property_name").notNull(),
+  priorDistribution: jsonb("prior_distribution").$type<Record<string, number>>(),
+  posteriorDistribution: jsonb("posterior_distribution").$type<Record<string, number>>(),
+  evidenceCount: integer("evidence_count").default(0),
+  lastUpdated: timestamp("last_updated").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+}, (t) => ({
+  entityIdx: index("bayesian_belief_entity_idx").on(t.entityType, t.entityId),
+  propertyIdx: index("bayesian_belief_property_idx").on(t.propertyName),
+}));
+export const insertBayesianBeliefStateSchema = createInsertSchema(bayesianBeliefStates).omit({ id: true });
+export type BayesianBeliefState = typeof bayesianBeliefStates.$inferSelect;
+export type InsertBayesianBeliefState = z.infer<typeof insertBayesianBeliefStateSchema>;
+
+export const bayesianUpdates = pgTable("bayesian_updates", {
+  id: serial("id").primaryKey(),
+  beliefStateId: integer("belief_state_id").references(() => bayesianBeliefStates.id),
+  evidenceType: text("evidence_type").notNull(),
+  evidenceValue: jsonb("evidence_value").$type<unknown>(),
+  priorValue: doublePrecision("prior_value"),
+  posteriorValue: doublePrecision("posterior_value"),
+  likelihoodRatio: doublePrecision("likelihood_ratio"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  beliefIdx: index("bayesian_updates_belief_idx").on(t.beliefStateId),
+}));
+export const insertBayesianUpdateSchema = createInsertSchema(bayesianUpdates).omit({ id: true, createdAt: true });
+export type BayesianUpdate = typeof bayesianUpdates.$inferSelect;
+export type InsertBayesianUpdate = z.infer<typeof insertBayesianUpdateSchema>;
+
+// SOP Step 10: Belief Drift Detection
+export const beliefDriftEvents = pgTable("belief_drift_events", {
+  id: serial("id").primaryKey(),
+  entityType: text("entity_type").notNull(),
+  propertyName: text("property_name").notNull(),
+  driftMagnitude: doublePrecision("drift_magnitude").notNull(),
+  driftDirection: text("drift_direction"),
+  windowDays: integer("window_days").default(30),
+  statementCount: integer("statement_count"),
+  significance: doublePrecision("significance"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  detectedAt: timestamp("detected_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  entityTypeIdx: index("belief_drift_entity_type_idx").on(t.entityType),
+  workspaceIdx: index("belief_drift_workspace_idx").on(t.workspaceId),
+}));
+export const insertBeliefDriftEventSchema = createInsertSchema(beliefDriftEvents).omit({ id: true, detectedAt: true });
+export type BeliefDriftEvent = typeof beliefDriftEvents.$inferSelect;
+export type InsertBeliefDriftEvent = z.infer<typeof insertBeliefDriftEventSchema>;
+
+// SOP Step 8: RACI Policies
+export const raciPolicies = pgTable("raci_policies", {
+  id: serial("id").primaryKey(),
+  resourceType: text("resource_type").notNull(),
+  action: text("action").notNull(),
+  responsibleRole: text("responsible_role"),
+  accountableRole: text("accountable_role"),
+  consultedRoles: jsonb("consulted_roles").$type<string[]>(),
+  informedRoles: jsonb("informed_roles").$type<string[]>(),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  resourceIdx: index("raci_policies_resource_idx").on(t.resourceType, t.action),
+  workspaceIdx: index("raci_policies_workspace_idx").on(t.workspaceId),
+}));
+export const insertRaciPolicySchema = createInsertSchema(raciPolicies).omit({ id: true, createdAt: true });
+export type RaciPolicy = typeof raciPolicies.$inferSelect;
+export type InsertRaciPolicy = z.infer<typeof insertRaciPolicySchema>;
+
+// SOP Step 9: Policy Rules & Violations
+export const policyRules = pgTable("policy_rules", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  resourceType: text("resource_type").notNull(),
+  condition: jsonb("condition").$type<Record<string, unknown>>().notNull(),
+  action: text("action").notNull(),
+  severity: text("severity").default("warning").notNull(),
+  enabled: boolean("enabled").default(true).notNull(),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  resourceIdx: index("policy_rules_resource_idx").on(t.resourceType),
+  workspaceIdx: index("policy_rules_workspace_idx").on(t.workspaceId),
+}));
+export const insertPolicyRuleSchema = createInsertSchema(policyRules).omit({ id: true, createdAt: true });
+export type PolicyRule = typeof policyRules.$inferSelect;
+export type InsertPolicyRule = z.infer<typeof insertPolicyRuleSchema>;
+
+export const policyViolations = pgTable("policy_violations", {
+  id: serial("id").primaryKey(),
+  ruleId: integer("rule_id").references(() => policyRules.id),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  userId: varchar("user_id"),
+  action: text("action").notNull(),
+  details: jsonb("details").$type<Record<string, unknown>>(),
+  resolvedAt: timestamp("resolved_at"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  entityIdx: index("policy_violations_entity_idx").on(t.entityType, t.entityId),
+  ruleIdx: index("policy_violations_rule_idx").on(t.ruleId),
+  workspaceIdx: index("policy_violations_workspace_idx").on(t.workspaceId),
+}));
+export const insertPolicyViolationSchema = createInsertSchema(policyViolations).omit({ id: true, createdAt: true });
+export type PolicyViolation = typeof policyViolations.$inferSelect;
+export type InsertPolicyViolation = z.infer<typeof insertPolicyViolationSchema>;
+
+// SOP Step 11: LangGraph Nodes & Executions
+export const langgraphNodes = pgTable("langgraph_nodes", {
+  id: serial("id").primaryKey(),
+  nodeName: text("node_name").notNull(),
+  nodeType: text("node_type").notNull(),
+  entityType: text("entity_type"),
+  description: text("description"),
+  inputSchema: jsonb("input_schema").$type<Record<string, unknown>>(),
+  outputSchema: jsonb("output_schema").$type<Record<string, unknown>>(),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  nodeNameIdx: index("langgraph_nodes_name_idx").on(t.nodeName),
+  entityTypeIdx: index("langgraph_nodes_entity_type_idx").on(t.entityType),
+}));
+export const insertLanggraphNodeSchema = createInsertSchema(langgraphNodes).omit({ id: true, createdAt: true });
+export type LanggraphNode = typeof langgraphNodes.$inferSelect;
+export type InsertLanggraphNode = z.infer<typeof insertLanggraphNodeSchema>;
+
+export const langgraphExecutions = pgTable("langgraph_executions", {
+  id: serial("id").primaryKey(),
+  nodeId: integer("node_id").references(() => langgraphNodes.id),
+  input: jsonb("input").$type<Record<string, unknown>>(),
+  output: jsonb("output").$type<Record<string, unknown>>(),
+  status: text("status").default("pending").notNull(),
+  durationMs: integer("duration_ms"),
+  parentExecutionId: integer("parent_execution_id"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  nodeIdx: index("langgraph_executions_node_idx").on(t.nodeId),
+  statusIdx: index("langgraph_executions_status_idx").on(t.status),
+  parentIdx: index("langgraph_executions_parent_idx").on(t.parentExecutionId),
+}));
+export const insertLanggraphExecutionSchema = createInsertSchema(langgraphExecutions).omit({ id: true, createdAt: true });
+export type LanggraphExecution = typeof langgraphExecutions.$inferSelect;
+export type InsertLanggraphExecution = z.infer<typeof insertLanggraphExecutionSchema>;
+
+// SOP Step 11: Entity Embeddings (pgvector)
+export const entityEmbeddings = pgTable("entity_embeddings", {
+  id: serial("id").primaryKey(),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  fieldName: text("field_name").notNull(),
+  embeddingModel: text("embedding_model").default("text-embedding-3-small"),
+  sourceText: text("source_text"),
+  dimensions: integer("dimensions").default(1536),
+  embeddingData: jsonb("embedding_data").$type<number[]>(),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  entityIdx: index("entity_embeddings_entity_idx").on(t.entityType, t.entityId),
+  fieldIdx: index("entity_embeddings_field_idx").on(t.fieldName),
+  workspaceIdx: index("entity_embeddings_workspace_idx").on(t.workspaceId),
+}));
+export const insertEntityEmbeddingSchema = createInsertSchema(entityEmbeddings).omit({ id: true, createdAt: true, updatedAt: true });
+export type EntityEmbedding = typeof entityEmbeddings.$inferSelect;
+export type InsertEntityEmbedding = z.infer<typeof insertEntityEmbeddingSchema>;
+
+// SOP Step 14: OWL Type Mappings
+export const owlTypeMappings = pgTable("owl_type_mappings", {
+  id: serial("id").primaryKey(),
+  entityTable: text("entity_table").notNull(),
+  owlType: text("owl_type").notNull(),
+  predicateOnCreate: text("predicate_on_create"),
+  predicateOnUpdate: text("predicate_on_update"),
+  predicateOnDelete: text("predicate_on_delete"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  tableIdx: index("owl_type_mappings_table_idx").on(t.entityTable),
+  owlTypeIdx: index("owl_type_mappings_owl_type_idx").on(t.owlType),
+}));
+export const insertOwlTypeMappingSchema = createInsertSchema(owlTypeMappings).omit({ id: true, createdAt: true });
+export type OwlTypeMapping = typeof owlTypeMappings.$inferSelect;
+export type InsertOwlTypeMapping = z.infer<typeof insertOwlTypeMappingSchema>;
+
+export interface ShaclConstraintSeed {
+  targetTable: string;
+  targetColumn: string | null;
+  constraintType: string;
+  constraintValue: Record<string, unknown> | null;
+  severity: string;
+  message: string;
+}
+
+export const DEFAULT_SHACL_CONSTRAINTS: ShaclConstraintSeed[] = [
+  { targetTable: "documents", targetColumn: "title", constraintType: "required", constraintValue: null, severity: "violation", message: "Document title is required" },
+  { targetTable: "documents", targetColumn: "title", constraintType: "minLength", constraintValue: { minLength: 1 }, severity: "violation", message: "Document title must not be empty" },
+  { targetTable: "documents", targetColumn: "status", constraintType: "enum", constraintValue: { values: ["draft", "published", "archived"] }, severity: "violation", message: "Document status must be draft, published, or archived" },
+  { targetTable: "documents", targetColumn: "fileType", constraintType: "enum", constraintValue: { values: ["pdf", "docx", "xlsx", "pptx", "html", "md", "txt", "csv", "image", "other"] }, severity: "warning", message: "Document file type should be a recognized format" },
+
+  { targetTable: "document_signatures", targetColumn: "signerEmail", constraintType: "required", constraintValue: null, severity: "violation", message: "Signer email is required for signature requests" },
+  { targetTable: "document_signatures", targetColumn: "signerEmail", constraintType: "regex", constraintValue: { pattern: "^[^@]+@[^@]+\\.[^@]+$" }, severity: "violation", message: "Signer email must be a valid email address" },
+  { targetTable: "document_signatures", targetColumn: "status", constraintType: "enum", constraintValue: { values: ["pending", "signed", "declined", "expired"] }, severity: "violation", message: "Signature status must be pending, signed, declined, or expired" },
+
+  { targetTable: "custom_properties", targetColumn: "name", constraintType: "required", constraintValue: null, severity: "violation", message: "Property name is required" },
+  { targetTable: "custom_properties", targetColumn: "fieldType", constraintType: "required", constraintValue: null, severity: "violation", message: "Property field type is required" },
+  { targetTable: "custom_properties", targetColumn: "fieldType", constraintType: "enum", constraintValue: { values: ["text", "number", "date", "boolean", "select", "multiselect", "url", "email", "phone", "currency", "textarea"] }, severity: "violation", message: "Property field type must be a recognized type" },
+  { targetTable: "custom_properties", targetColumn: "entityType", constraintType: "required", constraintValue: null, severity: "violation", message: "Property entity type is required" },
+
+  { targetTable: "property_groups", targetColumn: "name", constraintType: "required", constraintValue: null, severity: "violation", message: "Property group name is required" },
+
+  { targetTable: "templates", targetColumn: "name", constraintType: "required", constraintValue: null, severity: "violation", message: "Template name is required" },
+  { targetTable: "templates", targetColumn: "type", constraintType: "enum", constraintValue: { values: ["email", "document", "landing_page", "snippet", "workflow", "other"] }, severity: "warning", message: "Template type should be a recognized type" },
+  { targetTable: "templates", targetColumn: "status", constraintType: "enum", constraintValue: { values: ["draft", "active", "archived"] }, severity: "violation", message: "Template status must be draft, active, or archived" },
+
+  { targetTable: "playbooks", targetColumn: "name", constraintType: "required", constraintValue: null, severity: "violation", message: "Playbook name is required" },
+  { targetTable: "playbooks", targetColumn: "status", constraintType: "enum", constraintValue: { values: ["draft", "active", "archived"] }, severity: "violation", message: "Playbook status must be draft, active, or archived" },
+
+  { targetTable: "playbook_steps", targetColumn: "title", constraintType: "required", constraintValue: null, severity: "violation", message: "Playbook step title is required" },
+  { targetTable: "playbook_steps", targetColumn: "stepOrder", constraintType: "min", constraintValue: { min: 1 }, severity: "violation", message: "Step order must be at least 1" },
+
+  { targetTable: "playbook_enrollments", targetColumn: "status", constraintType: "enum", constraintValue: { values: ["active", "completed", "paused", "unenrolled"] }, severity: "violation", message: "Enrollment status must be active, completed, paused, or unenrolled" },
+
+  { targetTable: "sequences", targetColumn: "name", constraintType: "required", constraintValue: null, severity: "violation", message: "Sequence name is required" },
+  { targetTable: "sequences", targetColumn: "status", constraintType: "enum", constraintValue: { values: ["draft", "active", "paused", "archived"] }, severity: "violation", message: "Sequence status must be draft, active, paused, or archived" },
+
+  { targetTable: "sequence_steps", targetColumn: "stepOrder", constraintType: "min", constraintValue: { min: 1 }, severity: "violation", message: "Sequence step order must be at least 1" },
+  { targetTable: "sequence_steps", targetColumn: "stepOrder", constraintType: "max", constraintValue: { max: 50 }, severity: "warning", message: "Sequence step order should not exceed 50" },
+  { targetTable: "sequence_steps", targetColumn: "channel", constraintType: "enum", constraintValue: { values: ["email", "linkedin", "whatsapp", "call", "sms", "task", "delay"] }, severity: "violation", message: "Sequence step channel must be a recognized channel" },
+
+  { targetTable: "sequence_enrollments", targetColumn: "status", constraintType: "enum", constraintValue: { values: ["active", "paused", "completed", "bounced", "unsubscribed", "unenrolled"] }, severity: "violation", message: "Sequence enrollment status must be a valid status" },
+
+  { targetTable: "dedup_reviews", targetColumn: "status", constraintType: "enum", constraintValue: { values: ["pending", "merged", "rejected", "skipped"] }, severity: "violation", message: "Dedup review status must be pending, merged, rejected, or skipped" },
+  { targetTable: "dedup_reviews", targetColumn: "entityType", constraintType: "required", constraintValue: null, severity: "violation", message: "Dedup review entity type is required" },
+
+  { targetTable: "lead_scores", targetColumn: "score", constraintType: "min", constraintValue: { min: 0 }, severity: "violation", message: "Lead score must be non-negative" },
+  { targetTable: "lead_scores", targetColumn: "score", constraintType: "max", constraintValue: { max: 100 }, severity: "warning", message: "Lead score should not exceed 100" },
+
+  { targetTable: "enrichment_jobs", targetColumn: "status", constraintType: "enum", constraintValue: { values: ["pending", "running", "completed", "failed", "cancelled"] }, severity: "violation", message: "Enrichment job status must be a valid status" },
+  { targetTable: "enrichment_jobs", targetColumn: "entityType", constraintType: "required", constraintValue: null, severity: "violation", message: "Enrichment job entity type is required" },
+
+  { targetTable: "integration_logs", targetColumn: "direction", constraintType: "enum", constraintValue: { values: ["inbound", "outbound"] }, severity: "violation", message: "Integration log direction must be inbound or outbound" },
+  { targetTable: "integration_logs", targetColumn: "status", constraintType: "enum", constraintValue: { values: ["success", "failed", "partial"] }, severity: "violation", message: "Integration log status must be success, failed, or partial" },
+
+  { targetTable: "email_accounts", targetColumn: "email", constraintType: "required", constraintValue: null, severity: "violation", message: "Email account address is required" },
+  { targetTable: "email_accounts", targetColumn: "email", constraintType: "regex", constraintValue: { pattern: "^[^@]+@[^@]+\\.[^@]+$" }, severity: "violation", message: "Email account must have a valid email address" },
+  { targetTable: "email_accounts", targetColumn: "provider", constraintType: "enum", constraintValue: { values: ["gmail", "outlook", "imap", "smtp", "other"] }, severity: "warning", message: "Email provider should be a recognized provider" },
+
+  { targetTable: "calendar_connections", targetColumn: "provider", constraintType: "enum", constraintValue: { values: ["google", "outlook", "caldav", "other"] }, severity: "warning", message: "Calendar provider should be a recognized provider" },
+
+  { targetTable: "snippets", targetColumn: "title", constraintType: "required", constraintValue: null, severity: "violation", message: "Snippet title is required" },
+  { targetTable: "snippets", targetColumn: "content", constraintType: "required", constraintValue: null, severity: "violation", message: "Snippet content is required" },
+
+  { targetTable: "meeting_scheduler_links", targetColumn: "title", constraintType: "required", constraintValue: null, severity: "violation", message: "Meeting scheduler link title is required" },
+  { targetTable: "meeting_scheduler_links", targetColumn: "durationMinutes", constraintType: "min", constraintValue: { min: 5 }, severity: "violation", message: "Meeting duration must be at least 5 minutes" },
+  { targetTable: "meeting_scheduler_links", targetColumn: "durationMinutes", constraintType: "max", constraintValue: { max: 480 }, severity: "warning", message: "Meeting duration should not exceed 8 hours" },
+
+  { targetTable: "meeting_bookings", targetColumn: "status", constraintType: "enum", constraintValue: { values: ["confirmed", "cancelled", "completed", "no_show"] }, severity: "violation", message: "Meeting booking status must be a valid status" },
+  { targetTable: "meeting_bookings", targetColumn: "attendeeEmail", constraintType: "regex", constraintValue: { pattern: "^[^@]+@[^@]+\\.[^@]+$" }, severity: "violation", message: "Attendee email must be a valid email address" },
+
+  { targetTable: "products", targetColumn: "name", constraintType: "required", constraintValue: null, severity: "violation", message: "Product name is required" },
+  { targetTable: "products", targetColumn: "unitPrice", constraintType: "min", constraintValue: { min: 0 }, severity: "violation", message: "Product unit price must be non-negative" },
+
+  { targetTable: "deal_products", targetColumn: "quantity", constraintType: "min", constraintValue: { min: 1 }, severity: "violation", message: "Deal product quantity must be at least 1" },
+  { targetTable: "deal_products", targetColumn: "unitPrice", constraintType: "min", constraintValue: { min: 0 }, severity: "violation", message: "Deal product unit price must be non-negative" },
+
+  { targetTable: "saved_filters", targetColumn: "name", constraintType: "required", constraintValue: null, severity: "violation", message: "Saved filter name is required" },
+  { targetTable: "saved_filters", targetColumn: "entityType", constraintType: "required", constraintValue: null, severity: "violation", message: "Saved filter entity type is required" },
+
+  { targetTable: "teams", targetColumn: "name", constraintType: "required", constraintValue: null, severity: "violation", message: "Team name is required" },
+  { targetTable: "teams", targetColumn: "name", constraintType: "minLength", constraintValue: { minLength: 1 }, severity: "violation", message: "Team name must not be empty" },
+
+  { targetTable: "team_members", targetColumn: "role", constraintType: "enum", constraintValue: { values: ["leader", "member", "viewer"] }, severity: "warning", message: "Team member role should be leader, member, or viewer" },
+
+  { targetTable: "activity_types", targetColumn: "name", constraintType: "required", constraintValue: null, severity: "violation", message: "Activity type name is required" },
+  { targetTable: "activity_types", targetColumn: "category", constraintType: "enum", constraintValue: { values: ["call", "email", "meeting", "task", "note", "custom"] }, severity: "warning", message: "Activity type category should be a recognized category" },
+
+  { targetTable: "notes", targetColumn: "content", constraintType: "required", constraintValue: null, severity: "violation", message: "Note content is required" },
+  { targetTable: "notes", targetColumn: "entityType", constraintType: "required", constraintValue: null, severity: "violation", message: "Note entity type is required" },
+
+  { targetTable: "automation_history", targetColumn: "status", constraintType: "enum", constraintValue: { values: ["triggered", "running", "completed", "failed", "skipped"] }, severity: "violation", message: "Automation history status must be a valid status" },
+
+  { targetTable: "customer_journeys", targetColumn: "name", constraintType: "required", constraintValue: null, severity: "violation", message: "Customer journey name is required" },
+  { targetTable: "customer_journeys", targetColumn: "status", constraintType: "enum", constraintValue: { values: ["draft", "active", "paused", "completed", "archived"] }, severity: "violation", message: "Customer journey status must be a valid status" },
+
+  { targetTable: "journey_steps", targetColumn: "stepType", constraintType: "required", constraintValue: null, severity: "violation", message: "Journey step type is required" },
+  { targetTable: "journey_steps", targetColumn: "stepOrder", constraintType: "min", constraintValue: { min: 0 }, severity: "violation", message: "Journey step order must be non-negative" },
+
+  { targetTable: "journey_enrollments", targetColumn: "status", constraintType: "enum", constraintValue: { values: ["active", "completed", "exited", "paused"] }, severity: "violation", message: "Journey enrollment status must be a valid status" },
+
+  { targetTable: "audience_segments", targetColumn: "name", constraintType: "required", constraintValue: null, severity: "violation", message: "Audience segment name is required" },
+  { targetTable: "audience_segments", targetColumn: "type", constraintType: "enum", constraintValue: { values: ["static", "dynamic", "smart"] }, severity: "violation", message: "Audience segment type must be static, dynamic, or smart" },
+
+  { targetTable: "signup_forms", targetColumn: "name", constraintType: "required", constraintValue: null, severity: "violation", message: "Signup form name is required" },
+  { targetTable: "signup_forms", targetColumn: "status", constraintType: "enum", constraintValue: { values: ["draft", "active", "archived"] }, severity: "violation", message: "Signup form status must be draft, active, or archived" },
+
+  { targetTable: "landing_pages", targetColumn: "title", constraintType: "required", constraintValue: null, severity: "violation", message: "Landing page title is required" },
+  { targetTable: "landing_pages", targetColumn: "status", constraintType: "enum", constraintValue: { values: ["draft", "published", "archived"] }, severity: "violation", message: "Landing page status must be draft, published, or archived" },
+
+  { targetTable: "payment_links", targetColumn: "name", constraintType: "required", constraintValue: null, severity: "violation", message: "Payment link name is required" },
+  { targetTable: "payment_links", targetColumn: "amount", constraintType: "min", constraintValue: { min: 0 }, severity: "violation", message: "Payment link amount must be non-negative" },
+  { targetTable: "payment_links", targetColumn: "status", constraintType: "enum", constraintValue: { values: ["active", "inactive", "expired"] }, severity: "violation", message: "Payment link status must be active, inactive, or expired" },
+
+  { targetTable: "association_labels", targetColumn: "label", constraintType: "required", constraintValue: null, severity: "violation", message: "Association label is required" },
+  { targetTable: "association_labels", targetColumn: "label", constraintType: "minLength", constraintValue: { minLength: 1 }, severity: "violation", message: "Association label must not be empty" },
+
+  { targetTable: "subscription_preferences", targetColumn: "contactId", constraintType: "required", constraintValue: null, severity: "violation", message: "Subscription preference must be linked to a contact" },
+
+  { targetTable: "marketing_status", targetColumn: "status", constraintType: "enum", constraintValue: { values: ["subscribed", "unsubscribed", "pending", "cleaned", "transactional"] }, severity: "violation", message: "Marketing status must be a valid status" },
+  { targetTable: "marketing_status", targetColumn: "contactId", constraintType: "required", constraintValue: null, severity: "violation", message: "Marketing status must be linked to a contact" },
+];
+
+export interface OwlTypeMappingSeed {
+  entityTable: string;
+  owlType: string;
+  predicateOnCreate: string;
+  predicateOnUpdate: string;
+  predicateOnDelete: string;
+}
+
+export const DEFAULT_OWL_TYPE_MAPPINGS: OwlTypeMappingSeed[] = [
+  { entityTable: "documents", owlType: "Document", predicateOnCreate: "hasDocument", predicateOnUpdate: "hasDocument", predicateOnDelete: "hasDocument" },
+  { entityTable: "document_associations", owlType: "DocumentAssociation", predicateOnCreate: "documentAssociatedWith", predicateOnUpdate: "documentAssociatedWith", predicateOnDelete: "documentAssociatedWith" },
+  { entityTable: "document_views", owlType: "DocumentView", predicateOnCreate: "viewedDocument", predicateOnUpdate: "viewedDocument", predicateOnDelete: "viewedDocument" },
+  { entityTable: "document_signatures", owlType: "DocumentSignature", predicateOnCreate: "requestedSignature", predicateOnUpdate: "signedDocument", predicateOnDelete: "requestedSignature" },
+  { entityTable: "custom_properties", owlType: "CustomProperty", predicateOnCreate: "hasCustomProperty", predicateOnUpdate: "hasCustomProperty", predicateOnDelete: "hasCustomProperty" },
+  { entityTable: "property_values", owlType: "PropertyValue", predicateOnCreate: "hasPropertyValue", predicateOnUpdate: "hasPropertyValue", predicateOnDelete: "hasPropertyValue" },
+  { entityTable: "property_groups", owlType: "PropertyGroup", predicateOnCreate: "hasPropertyGroup", predicateOnUpdate: "hasPropertyGroup", predicateOnDelete: "hasPropertyGroup" },
+  { entityTable: "templates", owlType: "Template", predicateOnCreate: "hasTemplate", predicateOnUpdate: "hasTemplate", predicateOnDelete: "hasTemplate" },
+  { entityTable: "template_versions", owlType: "TemplateVersion", predicateOnCreate: "hasTemplateVersion", predicateOnUpdate: "hasTemplateVersion", predicateOnDelete: "hasTemplateVersion" },
+  { entityTable: "template_usage", owlType: "TemplateUsageRecord", predicateOnCreate: "usedTemplate", predicateOnUpdate: "usedTemplate", predicateOnDelete: "usedTemplate" },
+  { entityTable: "playbooks", owlType: "Playbook", predicateOnCreate: "hasPlaybook", predicateOnUpdate: "hasPlaybook", predicateOnDelete: "hasPlaybook" },
+  { entityTable: "playbook_steps", owlType: "PlaybookStep", predicateOnCreate: "hasPlaybookStep", predicateOnUpdate: "hasPlaybookStep", predicateOnDelete: "hasPlaybookStep" },
+  { entityTable: "playbook_enrollments", owlType: "PlaybookEnrollment", predicateOnCreate: "enrolledInPlaybook", predicateOnUpdate: "enrolledInPlaybook", predicateOnDelete: "unenrolledFromPlaybook" },
+  { entityTable: "playbook_step_completions", owlType: "PlaybookStepCompletion", predicateOnCreate: "completedPlaybookStep", predicateOnUpdate: "completedPlaybookStep", predicateOnDelete: "completedPlaybookStep" },
+  { entityTable: "sequences", owlType: "SequenceRecord", predicateOnCreate: "hasSequence", predicateOnUpdate: "hasSequence", predicateOnDelete: "hasSequence" },
+  { entityTable: "sequence_steps", owlType: "SequenceStepRecord", predicateOnCreate: "hasSequenceStepRecord", predicateOnUpdate: "hasSequenceStepRecord", predicateOnDelete: "hasSequenceStepRecord" },
+  { entityTable: "sequence_enrollments", owlType: "SequenceEnrollment", predicateOnCreate: "enrolledInSequenceRecord", predicateOnUpdate: "enrolledInSequenceRecord", predicateOnDelete: "enrolledInSequenceRecord" },
+  { entityTable: "dedup_reviews", owlType: "DedupReview", predicateOnCreate: "hasDedupReview", predicateOnUpdate: "hasDedupReview", predicateOnDelete: "hasDedupReview" },
+  { entityTable: "lead_activities", owlType: "LeadActivity", predicateOnCreate: "hasLeadActivity", predicateOnUpdate: "hasLeadActivity", predicateOnDelete: "hasLeadActivity" },
+  { entityTable: "lead_scores", owlType: "LeadScoreRecord", predicateOnCreate: "hasLeadScore", predicateOnUpdate: "scoredLead", predicateOnDelete: "hasLeadScore" },
+  { entityTable: "enrichment_jobs", owlType: "EnrichmentJob", predicateOnCreate: "hasEnrichmentJob", predicateOnUpdate: "enrichedEntity", predicateOnDelete: "hasEnrichmentJob" },
+  { entityTable: "integration_logs", owlType: "IntegrationLog", predicateOnCreate: "hasIntegrationLog", predicateOnUpdate: "hasIntegrationLog", predicateOnDelete: "hasIntegrationLog" },
+  { entityTable: "email_accounts", owlType: "EmailAccount", predicateOnCreate: "connectedEmail", predicateOnUpdate: "hasEmailAccount", predicateOnDelete: "disconnectedEmail" },
+  { entityTable: "calendar_connections", owlType: "CalendarConnection", predicateOnCreate: "connectedCalendar", predicateOnUpdate: "hasCalendarConnection", predicateOnDelete: "disconnectedCalendar" },
+  { entityTable: "snippets", owlType: "SnippetRecord", predicateOnCreate: "hasSnippet", predicateOnUpdate: "hasSnippet", predicateOnDelete: "hasSnippet" },
+  { entityTable: "meeting_scheduler_links", owlType: "MeetingSchedulerLink", predicateOnCreate: "hasMeetingSchedulerLink", predicateOnUpdate: "hasMeetingSchedulerLink", predicateOnDelete: "hasMeetingSchedulerLink" },
+  { entityTable: "meeting_bookings", owlType: "MeetingBooking", predicateOnCreate: "bookedMeetingSlot", predicateOnUpdate: "hasMeetingBooking", predicateOnDelete: "hasMeetingBooking" },
+  { entityTable: "products", owlType: "ProductRecord", predicateOnCreate: "hasProductRecord", predicateOnUpdate: "hasProductRecord", predicateOnDelete: "hasProductRecord" },
+  { entityTable: "deal_products", owlType: "DealProduct", predicateOnCreate: "addedLineItem", predicateOnUpdate: "updatedLineItem", predicateOnDelete: "removedLineItem" },
+  { entityTable: "saved_filters", owlType: "SavedFilter", predicateOnCreate: "hasSavedFilter", predicateOnUpdate: "hasSavedFilter", predicateOnDelete: "hasSavedFilter" },
+  { entityTable: "teams", owlType: "Team", predicateOnCreate: "hasTeam", predicateOnUpdate: "hasTeam", predicateOnDelete: "hasTeam" },
+  { entityTable: "team_members", owlType: "TeamMember", predicateOnCreate: "addedTeamMember", predicateOnUpdate: "hasTeamMember", predicateOnDelete: "removedTeamMember" },
+  { entityTable: "activity_types", owlType: "ActivityType", predicateOnCreate: "createdActivityType", predicateOnUpdate: "hasActivityTypeRecord", predicateOnDelete: "hasActivityTypeRecord" },
+  { entityTable: "notes", owlType: "NoteRecord", predicateOnCreate: "hasNote", predicateOnUpdate: "hasNote", predicateOnDelete: "hasNote" },
+  { entityTable: "automation_history", owlType: "AutomationHistoryRecord", predicateOnCreate: "automationTriggered", predicateOnUpdate: "hasAutomationHistory", predicateOnDelete: "hasAutomationHistory" },
+  { entityTable: "customer_journeys", owlType: "CustomerJourneyRecord", predicateOnCreate: "hasCustomerJourney", predicateOnUpdate: "hasCustomerJourney", predicateOnDelete: "hasCustomerJourney" },
+  { entityTable: "journey_steps", owlType: "JourneyStepRecord", predicateOnCreate: "hasJourneyStepRecord", predicateOnUpdate: "hasJourneyStepRecord", predicateOnDelete: "hasJourneyStepRecord" },
+  { entityTable: "journey_enrollments", owlType: "JourneyEnrollment", predicateOnCreate: "hasJourneyEnrollment", predicateOnUpdate: "hasJourneyEnrollment", predicateOnDelete: "hasJourneyEnrollment" },
+  { entityTable: "audience_segments", owlType: "AudienceSegment", predicateOnCreate: "hasAudienceSegment", predicateOnUpdate: "hasAudienceSegment", predicateOnDelete: "hasAudienceSegment" },
+  { entityTable: "signup_forms", owlType: "SignupFormRecord", predicateOnCreate: "hasSignupFormRecord", predicateOnUpdate: "hasSignupFormRecord", predicateOnDelete: "hasSignupFormRecord" },
+  { entityTable: "landing_pages", owlType: "LandingPageRecord", predicateOnCreate: "hasLandingPageRecord", predicateOnUpdate: "hasLandingPageRecord", predicateOnDelete: "hasLandingPageRecord" },
+  { entityTable: "payment_links", owlType: "PaymentLink", predicateOnCreate: "hasPaymentLink", predicateOnUpdate: "hasPaymentLink", predicateOnDelete: "hasPaymentLink" },
+  { entityTable: "association_labels", owlType: "AssociationLabel", predicateOnCreate: "hasAssociationLabel", predicateOnUpdate: "labeledAssociation", predicateOnDelete: "removedAssociationLabel" },
+  { entityTable: "record_followers", owlType: "RecordFollower", predicateOnCreate: "followsRecord", predicateOnUpdate: "followsRecord", predicateOnDelete: "unfollowedRecord" },
+  { entityTable: "subscription_preferences", owlType: "SubscriptionPreference", predicateOnCreate: "hasSubscriptionPreference", predicateOnUpdate: "updatedSubscriptionPreference", predicateOnDelete: "hasSubscriptionPreference" },
+  { entityTable: "marketing_status", owlType: "MarketingStatusRecord", predicateOnCreate: "hasMarketingStatus", predicateOnUpdate: "updatedMarketingStatus", predicateOnDelete: "hasMarketingStatus" },
+];

@@ -32,6 +32,20 @@ import {
   coldCallProspects, coldCallLogs, telecallerPerformance,
   meetingProspects, meetingLogs, repMeetingPerformance,
   workspaces, workspaceMembers, workspaceInvites,
+  documents, documentAssociations, documentViews, documentSignatures,
+  propertyGroups, customProperties, propertyValues,
+  templates, templateVersions, templateUsage,
+  playbooks, playbookSteps, playbookEnrollments, playbookStepCompletions,
+  sequences, sequenceSteps, sequenceEnrollments,
+  dedupReviews, leadActivities, leadScores,
+  enrichmentJobs, integrationLogs,
+  emailAccounts, calendarConnections, snippets,
+  meetingSchedulerLinks, meetingBookings,
+  products, dealProducts, savedFilters,
+  teams, teamMembers, activityTypes, notes,
+  automationHistory, journeyEnrollments, audienceSegments,
+  paymentLinks, associationLabels, recordFollowers,
+  subscriptionPreferences, marketingStatus,
   type Workspace, type WorkspaceMember, type WorkspaceInvite,
   type Conversation, type Message, type OntologyDocument,
   type GraphNode, type GraphEdge,
@@ -67,6 +81,48 @@ import {
   type CreateQuoteRequest, type CreateQuoteLineItemRequest, type CreatePipelineStageAutomationRequest,
   type DealStageHistory, type CreateDealStageHistoryRequest,
   type CacheDedupCandidate,
+  type Document, type InsertDocument,
+  type DocumentAssociation, type InsertDocumentAssociation,
+  type DocumentView, type InsertDocumentView,
+  type DocumentSignature, type InsertDocumentSignature,
+  type PropertyGroup, type InsertPropertyGroup,
+  type CustomProperty, type InsertCustomProperty,
+  type PropertyValue, type InsertPropertyValue,
+  type Template, type InsertTemplate,
+  type TemplateVersion, type InsertTemplateVersion,
+  type TemplateUsage, type InsertTemplateUsage,
+  type Playbook, type InsertPlaybook,
+  type PlaybookStep, type InsertPlaybookStep,
+  type PlaybookEnrollment, type InsertPlaybookEnrollment,
+  type PlaybookStepCompletion, type InsertPlaybookStepCompletion,
+  type Sequence, type InsertSequence,
+  type SequenceStep, type InsertSequenceStep,
+  type SequenceEnrollment, type InsertSequenceEnrollment,
+  type DedupReview, type InsertDedupReview,
+  type LeadActivity, type InsertLeadActivity,
+  type LeadScore, type InsertLeadScore,
+  type EnrichmentJob, type InsertEnrichmentJob,
+  type IntegrationLog, type InsertIntegrationLog,
+  type EmailAccount, type InsertEmailAccount,
+  type CalendarConnection, type InsertCalendarConnection,
+  type SnippetRecord, type InsertSnippet,
+  type MeetingSchedulerLink, type InsertMeetingSchedulerLink,
+  type MeetingBooking, type InsertMeetingBooking,
+  type ProductRecord, type InsertProduct,
+  type DealProduct, type InsertDealProduct,
+  type SavedFilter, type InsertSavedFilter,
+  type Team, type InsertTeam,
+  type TeamMember, type InsertTeamMember,
+  type ActivityType, type InsertActivityType,
+  type NoteRecord, type InsertNote,
+  type AutomationHistory, type InsertAutomationHistory,
+  type JourneyEnrollment, type InsertJourneyEnrollment,
+  type AudienceSegment, type InsertAudienceSegment,
+  type PaymentLink, type InsertPaymentLink,
+  type AssociationLabel, type InsertAssociationLabel,
+  type RecordFollower, type InsertRecordFollower,
+  type SubscriptionPreference, type InsertSubscriptionPreference,
+  type MarketingStatusRecord, type InsertMarketingStatus,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -159,7 +215,10 @@ export interface IStorage {
   listSysLifecycleStages(): Promise<SysLifecycleStage[]>;
   createSysLifecycleStage(input: any): Promise<SysLifecycleStage>;
   listSysDealStages(): Promise<SysDealStage[]>;
+  getSysDealStage(id: number): Promise<SysDealStage | undefined>;
   createSysDealStage(input: any): Promise<SysDealStage>;
+  updateSysDealStage(id: number, updates: any): Promise<SysDealStage>;
+  deleteSysDealStage(id: number): Promise<void>;
   listSysEventTypes(): Promise<SysEventType[]>;
   createSysEventType(input: any): Promise<SysEventType>;
   listSysSourceSystems(): Promise<SysSourceSystem[]>;
@@ -517,6 +576,210 @@ export interface IStorage {
   getInviteByToken(token: string): Promise<WorkspaceInvite | undefined>;
   getInvitesByWorkspace(workspaceId: number): Promise<WorkspaceInvite[]>;
   acceptInvite(token: string, acceptedAt: Date): Promise<WorkspaceInvite>;
+
+  listDocuments(workspaceId?: number | null): Promise<Document[]>;
+  getDocument(id: number): Promise<Document | undefined>;
+  createDocument(input: InsertDocument): Promise<Document>;
+  updateDocument(id: number, updates: Partial<InsertDocument>): Promise<Document>;
+  deleteDocument(id: number): Promise<void>;
+
+  listDocumentAssociations(documentId: number): Promise<DocumentAssociation[]>;
+  createDocumentAssociation(input: InsertDocumentAssociation): Promise<DocumentAssociation>;
+  deleteDocumentAssociation(id: number): Promise<void>;
+
+  listDocumentViews(documentId: number): Promise<DocumentView[]>;
+  createDocumentView(input: InsertDocumentView): Promise<DocumentView>;
+
+  listDocumentSignatures(documentId: number): Promise<DocumentSignature[]>;
+  getDocumentSignature(id: number): Promise<DocumentSignature | undefined>;
+  createDocumentSignature(input: InsertDocumentSignature): Promise<DocumentSignature>;
+  updateDocumentSignature(id: number, updates: Partial<InsertDocumentSignature>): Promise<DocumentSignature>;
+
+  listPropertyGroups(entityType?: string, workspaceId?: number | null): Promise<PropertyGroup[]>;
+  createPropertyGroup(input: InsertPropertyGroup): Promise<PropertyGroup>;
+  deletePropertyGroup(id: number): Promise<void>;
+
+  listCustomProperties(entityType?: string, workspaceId?: number | null): Promise<CustomProperty[]>;
+  getCustomProperty(id: number): Promise<CustomProperty | undefined>;
+  createCustomProperty(input: InsertCustomProperty): Promise<CustomProperty>;
+  updateCustomProperty(id: number, updates: Partial<InsertCustomProperty>): Promise<CustomProperty>;
+  deleteCustomProperty(id: number): Promise<void>;
+
+  listPropertyValues(entityType: string, entityId: number): Promise<PropertyValue[]>;
+  createPropertyValue(input: InsertPropertyValue): Promise<PropertyValue>;
+  updatePropertyValue(id: number, updates: Partial<InsertPropertyValue>): Promise<PropertyValue>;
+  deletePropertyValue(id: number): Promise<void>;
+
+  listTemplates(workspaceId?: number | null): Promise<Template[]>;
+  getTemplate(id: number): Promise<Template | undefined>;
+  createTemplate(input: InsertTemplate): Promise<Template>;
+  updateTemplate(id: number, updates: Partial<InsertTemplate>): Promise<Template>;
+  deleteTemplate(id: number): Promise<void>;
+
+  listTemplateVersions(templateId: number): Promise<TemplateVersion[]>;
+  createTemplateVersion(input: InsertTemplateVersion): Promise<TemplateVersion>;
+
+  listTemplateUsage(templateId: number): Promise<TemplateUsage[]>;
+  createTemplateUsage(input: InsertTemplateUsage): Promise<TemplateUsage>;
+
+  listPlaybooks(workspaceId?: number | null): Promise<Playbook[]>;
+  getPlaybook(id: number): Promise<Playbook | undefined>;
+  createPlaybook(input: InsertPlaybook): Promise<Playbook>;
+  updatePlaybook(id: number, updates: Partial<InsertPlaybook>): Promise<Playbook>;
+  deletePlaybook(id: number): Promise<void>;
+
+  listPlaybookSteps2(playbookId: number): Promise<PlaybookStep[]>;
+  getPlaybookStep2(id: number): Promise<PlaybookStep | undefined>;
+  createPlaybookStep2(input: InsertPlaybookStep): Promise<PlaybookStep>;
+  updatePlaybookStep2(id: number, updates: Partial<InsertPlaybookStep>): Promise<PlaybookStep>;
+  deletePlaybookStep2(id: number): Promise<void>;
+
+  listPlaybookEnrollments(playbookId?: number): Promise<PlaybookEnrollment[]>;
+  getPlaybookEnrollment(id: number): Promise<PlaybookEnrollment | undefined>;
+  createPlaybookEnrollment(input: InsertPlaybookEnrollment): Promise<PlaybookEnrollment>;
+  updatePlaybookEnrollment(id: number, updates: Partial<InsertPlaybookEnrollment>): Promise<PlaybookEnrollment>;
+  deletePlaybookEnrollment(id: number): Promise<void>;
+
+  listPlaybookStepCompletions(enrollmentId: number): Promise<PlaybookStepCompletion[]>;
+  createPlaybookStepCompletion(input: InsertPlaybookStepCompletion): Promise<PlaybookStepCompletion>;
+
+  listSequences(workspaceId?: number | null): Promise<Sequence[]>;
+  getSequence(id: number): Promise<Sequence | undefined>;
+  createSequence(input: InsertSequence): Promise<Sequence>;
+  updateSequence(id: number, updates: Partial<InsertSequence>): Promise<Sequence>;
+  deleteSequence(id: number): Promise<void>;
+
+  listSequenceSteps(sequenceId: number): Promise<SequenceStep[]>;
+  createSequenceStep(input: InsertSequenceStep): Promise<SequenceStep>;
+  updateSequenceStep(id: number, updates: Partial<InsertSequenceStep>): Promise<SequenceStep>;
+  deleteSequenceStep(id: number): Promise<void>;
+
+  listSequenceEnrollments(sequenceId?: number): Promise<SequenceEnrollment[]>;
+  createSequenceEnrollment(input: InsertSequenceEnrollment): Promise<SequenceEnrollment>;
+  updateSequenceEnrollment(id: number, updates: Partial<InsertSequenceEnrollment>): Promise<SequenceEnrollment>;
+
+  listDedupReviews(entityType?: string, workspaceId?: number | null): Promise<DedupReview[]>;
+  getDedupReview(id: number): Promise<DedupReview | undefined>;
+  createDedupReview(input: InsertDedupReview): Promise<DedupReview>;
+  updateDedupReview(id: number, updates: Partial<InsertDedupReview>): Promise<DedupReview>;
+
+  listLeadActivities(leadId: number): Promise<LeadActivity[]>;
+  createLeadActivity(input: InsertLeadActivity): Promise<LeadActivity>;
+
+  listLeadScores(leadId: number): Promise<LeadScore[]>;
+  createLeadScore(input: InsertLeadScore): Promise<LeadScore>;
+
+  listEnrichmentJobs(entityType?: string, workspaceId?: number | null): Promise<EnrichmentJob[]>;
+  getEnrichmentJob(id: number): Promise<EnrichmentJob | undefined>;
+  createEnrichmentJob(input: InsertEnrichmentJob): Promise<EnrichmentJob>;
+  updateEnrichmentJob(id: number, updates: Partial<InsertEnrichmentJob>): Promise<EnrichmentJob>;
+
+  listIntegrationLogs(integrationName?: string, workspaceId?: number | null): Promise<IntegrationLog[]>;
+  createIntegrationLog(input: InsertIntegrationLog): Promise<IntegrationLog>;
+
+  listEmailAccounts(userId?: string, workspaceId?: number | null): Promise<EmailAccount[]>;
+  getEmailAccount(id: number): Promise<EmailAccount | undefined>;
+  createEmailAccount(input: InsertEmailAccount): Promise<EmailAccount>;
+  updateEmailAccount(id: number, updates: Partial<InsertEmailAccount>): Promise<EmailAccount>;
+  deleteEmailAccount(id: number): Promise<void>;
+
+  listCalendarConnections(userId?: string, workspaceId?: number | null): Promise<CalendarConnection[]>;
+  getCalendarConnection(id: number): Promise<CalendarConnection | undefined>;
+  createCalendarConnection(input: InsertCalendarConnection): Promise<CalendarConnection>;
+  updateCalendarConnection(id: number, updates: Partial<InsertCalendarConnection>): Promise<CalendarConnection>;
+  deleteCalendarConnection(id: number): Promise<void>;
+
+  listSnippets(workspaceId?: number | null): Promise<SnippetRecord[]>;
+  getSnippet(id: number): Promise<SnippetRecord | undefined>;
+  createSnippet(input: InsertSnippet): Promise<SnippetRecord>;
+  updateSnippet(id: number, updates: Partial<InsertSnippet>): Promise<SnippetRecord>;
+  deleteSnippet(id: number): Promise<void>;
+
+  listMeetingSchedulerLinks(workspaceId?: number | null): Promise<MeetingSchedulerLink[]>;
+  getMeetingSchedulerLink(id: number): Promise<MeetingSchedulerLink | undefined>;
+  createMeetingSchedulerLink(input: InsertMeetingSchedulerLink): Promise<MeetingSchedulerLink>;
+  updateMeetingSchedulerLink(id: number, updates: Partial<InsertMeetingSchedulerLink>): Promise<MeetingSchedulerLink>;
+  deleteMeetingSchedulerLink(id: number): Promise<void>;
+
+  listMeetingBookings(schedulerLinkId?: number): Promise<MeetingBooking[]>;
+  getMeetingBooking(id: number): Promise<MeetingBooking | undefined>;
+  createMeetingBooking(input: InsertMeetingBooking): Promise<MeetingBooking>;
+  updateMeetingBooking(id: number, updates: Partial<InsertMeetingBooking>): Promise<MeetingBooking>;
+
+  listProducts(workspaceId?: number | null): Promise<ProductRecord[]>;
+  getProduct(id: number): Promise<ProductRecord | undefined>;
+  createProduct(input: InsertProduct): Promise<ProductRecord>;
+  updateProduct(id: number, updates: Partial<InsertProduct>): Promise<ProductRecord>;
+  deleteProduct(id: number): Promise<void>;
+
+  listDealProducts(dealId: number): Promise<DealProduct[]>;
+  createDealProduct(input: InsertDealProduct): Promise<DealProduct>;
+  updateDealProduct(id: number, updates: Partial<InsertDealProduct>): Promise<DealProduct>;
+  deleteDealProduct(id: number): Promise<void>;
+
+  listSavedFilters(entityType?: string, workspaceId?: number | null): Promise<SavedFilter[]>;
+  getSavedFilter(id: number): Promise<SavedFilter | undefined>;
+  createSavedFilter(input: InsertSavedFilter): Promise<SavedFilter>;
+  updateSavedFilter(id: number, updates: Partial<InsertSavedFilter>): Promise<SavedFilter>;
+  deleteSavedFilter(id: number): Promise<void>;
+
+  listTeams(workspaceId?: number | null): Promise<Team[]>;
+  getTeam(id: number): Promise<Team | undefined>;
+  createTeam(input: InsertTeam): Promise<Team>;
+  updateTeam(id: number, updates: Partial<InsertTeam>): Promise<Team>;
+  deleteTeam(id: number): Promise<void>;
+
+  listTeamMembers(teamId: number): Promise<TeamMember[]>;
+  createTeamMember(input: InsertTeamMember): Promise<TeamMember>;
+  deleteTeamMember(id: number): Promise<void>;
+
+  listActivityTypes(workspaceId?: number | null): Promise<ActivityType[]>;
+  getActivityType(id: number): Promise<ActivityType | undefined>;
+  createActivityType(input: InsertActivityType): Promise<ActivityType>;
+  updateActivityType(id: number, updates: Partial<InsertActivityType>): Promise<ActivityType>;
+  deleteActivityType(id: number): Promise<void>;
+
+  listNotes(entityType: string, entityId: number): Promise<NoteRecord[]>;
+  getNote(id: number): Promise<NoteRecord | undefined>;
+  createNote(input: InsertNote): Promise<NoteRecord>;
+  updateNote(id: number, updates: Partial<InsertNote>): Promise<NoteRecord>;
+  deleteNote(id: number): Promise<void>;
+
+  listAutomationHistory(workflowId?: number, workspaceId?: number | null): Promise<AutomationHistory[]>;
+  createAutomationHistoryEntry(input: InsertAutomationHistory): Promise<AutomationHistory>;
+
+  listJourneyEnrollments(journeyId?: number): Promise<JourneyEnrollment[]>;
+  getJourneyEnrollment(id: number): Promise<JourneyEnrollment | undefined>;
+  createJourneyEnrollment(input: InsertJourneyEnrollment): Promise<JourneyEnrollment>;
+  updateJourneyEnrollment(id: number, updates: Partial<InsertJourneyEnrollment>): Promise<JourneyEnrollment>;
+
+  listAudienceSegments(workspaceId?: number | null): Promise<AudienceSegment[]>;
+  getAudienceSegment(id: number): Promise<AudienceSegment | undefined>;
+  createAudienceSegment(input: InsertAudienceSegment): Promise<AudienceSegment>;
+  updateAudienceSegment(id: number, updates: Partial<InsertAudienceSegment>): Promise<AudienceSegment>;
+  deleteAudienceSegment(id: number): Promise<void>;
+
+  listPaymentLinks(workspaceId?: number | null): Promise<PaymentLink[]>;
+  getPaymentLink(id: number): Promise<PaymentLink | undefined>;
+  createPaymentLink(input: InsertPaymentLink): Promise<PaymentLink>;
+  updatePaymentLink(id: number, updates: Partial<InsertPaymentLink>): Promise<PaymentLink>;
+  deletePaymentLink(id: number): Promise<void>;
+
+  listAssociationLabels(workspaceId?: number | null): Promise<AssociationLabel[]>;
+  createAssociationLabel(input: InsertAssociationLabel): Promise<AssociationLabel>;
+  deleteAssociationLabel(id: number): Promise<void>;
+
+  listRecordFollowers(entityType: string, entityId: number): Promise<RecordFollower[]>;
+  createRecordFollower(input: InsertRecordFollower): Promise<RecordFollower>;
+  deleteRecordFollower(id: number): Promise<void>;
+
+  listSubscriptionPreferences(contactId: number): Promise<SubscriptionPreference[]>;
+  createSubscriptionPreference(input: InsertSubscriptionPreference): Promise<SubscriptionPreference>;
+  updateSubscriptionPreference(id: number, updates: Partial<InsertSubscriptionPreference>): Promise<SubscriptionPreference>;
+
+  listMarketingStatuses(contactId: number): Promise<MarketingStatusRecord[]>;
+  createMarketingStatus(input: InsertMarketingStatus): Promise<MarketingStatusRecord>;
+  updateMarketingStatus(id: number, updates: Partial<InsertMarketingStatus>): Promise<MarketingStatusRecord>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -897,7 +1160,10 @@ export class DatabaseStorage implements IStorage {
   async listSysLifecycleStages(): Promise<SysLifecycleStage[]> { return await db.select().from(sysLifecycleStages).orderBy(sysLifecycleStages.sortOrder); }
   async createSysLifecycleStage(input: any): Promise<SysLifecycleStage> { const [row] = await db.insert(sysLifecycleStages).values(input).returning(); return row; }
   async listSysDealStages(): Promise<SysDealStage[]> { return await db.select().from(sysDealStages).orderBy(sysDealStages.sortOrder); }
+  async getSysDealStage(id: number): Promise<SysDealStage | undefined> { const [row] = await db.select().from(sysDealStages).where(eq(sysDealStages.id, id)); return row; }
   async createSysDealStage(input: any): Promise<SysDealStage> { const [row] = await db.insert(sysDealStages).values(input).returning(); return row; }
+  async updateSysDealStage(id: number, updates: any): Promise<SysDealStage> { const [row] = await db.update(sysDealStages).set(updates).where(eq(sysDealStages.id, id)).returning(); return row; }
+  async deleteSysDealStage(id: number): Promise<void> { await db.delete(sysDealStages).where(eq(sysDealStages.id, id)); }
   async listSysEventTypes(): Promise<SysEventType[]> { return await db.select().from(sysEventTypes); }
   async createSysEventType(input: any): Promise<SysEventType> { const [row] = await db.insert(sysEventTypes).values(input).returning(); return row; }
   async listSysSourceSystems(): Promise<SysSourceSystem[]> { return await db.select().from(sysSourceSystems); }
@@ -2076,6 +2342,687 @@ export class DatabaseStorage implements IStorage {
   }
   async acceptInvite(token: string, acceptedAt: Date): Promise<WorkspaceInvite> {
     const [row] = await db.update(workspaceInvites).set({ acceptedAt }).where(eq(workspaceInvites.token, token)).returning();
+    return row;
+  }
+
+  async listDocuments(workspaceId?: number | null): Promise<Document[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(documents.workspaceId, workspaceId));
+    return await db.select().from(documents).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(documents.createdAt));
+  }
+  async getDocument(id: number): Promise<Document | undefined> {
+    const [row] = await db.select().from(documents).where(eq(documents.id, id));
+    return row;
+  }
+  async createDocument(input: InsertDocument): Promise<Document> {
+    const [row] = await db.insert(documents).values(input).returning();
+    return row;
+  }
+  async updateDocument(id: number, updates: Partial<InsertDocument>): Promise<Document> {
+    const [row] = await db.update(documents).set({ ...updates, updatedAt: new Date() }).where(eq(documents.id, id)).returning();
+    return row;
+  }
+  async deleteDocument(id: number): Promise<void> {
+    await db.delete(documents).where(eq(documents.id, id));
+  }
+
+  async listDocumentAssociations(documentId: number): Promise<DocumentAssociation[]> {
+    return await db.select().from(documentAssociations).where(eq(documentAssociations.documentId, documentId));
+  }
+  async createDocumentAssociation(input: InsertDocumentAssociation): Promise<DocumentAssociation> {
+    const [row] = await db.insert(documentAssociations).values(input).returning();
+    return row;
+  }
+  async deleteDocumentAssociation(id: number): Promise<void> {
+    await db.delete(documentAssociations).where(eq(documentAssociations.id, id));
+  }
+
+  async listDocumentViews(documentId: number): Promise<DocumentView[]> {
+    return await db.select().from(documentViews).where(eq(documentViews.documentId, documentId));
+  }
+  async createDocumentView(input: InsertDocumentView): Promise<DocumentView> {
+    const [row] = await db.insert(documentViews).values(input).returning();
+    return row;
+  }
+
+  async listDocumentSignatures(documentId: number): Promise<DocumentSignature[]> {
+    return await db.select().from(documentSignatures).where(eq(documentSignatures.documentId, documentId));
+  }
+  async getDocumentSignature(id: number): Promise<DocumentSignature | undefined> {
+    const [row] = await db.select().from(documentSignatures).where(eq(documentSignatures.id, id));
+    return row;
+  }
+  async createDocumentSignature(input: InsertDocumentSignature): Promise<DocumentSignature> {
+    const [row] = await db.insert(documentSignatures).values(input).returning();
+    return row;
+  }
+  async updateDocumentSignature(id: number, updates: Partial<InsertDocumentSignature>): Promise<DocumentSignature> {
+    const [row] = await db.update(documentSignatures).set(updates).where(eq(documentSignatures.id, id)).returning();
+    return row;
+  }
+
+  async listPropertyGroups(entityType?: string, workspaceId?: number | null): Promise<PropertyGroup[]> {
+    const conditions: any[] = [];
+    if (entityType) conditions.push(eq(propertyGroups.entityType, entityType));
+    if (workspaceId != null) conditions.push(eq(propertyGroups.workspaceId, workspaceId));
+    return await db.select().from(propertyGroups).where(conditions.length ? and(...conditions) : undefined);
+  }
+  async createPropertyGroup(input: InsertPropertyGroup): Promise<PropertyGroup> {
+    const [row] = await db.insert(propertyGroups).values(input).returning();
+    return row;
+  }
+  async deletePropertyGroup(id: number): Promise<void> {
+    await db.delete(propertyGroups).where(eq(propertyGroups.id, id));
+  }
+
+  async listCustomProperties(entityType?: string, workspaceId?: number | null): Promise<CustomProperty[]> {
+    const conditions: any[] = [];
+    if (entityType) conditions.push(eq(customProperties.entityType, entityType));
+    if (workspaceId != null) conditions.push(eq(customProperties.workspaceId, workspaceId));
+    return await db.select().from(customProperties).where(conditions.length ? and(...conditions) : undefined);
+  }
+  async getCustomProperty(id: number): Promise<CustomProperty | undefined> {
+    const [row] = await db.select().from(customProperties).where(eq(customProperties.id, id));
+    return row;
+  }
+  async createCustomProperty(input: InsertCustomProperty): Promise<CustomProperty> {
+    const [row] = await db.insert(customProperties).values(input).returning();
+    return row;
+  }
+  async updateCustomProperty(id: number, updates: Partial<InsertCustomProperty>): Promise<CustomProperty> {
+    const [row] = await db.update(customProperties).set({ ...updates, updatedAt: new Date() }).where(eq(customProperties.id, id)).returning();
+    return row;
+  }
+  async deleteCustomProperty(id: number): Promise<void> {
+    await db.delete(customProperties).where(eq(customProperties.id, id));
+  }
+
+  async listPropertyValues(entityType: string, entityId: number): Promise<PropertyValue[]> {
+    return await db.select().from(propertyValues).where(and(eq(propertyValues.entityType, entityType), eq(propertyValues.entityId, entityId)));
+  }
+  async createPropertyValue(input: InsertPropertyValue): Promise<PropertyValue> {
+    const [row] = await db.insert(propertyValues).values(input).returning();
+    return row;
+  }
+  async updatePropertyValue(id: number, updates: Partial<InsertPropertyValue>): Promise<PropertyValue> {
+    const [row] = await db.update(propertyValues).set({ ...updates, updatedAt: new Date() }).where(eq(propertyValues.id, id)).returning();
+    return row;
+  }
+  async deletePropertyValue(id: number): Promise<void> {
+    await db.delete(propertyValues).where(eq(propertyValues.id, id));
+  }
+
+  async listTemplates(workspaceId?: number | null): Promise<Template[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(templates.workspaceId, workspaceId));
+    return await db.select().from(templates).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(templates.createdAt));
+  }
+  async getTemplate(id: number): Promise<Template | undefined> {
+    const [row] = await db.select().from(templates).where(eq(templates.id, id));
+    return row;
+  }
+  async createTemplate(input: InsertTemplate): Promise<Template> {
+    const [row] = await db.insert(templates).values(input).returning();
+    return row;
+  }
+  async updateTemplate(id: number, updates: Partial<InsertTemplate>): Promise<Template> {
+    const [row] = await db.update(templates).set({ ...updates, updatedAt: new Date() }).where(eq(templates.id, id)).returning();
+    return row;
+  }
+  async deleteTemplate(id: number): Promise<void> {
+    await db.delete(templates).where(eq(templates.id, id));
+  }
+
+  async listTemplateVersions(templateId: number): Promise<TemplateVersion[]> {
+    return await db.select().from(templateVersions).where(eq(templateVersions.templateId, templateId)).orderBy(desc(templateVersions.version));
+  }
+  async createTemplateVersion(input: InsertTemplateVersion): Promise<TemplateVersion> {
+    const [row] = await db.insert(templateVersions).values(input).returning();
+    return row;
+  }
+
+  async listTemplateUsage(templateId: number): Promise<TemplateUsage[]> {
+    return await db.select().from(templateUsage).where(eq(templateUsage.templateId, templateId));
+  }
+  async createTemplateUsage(input: InsertTemplateUsage): Promise<TemplateUsage> {
+    const [row] = await db.insert(templateUsage).values(input).returning();
+    return row;
+  }
+
+  async listPlaybooks(workspaceId?: number | null): Promise<Playbook[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(playbooks.workspaceId, workspaceId));
+    return await db.select().from(playbooks).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(playbooks.createdAt));
+  }
+  async getPlaybook(id: number): Promise<Playbook | undefined> {
+    const [row] = await db.select().from(playbooks).where(eq(playbooks.id, id));
+    return row;
+  }
+  async createPlaybook(input: InsertPlaybook): Promise<Playbook> {
+    const [row] = await db.insert(playbooks).values(input).returning();
+    return row;
+  }
+  async updatePlaybook(id: number, updates: Partial<InsertPlaybook>): Promise<Playbook> {
+    const [row] = await db.update(playbooks).set({ ...updates, updatedAt: new Date() }).where(eq(playbooks.id, id)).returning();
+    return row;
+  }
+  async deletePlaybook(id: number): Promise<void> {
+    await db.delete(playbooks).where(eq(playbooks.id, id));
+  }
+
+  async listPlaybookSteps2(playbookId: number): Promise<PlaybookStep[]> {
+    return await db.select().from(playbookSteps).where(eq(playbookSteps.playbookId, playbookId)).orderBy(playbookSteps.stepOrder);
+  }
+  async getPlaybookStep2(id: number): Promise<PlaybookStep | undefined> {
+    const [row] = await db.select().from(playbookSteps).where(eq(playbookSteps.id, id));
+    return row;
+  }
+  async createPlaybookStep2(input: InsertPlaybookStep): Promise<PlaybookStep> {
+    const [row] = await db.insert(playbookSteps).values(input).returning();
+    return row;
+  }
+  async updatePlaybookStep2(id: number, updates: Partial<InsertPlaybookStep>): Promise<PlaybookStep> {
+    const [row] = await db.update(playbookSteps).set(updates).where(eq(playbookSteps.id, id)).returning();
+    return row;
+  }
+  async deletePlaybookStep2(id: number): Promise<void> {
+    await db.delete(playbookSteps).where(eq(playbookSteps.id, id));
+  }
+
+  async listPlaybookEnrollments(playbookId?: number): Promise<PlaybookEnrollment[]> {
+    const conditions: any[] = [];
+    if (playbookId != null) conditions.push(eq(playbookEnrollments.playbookId, playbookId));
+    return await db.select().from(playbookEnrollments).where(conditions.length ? and(...conditions) : undefined);
+  }
+  async getPlaybookEnrollment(id: number): Promise<PlaybookEnrollment | undefined> {
+    const [row] = await db.select().from(playbookEnrollments).where(eq(playbookEnrollments.id, id));
+    return row;
+  }
+  async createPlaybookEnrollment(input: InsertPlaybookEnrollment): Promise<PlaybookEnrollment> {
+    const [row] = await db.insert(playbookEnrollments).values(input).returning();
+    return row;
+  }
+  async updatePlaybookEnrollment(id: number, updates: Partial<InsertPlaybookEnrollment>): Promise<PlaybookEnrollment> {
+    const [row] = await db.update(playbookEnrollments).set(updates).where(eq(playbookEnrollments.id, id)).returning();
+    return row;
+  }
+  async deletePlaybookEnrollment(id: number): Promise<void> {
+    await db.delete(playbookEnrollments).where(eq(playbookEnrollments.id, id));
+  }
+
+  async listPlaybookStepCompletions(enrollmentId: number): Promise<PlaybookStepCompletion[]> {
+    return await db.select().from(playbookStepCompletions).where(eq(playbookStepCompletions.enrollmentId, enrollmentId));
+  }
+  async createPlaybookStepCompletion(input: InsertPlaybookStepCompletion): Promise<PlaybookStepCompletion> {
+    const [row] = await db.insert(playbookStepCompletions).values(input).returning();
+    return row;
+  }
+
+  async listSequences(workspaceId?: number | null): Promise<Sequence[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(sequences.workspaceId, workspaceId));
+    return await db.select().from(sequences).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(sequences.createdAt));
+  }
+  async getSequence(id: number): Promise<Sequence | undefined> {
+    const [row] = await db.select().from(sequences).where(eq(sequences.id, id));
+    return row;
+  }
+  async createSequence(input: InsertSequence): Promise<Sequence> {
+    const [row] = await db.insert(sequences).values(input).returning();
+    return row;
+  }
+  async updateSequence(id: number, updates: Partial<InsertSequence>): Promise<Sequence> {
+    const [row] = await db.update(sequences).set({ ...updates, updatedAt: new Date() }).where(eq(sequences.id, id)).returning();
+    return row;
+  }
+  async deleteSequence(id: number): Promise<void> {
+    await db.delete(sequences).where(eq(sequences.id, id));
+  }
+
+  async listSequenceSteps(sequenceId: number): Promise<SequenceStep[]> {
+    return await db.select().from(sequenceSteps).where(eq(sequenceSteps.sequenceId, sequenceId)).orderBy(sequenceSteps.stepOrder);
+  }
+  async createSequenceStep(input: InsertSequenceStep): Promise<SequenceStep> {
+    const [row] = await db.insert(sequenceSteps).values(input).returning();
+    return row;
+  }
+  async updateSequenceStep(id: number, updates: Partial<InsertSequenceStep>): Promise<SequenceStep> {
+    const [row] = await db.update(sequenceSteps).set(updates).where(eq(sequenceSteps.id, id)).returning();
+    return row;
+  }
+  async deleteSequenceStep(id: number): Promise<void> {
+    await db.delete(sequenceSteps).where(eq(sequenceSteps.id, id));
+  }
+
+  async listSequenceEnrollments(sequenceId?: number): Promise<SequenceEnrollment[]> {
+    const conditions: any[] = [];
+    if (sequenceId != null) conditions.push(eq(sequenceEnrollments.sequenceId, sequenceId));
+    return await db.select().from(sequenceEnrollments).where(conditions.length ? and(...conditions) : undefined);
+  }
+  async createSequenceEnrollment(input: InsertSequenceEnrollment): Promise<SequenceEnrollment> {
+    const [row] = await db.insert(sequenceEnrollments).values(input).returning();
+    return row;
+  }
+  async updateSequenceEnrollment(id: number, updates: Partial<InsertSequenceEnrollment>): Promise<SequenceEnrollment> {
+    const [row] = await db.update(sequenceEnrollments).set(updates).where(eq(sequenceEnrollments.id, id)).returning();
+    return row;
+  }
+
+  async listDedupReviews(entityType?: string, workspaceId?: number | null): Promise<DedupReview[]> {
+    const conditions: any[] = [];
+    if (entityType) conditions.push(eq(dedupReviews.entityType, entityType));
+    if (workspaceId != null) conditions.push(eq(dedupReviews.workspaceId, workspaceId));
+    return await db.select().from(dedupReviews).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(dedupReviews.createdAt));
+  }
+  async getDedupReview(id: number): Promise<DedupReview | undefined> {
+    const [row] = await db.select().from(dedupReviews).where(eq(dedupReviews.id, id));
+    return row;
+  }
+  async createDedupReview(input: InsertDedupReview): Promise<DedupReview> {
+    const [row] = await db.insert(dedupReviews).values(input).returning();
+    return row;
+  }
+  async updateDedupReview(id: number, updates: Partial<InsertDedupReview>): Promise<DedupReview> {
+    const [row] = await db.update(dedupReviews).set(updates).where(eq(dedupReviews.id, id)).returning();
+    return row;
+  }
+
+  async listLeadActivities(leadId: number): Promise<LeadActivity[]> {
+    return await db.select().from(leadActivities).where(eq(leadActivities.leadId, leadId)).orderBy(desc(leadActivities.createdAt));
+  }
+  async createLeadActivity(input: InsertLeadActivity): Promise<LeadActivity> {
+    const [row] = await db.insert(leadActivities).values(input).returning();
+    return row;
+  }
+
+  async listLeadScores(leadId: number): Promise<LeadScore[]> {
+    return await db.select().from(leadScores).where(eq(leadScores.leadId, leadId)).orderBy(desc(leadScores.scoredAt));
+  }
+  async createLeadScore(input: InsertLeadScore): Promise<LeadScore> {
+    const [row] = await db.insert(leadScores).values(input).returning();
+    return row;
+  }
+
+  async listEnrichmentJobs(entityType?: string, workspaceId?: number | null): Promise<EnrichmentJob[]> {
+    const conditions: any[] = [];
+    if (entityType) conditions.push(eq(enrichmentJobs.entityType, entityType));
+    if (workspaceId != null) conditions.push(eq(enrichmentJobs.workspaceId, workspaceId));
+    return await db.select().from(enrichmentJobs).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(enrichmentJobs.createdAt));
+  }
+  async getEnrichmentJob(id: number): Promise<EnrichmentJob | undefined> {
+    const [row] = await db.select().from(enrichmentJobs).where(eq(enrichmentJobs.id, id));
+    return row;
+  }
+  async createEnrichmentJob(input: InsertEnrichmentJob): Promise<EnrichmentJob> {
+    const [row] = await db.insert(enrichmentJobs).values(input).returning();
+    return row;
+  }
+  async updateEnrichmentJob(id: number, updates: Partial<InsertEnrichmentJob>): Promise<EnrichmentJob> {
+    const [row] = await db.update(enrichmentJobs).set(updates).where(eq(enrichmentJobs.id, id)).returning();
+    return row;
+  }
+
+  async listIntegrationLogs(integrationName?: string, workspaceId?: number | null): Promise<IntegrationLog[]> {
+    const conditions: any[] = [];
+    if (integrationName) conditions.push(eq(integrationLogs.integrationName, integrationName));
+    if (workspaceId != null) conditions.push(eq(integrationLogs.workspaceId, workspaceId));
+    return await db.select().from(integrationLogs).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(integrationLogs.createdAt));
+  }
+  async createIntegrationLog(input: InsertIntegrationLog): Promise<IntegrationLog> {
+    const [row] = await db.insert(integrationLogs).values(input).returning();
+    return row;
+  }
+
+  async listEmailAccounts(userId?: string, workspaceId?: number | null): Promise<EmailAccount[]> {
+    const conditions: any[] = [];
+    if (userId) conditions.push(eq(emailAccounts.userId, userId));
+    if (workspaceId != null) conditions.push(eq(emailAccounts.workspaceId, workspaceId));
+    return await db.select().from(emailAccounts).where(conditions.length ? and(...conditions) : undefined);
+  }
+  async getEmailAccount(id: number): Promise<EmailAccount | undefined> {
+    const [row] = await db.select().from(emailAccounts).where(eq(emailAccounts.id, id));
+    return row;
+  }
+  async createEmailAccount(input: InsertEmailAccount): Promise<EmailAccount> {
+    const [row] = await db.insert(emailAccounts).values(input).returning();
+    return row;
+  }
+  async updateEmailAccount(id: number, updates: Partial<InsertEmailAccount>): Promise<EmailAccount> {
+    const [row] = await db.update(emailAccounts).set(updates).where(eq(emailAccounts.id, id)).returning();
+    return row;
+  }
+  async deleteEmailAccount(id: number): Promise<void> {
+    await db.delete(emailAccounts).where(eq(emailAccounts.id, id));
+  }
+
+  async listCalendarConnections(userId?: string, workspaceId?: number | null): Promise<CalendarConnection[]> {
+    const conditions: any[] = [];
+    if (userId) conditions.push(eq(calendarConnections.userId, userId));
+    if (workspaceId != null) conditions.push(eq(calendarConnections.workspaceId, workspaceId));
+    return await db.select().from(calendarConnections).where(conditions.length ? and(...conditions) : undefined);
+  }
+  async getCalendarConnection(id: number): Promise<CalendarConnection | undefined> {
+    const [row] = await db.select().from(calendarConnections).where(eq(calendarConnections.id, id));
+    return row;
+  }
+  async createCalendarConnection(input: InsertCalendarConnection): Promise<CalendarConnection> {
+    const [row] = await db.insert(calendarConnections).values(input).returning();
+    return row;
+  }
+  async updateCalendarConnection(id: number, updates: Partial<InsertCalendarConnection>): Promise<CalendarConnection> {
+    const [row] = await db.update(calendarConnections).set(updates).where(eq(calendarConnections.id, id)).returning();
+    return row;
+  }
+  async deleteCalendarConnection(id: number): Promise<void> {
+    await db.delete(calendarConnections).where(eq(calendarConnections.id, id));
+  }
+
+  async listSnippets(workspaceId?: number | null): Promise<SnippetRecord[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(snippets.workspaceId, workspaceId));
+    return await db.select().from(snippets).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(snippets.createdAt));
+  }
+  async getSnippet(id: number): Promise<SnippetRecord | undefined> {
+    const [row] = await db.select().from(snippets).where(eq(snippets.id, id));
+    return row;
+  }
+  async createSnippet(input: InsertSnippet): Promise<SnippetRecord> {
+    const [row] = await db.insert(snippets).values(input).returning();
+    return row;
+  }
+  async updateSnippet(id: number, updates: Partial<InsertSnippet>): Promise<SnippetRecord> {
+    const [row] = await db.update(snippets).set({ ...updates, updatedAt: new Date() }).where(eq(snippets.id, id)).returning();
+    return row;
+  }
+  async deleteSnippet(id: number): Promise<void> {
+    await db.delete(snippets).where(eq(snippets.id, id));
+  }
+
+  async listMeetingSchedulerLinks(workspaceId?: number | null): Promise<MeetingSchedulerLink[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(meetingSchedulerLinks.workspaceId, workspaceId));
+    return await db.select().from(meetingSchedulerLinks).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(meetingSchedulerLinks.createdAt));
+  }
+  async getMeetingSchedulerLink(id: number): Promise<MeetingSchedulerLink | undefined> {
+    const [row] = await db.select().from(meetingSchedulerLinks).where(eq(meetingSchedulerLinks.id, id));
+    return row;
+  }
+  async createMeetingSchedulerLink(input: InsertMeetingSchedulerLink): Promise<MeetingSchedulerLink> {
+    const [row] = await db.insert(meetingSchedulerLinks).values(input).returning();
+    return row;
+  }
+  async updateMeetingSchedulerLink(id: number, updates: Partial<InsertMeetingSchedulerLink>): Promise<MeetingSchedulerLink> {
+    const [row] = await db.update(meetingSchedulerLinks).set({ ...updates, updatedAt: new Date() }).where(eq(meetingSchedulerLinks.id, id)).returning();
+    return row;
+  }
+  async deleteMeetingSchedulerLink(id: number): Promise<void> {
+    await db.delete(meetingSchedulerLinks).where(eq(meetingSchedulerLinks.id, id));
+  }
+
+  async listMeetingBookings(schedulerLinkId?: number): Promise<MeetingBooking[]> {
+    const conditions: any[] = [];
+    if (schedulerLinkId != null) conditions.push(eq(meetingBookings.schedulerLinkId, schedulerLinkId));
+    return await db.select().from(meetingBookings).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(meetingBookings.createdAt));
+  }
+  async getMeetingBooking(id: number): Promise<MeetingBooking | undefined> {
+    const [row] = await db.select().from(meetingBookings).where(eq(meetingBookings.id, id));
+    return row;
+  }
+  async createMeetingBooking(input: InsertMeetingBooking): Promise<MeetingBooking> {
+    const [row] = await db.insert(meetingBookings).values(input).returning();
+    return row;
+  }
+  async updateMeetingBooking(id: number, updates: Partial<InsertMeetingBooking>): Promise<MeetingBooking> {
+    const [row] = await db.update(meetingBookings).set(updates).where(eq(meetingBookings.id, id)).returning();
+    return row;
+  }
+
+  async listProducts(workspaceId?: number | null): Promise<ProductRecord[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(products.workspaceId, workspaceId));
+    return await db.select().from(products).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(products.createdAt));
+  }
+  async getProduct(id: number): Promise<ProductRecord | undefined> {
+    const [row] = await db.select().from(products).where(eq(products.id, id));
+    return row;
+  }
+  async createProduct(input: InsertProduct): Promise<ProductRecord> {
+    const [row] = await db.insert(products).values(input).returning();
+    return row;
+  }
+  async updateProduct(id: number, updates: Partial<InsertProduct>): Promise<ProductRecord> {
+    const [row] = await db.update(products).set({ ...updates, updatedAt: new Date() }).where(eq(products.id, id)).returning();
+    return row;
+  }
+  async deleteProduct(id: number): Promise<void> {
+    await db.delete(products).where(eq(products.id, id));
+  }
+
+  async listDealProducts(dealId: number): Promise<DealProduct[]> {
+    return await db.select().from(dealProducts).where(eq(dealProducts.dealId, dealId));
+  }
+  async createDealProduct(input: InsertDealProduct): Promise<DealProduct> {
+    const [row] = await db.insert(dealProducts).values(input).returning();
+    return row;
+  }
+  async updateDealProduct(id: number, updates: Partial<InsertDealProduct>): Promise<DealProduct> {
+    const [row] = await db.update(dealProducts).set(updates).where(eq(dealProducts.id, id)).returning();
+    return row;
+  }
+  async deleteDealProduct(id: number): Promise<void> {
+    await db.delete(dealProducts).where(eq(dealProducts.id, id));
+  }
+
+  async listSavedFilters(entityType?: string, workspaceId?: number | null): Promise<SavedFilter[]> {
+    const conditions: any[] = [];
+    if (entityType) conditions.push(eq(savedFilters.entityType, entityType));
+    if (workspaceId != null) conditions.push(eq(savedFilters.workspaceId, workspaceId));
+    return await db.select().from(savedFilters).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(savedFilters.createdAt));
+  }
+  async getSavedFilter(id: number): Promise<SavedFilter | undefined> {
+    const [row] = await db.select().from(savedFilters).where(eq(savedFilters.id, id));
+    return row;
+  }
+  async createSavedFilter(input: InsertSavedFilter): Promise<SavedFilter> {
+    const [row] = await db.insert(savedFilters).values(input).returning();
+    return row;
+  }
+  async updateSavedFilter(id: number, updates: Partial<InsertSavedFilter>): Promise<SavedFilter> {
+    const [row] = await db.update(savedFilters).set({ ...updates, updatedAt: new Date() }).where(eq(savedFilters.id, id)).returning();
+    return row;
+  }
+  async deleteSavedFilter(id: number): Promise<void> {
+    await db.delete(savedFilters).where(eq(savedFilters.id, id));
+  }
+
+  async listTeams(workspaceId?: number | null): Promise<Team[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(teams.workspaceId, workspaceId));
+    return await db.select().from(teams).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(teams.createdAt));
+  }
+  async getTeam(id: number): Promise<Team | undefined> {
+    const [row] = await db.select().from(teams).where(eq(teams.id, id));
+    return row;
+  }
+  async createTeam(input: InsertTeam): Promise<Team> {
+    const [row] = await db.insert(teams).values(input).returning();
+    return row;
+  }
+  async updateTeam(id: number, updates: Partial<InsertTeam>): Promise<Team> {
+    const [row] = await db.update(teams).set({ ...updates, updatedAt: new Date() }).where(eq(teams.id, id)).returning();
+    return row;
+  }
+  async deleteTeam(id: number): Promise<void> {
+    await db.delete(teams).where(eq(teams.id, id));
+  }
+
+  async listTeamMembers(teamId: number): Promise<TeamMember[]> {
+    return await db.select().from(teamMembers).where(eq(teamMembers.teamId, teamId));
+  }
+  async createTeamMember(input: InsertTeamMember): Promise<TeamMember> {
+    const [row] = await db.insert(teamMembers).values(input).returning();
+    return row;
+  }
+  async deleteTeamMember(id: number): Promise<void> {
+    await db.delete(teamMembers).where(eq(teamMembers.id, id));
+  }
+
+  async listActivityTypes(workspaceId?: number | null): Promise<ActivityType[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(activityTypes.workspaceId, workspaceId));
+    return await db.select().from(activityTypes).where(conditions.length ? and(...conditions) : undefined);
+  }
+  async getActivityType(id: number): Promise<ActivityType | undefined> {
+    const [row] = await db.select().from(activityTypes).where(eq(activityTypes.id, id));
+    return row;
+  }
+  async createActivityType(input: InsertActivityType): Promise<ActivityType> {
+    const [row] = await db.insert(activityTypes).values(input).returning();
+    return row;
+  }
+  async updateActivityType(id: number, updates: Partial<InsertActivityType>): Promise<ActivityType> {
+    const [row] = await db.update(activityTypes).set(updates).where(eq(activityTypes.id, id)).returning();
+    return row;
+  }
+  async deleteActivityType(id: number): Promise<void> {
+    await db.delete(activityTypes).where(eq(activityTypes.id, id));
+  }
+
+  async listNotes(entityType: string, entityId: number): Promise<NoteRecord[]> {
+    return await db.select().from(notes).where(and(eq(notes.entityType, entityType), eq(notes.entityId, entityId))).orderBy(desc(notes.createdAt));
+  }
+  async getNote(id: number): Promise<NoteRecord | undefined> {
+    const [row] = await db.select().from(notes).where(eq(notes.id, id));
+    return row;
+  }
+  async createNote(input: InsertNote): Promise<NoteRecord> {
+    const [row] = await db.insert(notes).values(input).returning();
+    return row;
+  }
+  async updateNote(id: number, updates: Partial<InsertNote>): Promise<NoteRecord> {
+    const [row] = await db.update(notes).set({ ...updates, updatedAt: new Date() }).where(eq(notes.id, id)).returning();
+    return row;
+  }
+  async deleteNote(id: number): Promise<void> {
+    await db.delete(notes).where(eq(notes.id, id));
+  }
+
+  async listAutomationHistory(workflowId?: number, workspaceId?: number | null): Promise<AutomationHistory[]> {
+    const conditions: any[] = [];
+    if (workflowId != null) conditions.push(eq(automationHistory.workflowId, workflowId));
+    if (workspaceId != null) conditions.push(eq(automationHistory.workspaceId, workspaceId));
+    return await db.select().from(automationHistory).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(automationHistory.createdAt));
+  }
+  async createAutomationHistoryEntry(input: InsertAutomationHistory): Promise<AutomationHistory> {
+    const [row] = await db.insert(automationHistory).values(input).returning();
+    return row;
+  }
+
+  async listJourneyEnrollments(journeyId?: number): Promise<JourneyEnrollment[]> {
+    const conditions: any[] = [];
+    if (journeyId != null) conditions.push(eq(journeyEnrollments.journeyId, journeyId));
+    return await db.select().from(journeyEnrollments).where(conditions.length ? and(...conditions) : undefined);
+  }
+  async getJourneyEnrollment(id: number): Promise<JourneyEnrollment | undefined> {
+    const [row] = await db.select().from(journeyEnrollments).where(eq(journeyEnrollments.id, id));
+    return row;
+  }
+  async createJourneyEnrollment(input: InsertJourneyEnrollment): Promise<JourneyEnrollment> {
+    const [row] = await db.insert(journeyEnrollments).values(input).returning();
+    return row;
+  }
+  async updateJourneyEnrollment(id: number, updates: Partial<InsertJourneyEnrollment>): Promise<JourneyEnrollment> {
+    const [row] = await db.update(journeyEnrollments).set(updates).where(eq(journeyEnrollments.id, id)).returning();
+    return row;
+  }
+
+  async listAudienceSegments(workspaceId?: number | null): Promise<AudienceSegment[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(audienceSegments.workspaceId, workspaceId));
+    return await db.select().from(audienceSegments).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(audienceSegments.createdAt));
+  }
+  async getAudienceSegment(id: number): Promise<AudienceSegment | undefined> {
+    const [row] = await db.select().from(audienceSegments).where(eq(audienceSegments.id, id));
+    return row;
+  }
+  async createAudienceSegment(input: InsertAudienceSegment): Promise<AudienceSegment> {
+    const [row] = await db.insert(audienceSegments).values(input).returning();
+    return row;
+  }
+  async updateAudienceSegment(id: number, updates: Partial<InsertAudienceSegment>): Promise<AudienceSegment> {
+    const [row] = await db.update(audienceSegments).set({ ...updates, updatedAt: new Date() }).where(eq(audienceSegments.id, id)).returning();
+    return row;
+  }
+  async deleteAudienceSegment(id: number): Promise<void> {
+    await db.delete(audienceSegments).where(eq(audienceSegments.id, id));
+  }
+
+  async listPaymentLinks(workspaceId?: number | null): Promise<PaymentLink[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(paymentLinks.workspaceId, workspaceId));
+    return await db.select().from(paymentLinks).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(paymentLinks.createdAt));
+  }
+  async getPaymentLink(id: number): Promise<PaymentLink | undefined> {
+    const [row] = await db.select().from(paymentLinks).where(eq(paymentLinks.id, id));
+    return row;
+  }
+  async createPaymentLink(input: InsertPaymentLink): Promise<PaymentLink> {
+    const [row] = await db.insert(paymentLinks).values(input).returning();
+    return row;
+  }
+  async updatePaymentLink(id: number, updates: Partial<InsertPaymentLink>): Promise<PaymentLink> {
+    const [row] = await db.update(paymentLinks).set({ ...updates, updatedAt: new Date() }).where(eq(paymentLinks.id, id)).returning();
+    return row;
+  }
+  async deletePaymentLink(id: number): Promise<void> {
+    await db.delete(paymentLinks).where(eq(paymentLinks.id, id));
+  }
+
+  async listAssociationLabels(workspaceId?: number | null): Promise<AssociationLabel[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(associationLabels.workspaceId, workspaceId));
+    return await db.select().from(associationLabels).where(conditions.length ? and(...conditions) : undefined);
+  }
+  async createAssociationLabel(input: InsertAssociationLabel): Promise<AssociationLabel> {
+    const [row] = await db.insert(associationLabels).values(input).returning();
+    return row;
+  }
+  async deleteAssociationLabel(id: number): Promise<void> {
+    await db.delete(associationLabels).where(eq(associationLabels.id, id));
+  }
+
+  async listRecordFollowers(entityType: string, entityId: number): Promise<RecordFollower[]> {
+    return await db.select().from(recordFollowers).where(and(eq(recordFollowers.entityType, entityType), eq(recordFollowers.entityId, entityId)));
+  }
+  async createRecordFollower(input: InsertRecordFollower): Promise<RecordFollower> {
+    const [row] = await db.insert(recordFollowers).values(input).returning();
+    return row;
+  }
+  async deleteRecordFollower(id: number): Promise<void> {
+    await db.delete(recordFollowers).where(eq(recordFollowers.id, id));
+  }
+
+  async listSubscriptionPreferences(contactId: number): Promise<SubscriptionPreference[]> {
+    return await db.select().from(subscriptionPreferences).where(eq(subscriptionPreferences.contactId, contactId));
+  }
+  async createSubscriptionPreference(input: InsertSubscriptionPreference): Promise<SubscriptionPreference> {
+    const [row] = await db.insert(subscriptionPreferences).values(input).returning();
+    return row;
+  }
+  async updateSubscriptionPreference(id: number, updates: Partial<InsertSubscriptionPreference>): Promise<SubscriptionPreference> {
+    const [row] = await db.update(subscriptionPreferences).set({ ...updates, updatedAt: new Date() }).where(eq(subscriptionPreferences.id, id)).returning();
+    return row;
+  }
+
+  async listMarketingStatuses(contactId: number): Promise<MarketingStatusRecord[]> {
+    return await db.select().from(marketingStatus).where(eq(marketingStatus.contactId, contactId));
+  }
+  async createMarketingStatus(input: InsertMarketingStatus): Promise<MarketingStatusRecord> {
+    const [row] = await db.insert(marketingStatus).values(input).returning();
+    return row;
+  }
+  async updateMarketingStatus(id: number, updates: Partial<InsertMarketingStatus>): Promise<MarketingStatusRecord> {
+    const [row] = await db.update(marketingStatus).set(updates).where(eq(marketingStatus.id, id)).returning();
     return row;
   }
 }
