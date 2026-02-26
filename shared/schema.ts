@@ -308,6 +308,7 @@ export const deals = pgTable(
     dealType: text("deal_type"),
     lossReason: text("loss_reason"),
     competitorAccountId: integer("competitor_account_id"),
+    lastActivityAt: timestamp("last_activity_at"),
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   },
@@ -734,6 +735,7 @@ export const activities = pgTable("activities", {
   isPinned: boolean("is_pinned").default(false),
   priority: text("priority"),
   assigneeId: integer("assignee_id"),
+  reminderMinutesBefore: integer("reminder_minutes_before"),
   updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 }, (t) => ({
   contactIdx: index("activities_contact_id_idx").on(t.contactId),
@@ -865,6 +867,7 @@ export const pipelines = pgTable("pipelines", {
   pipelineType: text("pipeline_type").default("sales"),
   brandId: integer("brand_id"),
   isDefault: boolean("is_default").default(false),
+  rottingDays: integer("rotting_days"),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 export const insertPipelineSchema = createInsertSchema(pipelines).omit({ id: true, createdAt: true });
@@ -1201,15 +1204,24 @@ export type AgentTrigger = typeof agentTriggers.$inferSelect;
 
 export const bookingLinks = pgTable("booking_links", {
   id: serial("id").primaryKey(),
+  title: text("title"),
+  slug: text("slug").unique(),
+  description: text("description"),
   assignedRepId: integer("assigned_rep_id"),
   provider: text("provider"),
   bookingUrl: text("booking_url"),
   meetingDuration: integer("meeting_duration"),
+  duration: integer("duration").default(30),
+  availableHours: jsonb("available_hours").$type<Record<string, string[]>>(),
+  bufferMinutes: integer("buffer_minutes").default(0),
+  isActive: boolean("is_active").default(true),
   totalBookings: integer("total_bookings").default(0),
+  graphNodeIri: text("graph_node_iri"),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 export const insertBookingLinkSchema = createInsertSchema(bookingLinks).omit({ id: true, createdAt: true });
 export type BookingLink = typeof bookingLinks.$inferSelect;
+export type CreateBookingLinkRequest = z.infer<typeof insertBookingLinkSchema>;
 
 export const eventsWebinars = pgTable("events_webinars", {
   id: serial("id").primaryKey(),
@@ -2094,6 +2106,202 @@ export type CallRecord = typeof callRecords.$inferSelect;
 export type CreateCallRecordRequest = z.infer<typeof insertCallRecordSchema>;
 
 // =========================
+// Pipedrive: Leads Inbox
+// =========================
+export const leads = pgTable("leads", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  personName: text("person_name"),
+  personEmail: text("person_email"),
+  personPhone: text("person_phone"),
+  organizationName: text("organization_name"),
+  source: text("source"),
+  sourceDetail: text("source_detail"),
+  value: text("value"),
+  currency: text("currency").default("USD"),
+  expectedCloseDate: timestamp("expected_close_date"),
+  labels: text("labels").array(),
+  notes: text("notes"),
+  ownerId: integer("owner_id"),
+  status: text("status").default("new").notNull(),
+  convertedDealId: integer("converted_deal_id").references(() => deals.id),
+  convertedAt: timestamp("converted_at"),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  statusIdx: index("leads_status_idx").on(t.status),
+}));
+export const insertLeadSchema = createInsertSchema(leads).omit({ id: true, createdAt: true, updatedAt: true });
+export type Lead = typeof leads.$inferSelect;
+export type CreateLeadRequest = z.infer<typeof insertLeadSchema>;
+
+// =========================
+// Pipedrive: Activity Reminders
+// =========================
+export const activityReminders = pgTable("activity_reminders", {
+  id: serial("id").primaryKey(),
+  activityId: integer("activity_id").references(() => activities.id).notNull(),
+  reminderAt: timestamp("reminder_at").notNull(),
+  status: text("status").default("pending").notNull(),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  activityIdx: index("activity_reminders_activity_idx").on(t.activityId),
+  statusIdx: index("activity_reminders_status_idx").on(t.status),
+}));
+export const insertActivityReminderSchema = createInsertSchema(activityReminders).omit({ id: true, createdAt: true });
+export type ActivityReminder = typeof activityReminders.$inferSelect;
+export type CreateActivityReminderRequest = z.infer<typeof insertActivityReminderSchema>;
+
+// =========================
+// Pipedrive: File Attachments
+// =========================
+export const fileAttachments = pgTable("file_attachments", {
+  id: serial("id").primaryKey(),
+  entityType: text("entity_type").notNull(),
+  entityId: integer("entity_id").notNull(),
+  fileName: text("file_name").notNull(),
+  fileSize: integer("file_size"),
+  mimeType: text("mime_type"),
+  fileUrl: text("file_url").notNull(),
+  uploadedBy: text("uploaded_by"),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  entityIdx: index("file_attachments_entity_idx").on(t.entityType, t.entityId),
+}));
+export const insertFileAttachmentSchema = createInsertSchema(fileAttachments).omit({ id: true, createdAt: true });
+export type FileAttachment = typeof fileAttachments.$inferSelect;
+export type CreateFileAttachmentRequest = z.infer<typeof insertFileAttachmentSchema>;
+
+// =========================
+// Pipedrive: Bookings (uses existing bookingLinks table)
+// =========================
+export const bookings = pgTable("bookings", {
+  id: serial("id").primaryKey(),
+  bookingLinkId: integer("booking_link_id").references(() => bookingLinks.id).notNull(),
+  guestName: text("guest_name").notNull(),
+  guestEmail: text("guest_email").notNull(),
+  startTime: timestamp("start_time").notNull(),
+  endTime: timestamp("end_time").notNull(),
+  status: text("status").default("confirmed").notNull(),
+  notes: text("notes"),
+  activityId: integer("activity_id").references(() => activities.id),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  linkIdx: index("bookings_link_idx").on(t.bookingLinkId),
+}));
+export const insertBookingSchema = createInsertSchema(bookings).omit({ id: true, createdAt: true });
+export type Booking = typeof bookings.$inferSelect;
+export type CreateBookingRequest = z.infer<typeof insertBookingSchema>;
+
+// =========================
+// Pipedrive: Sales Goals
+// =========================
+export const salesGoals = pgTable("sales_goals", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  type: text("type").notNull(),
+  targetValue: doublePrecision("target_value").notNull(),
+  currentValue: doublePrecision("current_value").default(0).notNull(),
+  period: text("period").notNull(),
+  periodStart: timestamp("period_start").notNull(),
+  periodEnd: timestamp("period_end").notNull(),
+  assigneeType: text("assignee_type").default("individual"),
+  assigneeId: integer("assignee_id"),
+  pipelineId: integer("pipeline_id"),
+  activityType: text("activity_type"),
+  status: text("status").default("active").notNull(),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertSalesGoalSchema = createInsertSchema(salesGoals).omit({ id: true, createdAt: true, updatedAt: true });
+export type SalesGoal = typeof salesGoals.$inferSelect;
+export type CreateSalesGoalRequest = z.infer<typeof insertSalesGoalSchema>;
+
+// =========================
+// Pipedrive: Custom Activity Types
+// =========================
+export const customActivityTypes = pgTable("custom_activity_types", {
+  id: serial("id").primaryKey(),
+  name: text("name").unique().notNull(),
+  icon: text("icon"),
+  color: text("color"),
+  isDefault: boolean("is_default").default(false),
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertCustomActivityTypeSchema = createInsertSchema(customActivityTypes).omit({ id: true, createdAt: true });
+export type CustomActivityType = typeof customActivityTypes.$inferSelect;
+export type CreateCustomActivityTypeRequest = z.infer<typeof insertCustomActivityTypeSchema>;
+
+// =========================
+// Pipedrive: Webhooks
+// =========================
+export const webhooks = pgTable("webhooks", {
+  id: serial("id").primaryKey(),
+  url: text("url").notNull(),
+  events: text("events").array().notNull(),
+  secret: text("secret"),
+  isActive: boolean("is_active").default(true).notNull(),
+  lastTriggeredAt: timestamp("last_triggered_at"),
+  failCount: integer("fail_count").default(0).notNull(),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertWebhookSchema = createInsertSchema(webhooks).omit({ id: true, createdAt: true });
+export type Webhook = typeof webhooks.$inferSelect;
+export type CreateWebhookRequest = z.infer<typeof insertWebhookSchema>;
+
+export const webhookDeliveries = pgTable("webhook_deliveries", {
+  id: serial("id").primaryKey(),
+  webhookId: integer("webhook_id").references(() => webhooks.id).notNull(),
+  event: text("event").notNull(),
+  payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+  responseStatus: integer("response_status"),
+  responseBody: text("response_body"),
+  deliveredAt: timestamp("delivered_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  success: boolean("success").default(false),
+});
+export const insertWebhookDeliverySchema = createInsertSchema(webhookDeliveries).omit({ id: true });
+export type WebhookDelivery = typeof webhookDeliveries.$inferSelect;
+export type CreateWebhookDeliveryRequest = z.infer<typeof insertWebhookDeliverySchema>;
+
+// =========================
+// Pipedrive: Custom Reports & Dashboards
+// =========================
+export const customReports = pgTable("custom_reports", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description"),
+  reportType: text("report_type").notNull(),
+  chartType: text("chart_type").default("bar").notNull(),
+  filters: jsonb("filters").$type<Record<string, unknown>>().default({}).notNull(),
+  groupBy: text("group_by"),
+  metrics: text("metrics").array(),
+  isDefault: boolean("is_default").default(false),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertCustomReportSchema = createInsertSchema(customReports).omit({ id: true, createdAt: true, updatedAt: true });
+export type CustomReport = typeof customReports.$inferSelect;
+export type CreateCustomReportRequest = z.infer<typeof insertCustomReportSchema>;
+
+export const dashboards = pgTable("dashboards", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  layout: jsonb("layout").$type<Array<{reportId: number; position: number; size: string}>>().default([]).notNull(),
+  isDefault: boolean("is_default").default(false),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertDashboardSchema = createInsertSchema(dashboards).omit({ id: true, createdAt: true });
+export type Dashboard = typeof dashboards.$inferSelect;
+export type CreateDashboardRequest = z.infer<typeof insertDashboardSchema>;
+
+// =========================
 // 8-Domain OWL Node Types
 // =========================
 export const OWL_TYPES = [
@@ -2395,6 +2603,19 @@ export const OWL_TYPES = [
   // Apollo.io — Analytics
   "AnalyticsDashboard",
   "AnalyticsReport",
+  // Pipedrive — Leads & Pipeline
+  "Lead",
+  "CalendarEvent",
+  "ActivityReminder",
+  "FileAttachment",
+  "BookingLink",
+  "Booking",
+  "SalesGoal",
+  "CustomActivityType",
+  "Webhook",
+  "WebhookDelivery",
+  "CustomReport",
+  "PipedriveDashboard",
 ] as const;
 
 export type OwlType = (typeof OWL_TYPES)[number];
@@ -2407,19 +2628,20 @@ export const DOMAIN_GROUPS: Record<string, string[]> = {
   "Product Intelligence": ["Brand", "Product", "Module", "Feature", "PainPoint", "ValueClaim", "ProofPoint", "ProductNarrative", "UserJourney", "UserStory", "Epic", "Deliverable", "Issue", "FeatureDiscovery", "BusinessAnalysis", "BRD", "FSD", "InformationArchitecture", "UIScreen", "PricingModelRecord", "ValueClaimRecord", "FeatureRequirementRecord", "BacklogItemRecord", "ProductInsightRecord"],
   "Sales Intelligence": ["Interaction", "DiscoveryCall", "DemoCall", "Meeting", "CallLog", "Email", "Transcript", "Objection", "Rebuttal", "CompetitorMention", "DemoTrack", "DemoCliffMoment", "SalesMotion", "DiscoveryQuestion", "FeatureRequest", "BookingLinkRecord", "CustomerMeetingNoteRecord", "CustomerRecordingRecord", "CustomerFeedbackRecord"],
   "PMF Layer": ["ICP", "ICPSegment", "Persona", "BuyerRole", "PMFMatrixCell", "TargetingRule", "SegmentationLogic", "MessagingPillar", "AiAgentGuideline", "IntentTrigger", "PmfMatrixEntry", "PmfVariantRecord", "QualificationSlabRecord", "PersonaRecord", "SegmentRecord"],
-  "CRM Execution": ["FunnelStage", "Campaign", "Newsletter", "CampaignSequence", "SequenceStep", "PersonalizationContext", "ChannelExecution", "SendingDomain", "Email", "CallLog", "Deal", "DealStage", "EngagementEvent", "Qualification", "DomainDeliverability", "Contact", "FollowUpRule", "ContactScore", "Collateral", "Task", "Agent", "ActivityRecord", "CampaignStep", "CampaignRecipient", "PipelineRecord", "TerritoryRecord", "EmailDomainRecord", "ContentAssetRecord", "ContentVariantRecord", "ContractRecord", "RenewalRecord", "SupportTicketRecord", "AttributionTouchRecord", "SlaDefinitionRecord", "LinkedinMessageRecord", "WhatsappMessageRecord", "WebinarRecord", "TradeShowRecord", "ReferralProgramRecord", "SuppressionRecord", "NotificationRuleRecord", "PlaybookStageRecord", "StageTransitionRecord", "StageDependencyRecord"],
+  "CRM Execution": ["FunnelStage", "Campaign", "Newsletter", "CampaignSequence", "SequenceStep", "PersonalizationContext", "ChannelExecution", "SendingDomain", "Email", "CallLog", "Deal", "DealStage", "EngagementEvent", "Qualification", "DomainDeliverability", "Contact", "FollowUpRule", "ContactScore", "Collateral", "Task", "Agent", "ActivityRecord", "CampaignStep", "CampaignRecipient", "PipelineRecord", "TerritoryRecord", "EmailDomainRecord", "ContentAssetRecord", "ContentVariantRecord", "ContractRecord", "RenewalRecord", "SupportTicketRecord", "AttributionTouchRecord", "SlaDefinitionRecord", "LinkedinMessageRecord", "WhatsappMessageRecord", "WebinarRecord", "TradeShowRecord", "ReferralProgramRecord", "SuppressionRecord", "NotificationRuleRecord", "PlaybookStageRecord", "StageTransitionRecord", "StageDependencyRecord", "CustomActivityType", "FileAttachment"],
   "ESG Intelligence": ["ESGDomain", "EsgCategoryGroup", "ESGCategory", "SDGTarget", "AssessmentNode", "AssessmentScore", "CalculatedValue", "ReportingValue", "EsgPerformanceIndicator", "DisclosureStandard", "CategoryMaturity", "DomainMaturity", "MaturityLevel", "MaturityScore", "MaturityIndicator", "ResourceUnit", "WaterUsage", "WasteOutput", "EsgOperationalUnit", "EsgAction", "CausalRelationship", "EsgWeight", "EsgReadinessScore", "PerformanceIndicator", "ImpactMetricRecord", "FinancialOutcomeRecord", "NonFinancialOutcomeRecord"],
   "Quotes & Commerce": ["Quote", "QuoteLineItem", "PricingModelRecord", "ContractRecord"],
   "Sequences & Outreach": ["Sequence", "SequenceStep", "EmailTemplate", "Snippet", "CampaignStep", "CampaignRecipient", "SequenceVariant"],
-  "Forecasting & Scoring": ["Forecast", "ScoringRule", "QualificationSlab", "CachePipelineForecastRecord"],
-  "Pipeline Automation": ["PipelineStageAutomation", "WorkflowExecution", "PipelineRecord", "WorkflowBranch", "DataTrigger"],
-  "Lead Database": ["SavedSearch", "ContactList", "TaskQueue"],
+  "Forecasting & Scoring": ["Forecast", "ScoringRule", "QualificationSlab", "CachePipelineForecastRecord", "SalesGoal"],
+  "Pipeline Automation": ["PipelineStageAutomation", "WorkflowExecution", "PipelineRecord", "WorkflowBranch", "DataTrigger", "Webhook", "WebhookDelivery"],
+  "Lead Database": ["SavedSearch", "ContactList", "TaskQueue", "Lead"],
   "Email & Calling": ["EmailMessage", "CallRecord"],
   "Enrichment": ["EnrichmentRecord", "AccountQualification"],
+  "Scheduling": ["BookingLink", "Booking", "CalendarEvent", "ActivityReminder"],
   "AI & Agents": ["AgentWorkflowRecord", "AgentActionRecord", "AgentTriggerRecord", "VectorStoreRecord", "VectorEmbeddingRecord", "RaciEntryRecord", "AiWorkloadRecord", "HumanTimeRecord", "DataQualityRuleRecord", "SeoKeywordRecord"],
   "Multimodal": ["MultimodalAssetRecord", "TranscriptionRecord", "OcrRecord", "MultimodalEmbeddingRecord", "MultimodalAnnotationRecord", "MultimodalProcessingJobRecord"],
   "System & Auth": ["Tenant", "SysBrand", "SysProduct", "SysChannel", "ComplianceJurisdiction", "LeadLifecycleStage", "DealStageValue", "EventType", "SourceSystem", "AuthRoleRecord", "AuthPermissionRecord", "AuditLogRecord", "DataSubjectRequestRecord", "ApiKeyRecord", "ConsentRecord", "EtlTokenMapping", "EtlIngestionJobRecord", "EtlUnresolvedTokenRecord"],
-  "Analytics & Cache": ["CacheLeadScoreRecord", "CacheCampaignMetricRecord", "CacheFunnelMetricRecord", "CachePipelineForecastRecord", "CacheRepMetricRecord", "CacheHealthRecord", "CacheCohortRecord", "CacheDedupRecord", "CacheTokenRecord", "SegmentDriftRecord", "FeedbackSignalRecord", "RefinementActionRecord", "EightQuestionResponseRecord", "AnalyticsDashboard", "AnalyticsReport"],
+  "Analytics & Cache": ["CacheLeadScoreRecord", "CacheCampaignMetricRecord", "CacheFunnelMetricRecord", "CachePipelineForecastRecord", "CacheRepMetricRecord", "CacheHealthRecord", "CacheCohortRecord", "CacheDedupRecord", "CacheTokenRecord", "SegmentDriftRecord", "FeedbackSignalRecord", "RefinementActionRecord", "EightQuestionResponseRecord", "AnalyticsDashboard", "AnalyticsReport", "CustomReport", "PipedriveDashboard"],
   "Data Management": ["CsvImportJob", "BulkEditJob", "DedupCandidate", "DealStageHistoryRecord"],
   "Owner & Assignment": ["OwnerAssignment"],
   "Cross-cutting": ["Organization", "Person", "Role", "Process", "Activity", "Metric", "Event", "Signal", "BacklogItem", "PersonalityConstruct", "Statement", "ContradictionLog", "TermVersionLog", "SynonymRedirect", "StatementStatus", "ResolutionStrategy", "TermAction", "TemporalInstant", "TemporalInterval", "AllenRelation", "DecayProfile", "StateTransitionRule", "StateLog", "FunnelStageTenure"],
@@ -2815,6 +3037,35 @@ export const ONTOLOGY_PREDICATES = [
   // Apollo.io — Analytics
   "measuresMetric",
   "reportsOn",
+  // Pipedrive — Leads
+  "convertedToDeal",
+  "hasLeadSource",
+  "leadOwnedBy",
+  // Pipedrive — Deal Rotting
+  "isRotting",
+  "rottingSince",
+  "lastActivityDate",
+  // Pipedrive — Reminders & Calendar
+  "hasReminder",
+  "reminderFor",
+  // Pipedrive — File Attachments
+  "attachedToEntity",
+  "hasFileAttachment",
+  // Pipedrive — Booking
+  "hasBookingLink",
+  "bookedMeeting",
+  // Pipedrive — Goals
+  "hasGoal",
+  "goalProgress",
+  "goalAssignedTo",
+  // Pipedrive — Activity Types
+  "hasActivityType",
+  // Pipedrive — Webhooks
+  "triggersWebhook",
+  "webhookEvent",
+  // Pipedrive — Reports
+  "hasReport",
+  "dashboardContains",
 ] as const;
 
 export type OntologyPredicate = (typeof ONTOLOGY_PREDICATES)[number];

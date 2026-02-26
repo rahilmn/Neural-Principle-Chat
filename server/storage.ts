@@ -24,6 +24,8 @@ import {
   quotes, quoteLineItems, pipelineStageAutomations,
   dealStageHistory, cacheDedupCandidates, users,
   savedSearches, contactLists, contactListMembers, emailMessages, callRecords,
+  leads, activityReminders, fileAttachments, bookings, salesGoals,
+  customActivityTypes, webhooks, webhookDeliveries, customReports, dashboards,
   type Conversation, type Message, type OntologyDocument,
   type GraphNode, type GraphEdge,
   type Company, type Contact, type Deal, type Campaign, type EngagementEvent,
@@ -337,6 +339,63 @@ export interface IStorage {
 
   updateAgentAction(id: number, updates: any): Promise<any>;
   updateAgentTrigger(id: number, updates: any): Promise<any>;
+
+  listLeads(status?: string): Promise<any[]>;
+  getLead(id: number): Promise<any | undefined>;
+  createLead(input: any): Promise<any>;
+  updateLead(id: number, updates: any): Promise<any>;
+  deleteLead(id: number): Promise<void>;
+
+  listActivityReminders(status?: string): Promise<any[]>;
+  createActivityReminder(input: any): Promise<any>;
+  updateActivityReminder(id: number, updates: any): Promise<any>;
+
+  listFileAttachments(entityType: string, entityId: number): Promise<any[]>;
+  createFileAttachment(input: any): Promise<any>;
+  deleteFileAttachment(id: number): Promise<void>;
+
+  listBookingLinks(): Promise<any[]>;
+  getBookingLink(id: number): Promise<any | undefined>;
+  getBookingLinkBySlug(slug: string): Promise<any | undefined>;
+  createBookingLink(input: any): Promise<any>;
+  updateBookingLink(id: number, updates: any): Promise<any>;
+  deleteBookingLink(id: number): Promise<void>;
+
+  listBookings(bookingLinkId?: number): Promise<any[]>;
+  createBooking(input: any): Promise<any>;
+  updateBooking(id: number, updates: any): Promise<any>;
+
+  listSalesGoals(status?: string): Promise<any[]>;
+  getSalesGoal(id: number): Promise<any | undefined>;
+  createSalesGoal(input: any): Promise<any>;
+  updateSalesGoal(id: number, updates: any): Promise<any>;
+  deleteSalesGoal(id: number): Promise<void>;
+
+  listCustomActivityTypes(): Promise<any[]>;
+  createCustomActivityType(input: any): Promise<any>;
+  updateCustomActivityType(id: number, updates: any): Promise<any>;
+  deleteCustomActivityType(id: number): Promise<void>;
+
+  listWebhooks(): Promise<any[]>;
+  getWebhook(id: number): Promise<any | undefined>;
+  createWebhook(input: any): Promise<any>;
+  updateWebhook(id: number, updates: any): Promise<any>;
+  deleteWebhook(id: number): Promise<void>;
+
+  listWebhookDeliveries(webhookId: number): Promise<any[]>;
+  createWebhookDelivery(input: any): Promise<any>;
+
+  listCustomReports(): Promise<any[]>;
+  getCustomReport(id: number): Promise<any | undefined>;
+  createCustomReport(input: any): Promise<any>;
+  updateCustomReport(id: number, updates: any): Promise<any>;
+  deleteCustomReport(id: number): Promise<void>;
+
+  listDashboards(): Promise<any[]>;
+  getDashboard(id: number): Promise<any | undefined>;
+  createDashboard(input: any): Promise<any>;
+  updateDashboard(id: number, updates: any): Promise<any>;
+  deleteDashboard(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1079,6 +1138,186 @@ export class DatabaseStorage implements IStorage {
   async updateAgentTrigger(id: number, updates: any): Promise<any> {
     const [row] = await db.update(agentTriggers).set(updates).where(eq(agentTriggers.id, id)).returning();
     return row;
+  }
+
+  async listLeads(status?: string): Promise<any[]> {
+    if (status) return await db.select().from(leads).where(eq(leads.status, status)).orderBy(desc(leads.createdAt));
+    return await db.select().from(leads).orderBy(desc(leads.createdAt));
+  }
+  async getLead(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(leads).where(eq(leads.id, id));
+    return row;
+  }
+  async createLead(input: any): Promise<any> {
+    const [row] = await db.insert(leads).values(input).returning();
+    return row;
+  }
+  async updateLead(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(leads).set({ ...updates, updatedAt: new Date() }).where(eq(leads.id, id)).returning();
+    return row;
+  }
+  async deleteLead(id: number): Promise<void> {
+    await db.delete(leads).where(eq(leads.id, id));
+  }
+
+  async listActivityReminders(status?: string): Promise<any[]> {
+    if (status) return await db.select().from(activityReminders).where(eq(activityReminders.status, status)).orderBy(activityReminders.reminderAt);
+    return await db.select().from(activityReminders).orderBy(activityReminders.reminderAt);
+  }
+  async createActivityReminder(input: any): Promise<any> {
+    const [row] = await db.insert(activityReminders).values(input).returning();
+    return row;
+  }
+  async updateActivityReminder(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(activityReminders).set(updates).where(eq(activityReminders.id, id)).returning();
+    return row;
+  }
+
+  async listFileAttachments(entityType: string, entityId: number): Promise<any[]> {
+    return await db.select().from(fileAttachments).where(and(eq(fileAttachments.entityType, entityType), eq(fileAttachments.entityId, entityId))).orderBy(desc(fileAttachments.createdAt));
+  }
+  async createFileAttachment(input: any): Promise<any> {
+    const [row] = await db.insert(fileAttachments).values(input).returning();
+    return row;
+  }
+  async deleteFileAttachment(id: number): Promise<void> {
+    await db.delete(fileAttachments).where(eq(fileAttachments.id, id));
+  }
+
+  async listBookingLinks(): Promise<any[]> {
+    return await db.select().from(bookingLinks).orderBy(desc(bookingLinks.createdAt));
+  }
+  async getBookingLink(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(bookingLinks).where(eq(bookingLinks.id, id));
+    return row;
+  }
+  async getBookingLinkBySlug(slug: string): Promise<any | undefined> {
+    const [row] = await db.select().from(bookingLinks).where(eq(bookingLinks.slug, slug));
+    return row;
+  }
+  async createBookingLink(input: any): Promise<any> {
+    const [row] = await db.insert(bookingLinks).values(input).returning();
+    return row;
+  }
+  async updateBookingLink(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(bookingLinks).set(updates).where(eq(bookingLinks.id, id)).returning();
+    return row;
+  }
+  async deleteBookingLink(id: number): Promise<void> {
+    await db.delete(bookingLinks).where(eq(bookingLinks.id, id));
+  }
+
+  async listBookings(bookingLinkId?: number): Promise<any[]> {
+    if (bookingLinkId) return await db.select().from(bookings).where(eq(bookings.bookingLinkId, bookingLinkId)).orderBy(desc(bookings.startTime));
+    return await db.select().from(bookings).orderBy(desc(bookings.startTime));
+  }
+  async createBooking(input: any): Promise<any> {
+    const [row] = await db.insert(bookings).values(input).returning();
+    return row;
+  }
+  async updateBooking(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(bookings).set(updates).where(eq(bookings.id, id)).returning();
+    return row;
+  }
+
+  async listSalesGoals(status?: string): Promise<any[]> {
+    if (status) return await db.select().from(salesGoals).where(eq(salesGoals.status, status)).orderBy(desc(salesGoals.createdAt));
+    return await db.select().from(salesGoals).orderBy(desc(salesGoals.createdAt));
+  }
+  async getSalesGoal(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(salesGoals).where(eq(salesGoals.id, id));
+    return row;
+  }
+  async createSalesGoal(input: any): Promise<any> {
+    const [row] = await db.insert(salesGoals).values(input).returning();
+    return row;
+  }
+  async updateSalesGoal(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(salesGoals).set({ ...updates, updatedAt: new Date() }).where(eq(salesGoals.id, id)).returning();
+    return row;
+  }
+  async deleteSalesGoal(id: number): Promise<void> {
+    await db.delete(salesGoals).where(eq(salesGoals.id, id));
+  }
+
+  async listCustomActivityTypes(): Promise<any[]> {
+    return await db.select().from(customActivityTypes).orderBy(customActivityTypes.name);
+  }
+  async createCustomActivityType(input: any): Promise<any> {
+    const [row] = await db.insert(customActivityTypes).values(input).returning();
+    return row;
+  }
+  async updateCustomActivityType(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(customActivityTypes).set(updates).where(eq(customActivityTypes.id, id)).returning();
+    return row;
+  }
+  async deleteCustomActivityType(id: number): Promise<void> {
+    await db.delete(customActivityTypes).where(eq(customActivityTypes.id, id));
+  }
+
+  async listWebhooks(): Promise<any[]> {
+    return await db.select().from(webhooks).orderBy(desc(webhooks.createdAt));
+  }
+  async getWebhook(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(webhooks).where(eq(webhooks.id, id));
+    return row;
+  }
+  async createWebhook(input: any): Promise<any> {
+    const [row] = await db.insert(webhooks).values(input).returning();
+    return row;
+  }
+  async updateWebhook(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(webhooks).set(updates).where(eq(webhooks.id, id)).returning();
+    return row;
+  }
+  async deleteWebhook(id: number): Promise<void> {
+    await db.delete(webhooks).where(eq(webhooks.id, id));
+  }
+
+  async listWebhookDeliveries(webhookId: number): Promise<any[]> {
+    return await db.select().from(webhookDeliveries).where(eq(webhookDeliveries.webhookId, webhookId)).orderBy(desc(webhookDeliveries.deliveredAt));
+  }
+  async createWebhookDelivery(input: any): Promise<any> {
+    const [row] = await db.insert(webhookDeliveries).values(input).returning();
+    return row;
+  }
+
+  async listCustomReports(): Promise<any[]> {
+    return await db.select().from(customReports).orderBy(desc(customReports.createdAt));
+  }
+  async getCustomReport(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(customReports).where(eq(customReports.id, id));
+    return row;
+  }
+  async createCustomReport(input: any): Promise<any> {
+    const [row] = await db.insert(customReports).values(input).returning();
+    return row;
+  }
+  async updateCustomReport(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(customReports).set({ ...updates, updatedAt: new Date() }).where(eq(customReports.id, id)).returning();
+    return row;
+  }
+  async deleteCustomReport(id: number): Promise<void> {
+    await db.delete(customReports).where(eq(customReports.id, id));
+  }
+
+  async listDashboards(): Promise<any[]> {
+    return await db.select().from(dashboards).orderBy(desc(dashboards.createdAt));
+  }
+  async getDashboard(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(dashboards).where(eq(dashboards.id, id));
+    return row;
+  }
+  async createDashboard(input: any): Promise<any> {
+    const [row] = await db.insert(dashboards).values(input).returning();
+    return row;
+  }
+  async updateDashboard(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(dashboards).set(updates).where(eq(dashboards.id, id)).returning();
+    return row;
+  }
+  async deleteDashboard(id: number): Promise<void> {
+    await db.delete(dashboards).where(eq(dashboards.id, id));
   }
 }
 

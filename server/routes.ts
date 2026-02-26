@@ -3188,5 +3188,519 @@ INSTRUCTIONS:
     res.json(action);
   });
 
+  // ==================== Pipedrive: Leads Inbox ====================
+  app.get("/api/leads", async (req, res) => {
+    const status = req.query.status as string | undefined;
+    const result = await storage.listLeads(status);
+    res.json(result);
+  });
+
+  app.get("/api/leads/:id", async (req, res) => {
+    const lead = await storage.getLead(Number(req.params.id));
+    if (!lead) return res.status(404).json({ message: "Not found" });
+    res.json(lead);
+  });
+
+  app.post("/api/leads", async (req, res) => {
+    const iri = `urn:pw:Lead:${crypto.randomBytes(8).toString("hex")}`;
+    const lead = await storage.createLead({ ...req.body, graphNodeIri: iri });
+    await storage.createNode({ iri, label: lead.title, type: "Lead", description: `Lead: ${lead.personName || lead.organizationName || ""}`, domainModule: "pw-crm", data: { leadId: lead.id } });
+    res.status(201).json(lead);
+  });
+
+  app.patch("/api/leads/:id", async (req, res) => {
+    const lead = await storage.updateLead(Number(req.params.id), req.body);
+    res.json(lead);
+  });
+
+  app.delete("/api/leads/:id", async (req, res) => {
+    await storage.deleteLead(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  app.post("/api/leads/:id/convert", async (req, res) => {
+    const lead = await storage.getLead(Number(req.params.id));
+    if (!lead) return res.status(404).json({ message: "Not found" });
+    if (lead.status === "converted") return res.status(400).json({ message: "Already converted" });
+
+    let contactId: number | undefined;
+    if (lead.personName || lead.personEmail) {
+      let existingContact = lead.personEmail ? await storage.getContactByEmail(lead.personEmail) : undefined;
+      if (!existingContact) {
+        const contactIri = `urn:pw:Contact:${crypto.randomBytes(8).toString("hex")}`;
+        const contact = await storage.createContact({ name: lead.personName || lead.personEmail || "Unknown", firstName: lead.personName?.split(" ")[0] || "", lastName: lead.personName?.split(" ").slice(1).join(" ") || "", email: lead.personEmail, phone: lead.personPhone, graphNodeIri: contactIri });
+        await storage.createNode({ iri: contactIri, label: lead.personName || lead.personEmail || "", type: "Contact", description: "", domainModule: "pw-crm", data: { contactId: contact.id } });
+        contactId = contact.id;
+      } else {
+        contactId = existingContact.id;
+      }
+    }
+
+    let companyId: number | undefined;
+    if (lead.organizationName) {
+      const existingCompany = await storage.getCompanyByName(lead.organizationName);
+      if (!existingCompany) {
+        const companyIri = `urn:pw:Company:${crypto.randomBytes(8).toString("hex")}`;
+        const company = await storage.createCompany({ name: lead.organizationName, graphNodeIri: companyIri });
+        await storage.createNode({ iri: companyIri, label: lead.organizationName, type: "Company", description: "", domainModule: "pw-core", data: { companyId: company.id } });
+        companyId = company.id;
+      } else {
+        companyId = existingCompany.id;
+      }
+    }
+
+    const dealIri = `urn:pw:Deal:${crypto.randomBytes(8).toString("hex")}`;
+    const deal = await storage.createDeal({
+      title: lead.title,
+      stage: req.body.stage || "discovery",
+      value: lead.value,
+      currency: lead.currency,
+      companyId,
+      contactId,
+      pipelineId: req.body.pipelineId,
+      ownerId: lead.ownerId,
+      expectedCloseDate: lead.expectedCloseDate,
+      graphNodeIri: dealIri,
+    });
+    await storage.createNode({ iri: dealIri, label: deal.title, type: "Deal", description: `Converted from lead`, domainModule: "pw-crm", data: { dealId: deal.id } });
+
+    if (lead.graphNodeIri) {
+      await storage.createEdge({ fromNodeIri: lead.graphNodeIri, toNodeIri: dealIri, predicate: "convertedToDeal", weight: 1 });
+    }
+
+    await storage.updateLead(lead.id, { status: "converted", convertedDealId: deal.id, convertedAt: new Date() });
+    res.json({ lead: { ...lead, status: "converted", convertedDealId: deal.id }, deal, contactId, companyId });
+  });
+
+  // ==================== Pipedrive: Deal Pipeline View & Rotting ====================
+  app.get("/api/deals/pipeline-view", async (req, res) => {
+    const pipelineId = req.query.pipelineId ? Number(req.query.pipelineId) : undefined;
+    const allDeals = await storage.listDeals();
+    const filteredDeals = pipelineId ? allDeals.filter(d => d.pipelineId === pipelineId) : allDeals;
+    
+    let pipeline: any = null;
+    if (pipelineId) pipeline = await storage.getPipeline(pipelineId);
+    const rottingDays = pipeline?.rottingDays;
+
+    const now = new Date();
+    const dealsWithRotting = filteredDeals.map(d => {
+      let isRotting = false;
+      if (rottingDays && d.lastActivityAt) {
+        const daysSinceActivity = (now.getTime() - new Date(d.lastActivityAt).getTime()) / (1000 * 60 * 60 * 24);
+        isRotting = daysSinceActivity > rottingDays;
+      } else if (rottingDays && !d.lastActivityAt) {
+        const daysSinceCreation = (now.getTime() - new Date(d.createdAt).getTime()) / (1000 * 60 * 60 * 24);
+        isRotting = daysSinceCreation > rottingDays;
+      }
+      return { ...d, isRotting };
+    });
+
+    const byStage: Record<string, any[]> = {};
+    dealsWithRotting.forEach(d => {
+      const stage = d.stage || "unknown";
+      if (!byStage[stage]) byStage[stage] = [];
+      byStage[stage].push(d);
+    });
+    res.json({ stages: byStage, pipeline });
+  });
+
+  app.patch("/api/deals/:id/move-stage", async (req, res) => {
+    const { stage } = req.body;
+    if (!stage) return res.status(400).json({ message: "stage required" });
+    const deal = await storage.updateDeal(Number(req.params.id), { stage, lastActivityAt: new Date() });
+    res.json(deal);
+  });
+
+  // ==================== Pipedrive: Activity Reminders ====================
+  app.get("/api/activity-reminders", async (req, res) => {
+    const status = req.query.status as string | undefined;
+    const result = await storage.listActivityReminders(status);
+    res.json(result);
+  });
+
+  app.post("/api/activity-reminders", async (req, res) => {
+    const reminder = await storage.createActivityReminder(req.body);
+    res.status(201).json(reminder);
+  });
+
+  app.patch("/api/activity-reminders/:id/dismiss", async (req, res) => {
+    const reminder = await storage.updateActivityReminder(Number(req.params.id), { status: "dismissed" });
+    res.json(reminder);
+  });
+
+  // ==================== Pipedrive: Calendar View ====================
+  app.get("/api/calendar/activities", async (req, res) => {
+    const start = req.query.start as string;
+    const end = req.query.end as string;
+    const allActivities = await storage.listActivities();
+    const filtered = allActivities.filter(a => {
+      const dateToCheck = a.scheduledAt || a.dueDate || a.createdAt;
+      if (!dateToCheck) return false;
+      const d = new Date(dateToCheck);
+      if (start && d < new Date(start)) return false;
+      if (end && d > new Date(end)) return false;
+      return true;
+    });
+    res.json(filtered);
+  });
+
+  // ==================== Pipedrive: File Attachments ====================
+  app.get("/api/files", async (req, res) => {
+    const entityType = req.query.entityType as string;
+    const entityId = Number(req.query.entityId);
+    if (!entityType || !entityId) return res.status(400).json({ message: "entityType and entityId required" });
+    const files = await storage.listFileAttachments(entityType, entityId);
+    res.json(files);
+  });
+
+  app.post("/api/files/upload", async (req, res) => {
+    const { entityType, entityId, fileName, fileSize, mimeType, fileData } = req.body;
+    if (!entityType || !entityId || !fileName) return res.status(400).json({ message: "entityType, entityId, fileName required" });
+    const iri = `urn:pw:FileAttachment:${crypto.randomBytes(8).toString("hex")}`;
+    const file = await storage.createFileAttachment({
+      entityType, entityId, fileName, fileSize, mimeType,
+      fileUrl: fileData || `data:${mimeType || "application/octet-stream"};base64,`,
+      graphNodeIri: iri,
+    });
+    await storage.createNode({ iri, label: fileName, type: "FileAttachment", description: `File on ${entityType} ${entityId}`, domainModule: "pw-crm", data: { fileAttachmentId: file.id } });
+    res.status(201).json(file);
+  });
+
+  app.delete("/api/files/:id", async (req, res) => {
+    await storage.deleteFileAttachment(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  // ==================== Pipedrive: Booking Links & Bookings ====================
+  app.get("/api/booking-links", async (req, res) => {
+    const result = await storage.listBookingLinks();
+    res.json(result);
+  });
+
+  app.get("/api/booking-links/:id", async (req, res) => {
+    const link = await storage.getBookingLink(Number(req.params.id));
+    if (!link) return res.status(404).json({ message: "Not found" });
+    res.json(link);
+  });
+
+  app.post("/api/booking-links", async (req, res) => {
+    const slug = req.body.slug || req.body.title?.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40) || `link-${Date.now()}`;
+    const iri = `urn:pw:BookingLink:${crypto.randomBytes(8).toString("hex")}`;
+    const link = await storage.createBookingLink({ ...req.body, slug, graphNodeIri: iri });
+    await storage.createNode({ iri, label: link.title || slug, type: "BookingLink", description: `Booking link: ${slug}`, domainModule: "pw-crm", data: { bookingLinkId: link.id } });
+    res.status(201).json(link);
+  });
+
+  app.patch("/api/booking-links/:id", async (req, res) => {
+    const link = await storage.updateBookingLink(Number(req.params.id), req.body);
+    res.json(link);
+  });
+
+  app.delete("/api/booking-links/:id", async (req, res) => {
+    await storage.deleteBookingLink(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  app.get("/api/booking-links/:slug/availability", async (req, res) => {
+    const link = await storage.getBookingLinkBySlug(req.params.slug);
+    if (!link) return res.status(404).json({ message: "Not found" });
+    const date = req.query.date as string || new Date().toISOString().split("T")[0];
+    const dayOfWeek = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][new Date(date).getDay()];
+    const hours = link.availableHours?.[dayOfWeek] || [];
+    const duration = link.duration || link.meetingDuration || 30;
+    const buffer = link.bufferMinutes || 0;
+
+    const existingBookings = await storage.listBookings(link.id);
+    const dayBookings = existingBookings.filter(b => b.startTime && new Date(b.startTime).toISOString().startsWith(date) && b.status !== "cancelled");
+
+    const slots: string[] = [];
+    hours.forEach((range: string) => {
+      const [startStr, endStr] = range.split("-");
+      if (!startStr || !endStr) return;
+      let [sh, sm] = startStr.split(":").map(Number);
+      const [eh, em] = endStr.split(":").map(Number);
+      let current = sh * 60 + (sm || 0);
+      const end = eh * 60 + (em || 0);
+      while (current + duration <= end) {
+        const slotStart = `${String(Math.floor(current / 60)).padStart(2, "0")}:${String(current % 60).padStart(2, "0")}`;
+        const slotEnd = `${String(Math.floor((current + duration) / 60)).padStart(2, "0")}:${String((current + duration) % 60).padStart(2, "0")}`;
+        const isBooked = dayBookings.some(b => {
+          const bStart = new Date(b.startTime).getHours() * 60 + new Date(b.startTime).getMinutes();
+          const bEnd = new Date(b.endTime).getHours() * 60 + new Date(b.endTime).getMinutes();
+          return current < bEnd && current + duration > bStart;
+        });
+        if (!isBooked) slots.push(`${slotStart}-${slotEnd}`);
+        current += duration + buffer;
+      }
+    });
+    res.json({ date, slots, duration });
+  });
+
+  app.post("/api/booking-links/:slug/book", async (req, res) => {
+    const link = await storage.getBookingLinkBySlug(req.params.slug);
+    if (!link) return res.status(404).json({ message: "Not found" });
+    const { guestName, guestEmail, startTime, notes } = req.body;
+    if (!guestName || !guestEmail || !startTime) return res.status(400).json({ message: "guestName, guestEmail, startTime required" });
+    const duration = link.duration || link.meetingDuration || 30;
+    const endTime = new Date(new Date(startTime).getTime() + duration * 60000);
+
+    const activity = await storage.createActivity({
+      activityType: "meeting",
+      subject: `Meeting with ${guestName}`,
+      scheduledAt: new Date(startTime),
+      notes: notes || `Booked via ${link.slug}`,
+    });
+
+    const iri = `urn:pw:Booking:${crypto.randomBytes(8).toString("hex")}`;
+    const booking = await storage.createBooking({
+      bookingLinkId: link.id, guestName, guestEmail,
+      startTime: new Date(startTime), endTime,
+      status: "confirmed", notes, activityId: activity.id, graphNodeIri: iri,
+    });
+    await storage.createNode({ iri, label: `Booking: ${guestName}`, type: "Booking", description: `Meeting booked via ${link.slug}`, domainModule: "pw-crm", data: { bookingId: booking.id } });
+    res.status(201).json({ booking, activity });
+  });
+
+  app.get("/api/bookings", async (req, res) => {
+    const linkId = req.query.bookingLinkId ? Number(req.query.bookingLinkId) : undefined;
+    const result = await storage.listBookings(linkId);
+    res.json(result);
+  });
+
+  // ==================== Pipedrive: Sales Goals ====================
+  app.get("/api/goals", async (req, res) => {
+    const status = req.query.status as string | undefined;
+    const result = await storage.listSalesGoals(status);
+    res.json(result);
+  });
+
+  app.get("/api/goals/:id", async (req, res) => {
+    const goal = await storage.getSalesGoal(Number(req.params.id));
+    if (!goal) return res.status(404).json({ message: "Not found" });
+    res.json(goal);
+  });
+
+  app.post("/api/goals", async (req, res) => {
+    const iri = `urn:pw:SalesGoal:${crypto.randomBytes(8).toString("hex")}`;
+    const body = { ...req.body };
+    if (body.periodStart) body.periodStart = new Date(body.periodStart);
+    if (body.periodEnd) body.periodEnd = new Date(body.periodEnd);
+    const goal = await storage.createSalesGoal({ ...body, graphNodeIri: iri });
+    await storage.createNode({ iri, label: goal.title, type: "SalesGoal", description: `${goal.type} goal: ${goal.targetValue}`, domainModule: "pw-crm", data: { salesGoalId: goal.id } });
+    res.status(201).json(goal);
+  });
+
+  app.patch("/api/goals/:id", async (req, res) => {
+    const goal = await storage.updateSalesGoal(Number(req.params.id), req.body);
+    res.json(goal);
+  });
+
+  app.delete("/api/goals/:id", async (req, res) => {
+    await storage.deleteSalesGoal(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  app.post("/api/goals/:id/recalculate", async (req, res) => {
+    const goal = await storage.getSalesGoal(Number(req.params.id));
+    if (!goal) return res.status(404).json({ message: "Not found" });
+    let currentValue = 0;
+    const start = new Date(goal.periodStart);
+    const end = new Date(goal.periodEnd);
+
+    if (goal.type === "deals_won") {
+      const allDeals = await storage.listDeals();
+      currentValue = allDeals.filter(d => d.stage === "won" && d.actualCloseDate && new Date(d.actualCloseDate) >= start && new Date(d.actualCloseDate) <= end).length;
+    } else if (goal.type === "revenue") {
+      const allDeals = await storage.listDeals();
+      currentValue = allDeals.filter(d => d.stage === "won" && d.actualCloseDate && new Date(d.actualCloseDate) >= start && new Date(d.actualCloseDate) <= end)
+        .reduce((sum, d) => sum + (parseFloat(d.value || "0") || 0), 0);
+    } else if (goal.type === "activities") {
+      const allActivities = await storage.listActivities();
+      currentValue = allActivities.filter(a => {
+        if (goal.activityType && a.activityType !== goal.activityType) return false;
+        const aDate = new Date(a.createdAt);
+        return aDate >= start && aDate <= end;
+      }).length;
+    }
+
+    const status = currentValue >= goal.targetValue ? "completed" : (new Date() > end ? "missed" : "active");
+    const updated = await storage.updateSalesGoal(goal.id, { currentValue, status });
+    res.json(updated);
+  });
+
+  // ==================== Pipedrive: Custom Activity Types ====================
+  app.get("/api/custom-activity-types", async (req, res) => {
+    const types = await storage.listCustomActivityTypes();
+    res.json(types);
+  });
+
+  app.post("/api/custom-activity-types", async (req, res) => {
+    const actType = await storage.createCustomActivityType(req.body);
+    res.status(201).json(actType);
+  });
+
+  app.patch("/api/custom-activity-types/:id", async (req, res) => {
+    const actType = await storage.updateCustomActivityType(Number(req.params.id), req.body);
+    res.json(actType);
+  });
+
+  app.delete("/api/custom-activity-types/:id", async (req, res) => {
+    await storage.deleteCustomActivityType(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  // ==================== Pipedrive: Deal Value Auto-Calculation ====================
+  app.post("/api/deals/:id/recalculate-value", async (req, res) => {
+    const dealId = Number(req.params.id);
+    const deal = await storage.getDeal(dealId);
+    if (!deal) return res.status(404).json({ message: "Not found" });
+    const allQuotes = await storage.listQuotes(dealId);
+    let totalValue = 0;
+    for (const quote of allQuotes) {
+      const lineItems = await storage.listQuoteLineItems(quote.id);
+      totalValue += lineItems.reduce((sum, li) => sum + (li.quantity || 1) * (parseFloat(li.unitPrice || "0") || 0), 0);
+    }
+    const updated = await storage.updateDeal(dealId, { value: String(totalValue) });
+    res.json(updated);
+  });
+
+  // ==================== Pipedrive: Webhooks ====================
+  app.get("/api/webhooks", async (req, res) => {
+    const result = await storage.listWebhooks();
+    res.json(result);
+  });
+
+  app.get("/api/webhooks/:id", async (req, res) => {
+    const webhook = await storage.getWebhook(Number(req.params.id));
+    if (!webhook) return res.status(404).json({ message: "Not found" });
+    res.json(webhook);
+  });
+
+  app.post("/api/webhooks", async (req, res) => {
+    const iri = `urn:pw:Webhook:${crypto.randomBytes(8).toString("hex")}`;
+    const webhook = await storage.createWebhook({ ...req.body, graphNodeIri: iri });
+    await storage.createNode({ iri, label: `Webhook: ${webhook.url}`, type: "Webhook", description: `Events: ${webhook.events?.join(", ")}`, domainModule: "pw-crm", data: { webhookId: webhook.id } });
+    res.status(201).json(webhook);
+  });
+
+  app.patch("/api/webhooks/:id", async (req, res) => {
+    const webhook = await storage.updateWebhook(Number(req.params.id), req.body);
+    res.json(webhook);
+  });
+
+  app.delete("/api/webhooks/:id", async (req, res) => {
+    await storage.deleteWebhook(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  app.get("/api/webhooks/:id/deliveries", async (req, res) => {
+    const deliveries = await storage.listWebhookDeliveries(Number(req.params.id));
+    res.json(deliveries);
+  });
+
+  // ==================== Pipedrive: Custom Reports ====================
+  app.get("/api/custom-reports", async (req, res) => {
+    const result = await storage.listCustomReports();
+    res.json(result);
+  });
+
+  app.get("/api/custom-reports/:id", async (req, res) => {
+    const report = await storage.getCustomReport(Number(req.params.id));
+    if (!report) return res.status(404).json({ message: "Not found" });
+    res.json(report);
+  });
+
+  app.post("/api/custom-reports", async (req, res) => {
+    const iri = `urn:pw:CustomReport:${crypto.randomBytes(8).toString("hex")}`;
+    const report = await storage.createCustomReport(req.body);
+    await storage.createNode({ iri, label: report.title, type: "CustomReport", description: `${report.reportType} report: ${report.chartType}`, domainModule: "pw-crm", data: { customReportId: report.id } });
+    res.status(201).json(report);
+  });
+
+  app.patch("/api/custom-reports/:id", async (req, res) => {
+    const report = await storage.updateCustomReport(Number(req.params.id), req.body);
+    res.json(report);
+  });
+
+  app.delete("/api/custom-reports/:id", async (req, res) => {
+    await storage.deleteCustomReport(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  app.get("/api/custom-reports/:id/run", async (req, res) => {
+    const report = await storage.getCustomReport(Number(req.params.id));
+    if (!report) return res.status(404).json({ message: "Not found" });
+    const filters = (report.filters || {}) as Record<string, any>;
+    let data: any[] = [];
+
+    if (report.reportType === "deals") {
+      const allDeals = await storage.listDeals();
+      data = allDeals.filter(d => {
+        if (filters.stage && d.stage !== filters.stage) return false;
+        if (filters.pipelineId && d.pipelineId !== filters.pipelineId) return false;
+        return true;
+      });
+    } else if (report.reportType === "activities") {
+      const allActivities = await storage.listActivities();
+      data = allActivities.filter(a => {
+        if (filters.type && a.activityType !== filters.type) return false;
+        return true;
+      });
+    } else if (report.reportType === "contacts") {
+      const allContacts = await storage.listContacts();
+      data = allContacts;
+    } else if (report.reportType === "revenue") {
+      const allDeals = await storage.listDeals();
+      data = allDeals.filter(d => d.stage === "won");
+    }
+
+    const grouped: Record<string, any[]> = {};
+    if (report.groupBy) {
+      data.forEach(item => {
+        const key = String((item as any)[report.groupBy!] || "other");
+        if (!grouped[key]) grouped[key] = [];
+        grouped[key].push(item);
+      });
+    }
+
+    const metrics: Record<string, number> = {};
+    (report.metrics || ["count"]).forEach((m: string) => {
+      if (m === "count") metrics.count = data.length;
+      if (m === "sum_value") metrics.sum_value = data.reduce((s, d) => s + (parseFloat((d as any).value || "0") || 0), 0);
+      if (m === "avg_value") metrics.avg_value = data.length > 0 ? data.reduce((s, d) => s + (parseFloat((d as any).value || "0") || 0), 0) / data.length : 0;
+    });
+
+    res.json({ reportId: report.id, title: report.title, totalRecords: data.length, metrics, grouped: report.groupBy ? grouped : undefined, data: data.slice(0, 100) });
+  });
+
+  // ==================== Pipedrive: Dashboards ====================
+  app.get("/api/dashboards", async (req, res) => {
+    const result = await storage.listDashboards();
+    res.json(result);
+  });
+
+  app.get("/api/dashboards/:id", async (req, res) => {
+    const dashboard = await storage.getDashboard(Number(req.params.id));
+    if (!dashboard) return res.status(404).json({ message: "Not found" });
+    res.json(dashboard);
+  });
+
+  app.post("/api/dashboards", async (req, res) => {
+    const iri = `urn:pw:PipedriveDashboard:${crypto.randomBytes(8).toString("hex")}`;
+    const dashboard = await storage.createDashboard(req.body);
+    await storage.createNode({ iri, label: dashboard.name, type: "PipedriveDashboard", description: dashboard.description || "", domainModule: "pw-crm", data: { dashboardId: dashboard.id } });
+    res.status(201).json(dashboard);
+  });
+
+  app.patch("/api/dashboards/:id", async (req, res) => {
+    const dashboard = await storage.updateDashboard(Number(req.params.id), req.body);
+    res.json(dashboard);
+  });
+
+  app.delete("/api/dashboards/:id", async (req, res) => {
+    await storage.deleteDashboard(Number(req.params.id));
+    res.status(204).end();
+  });
+
   return httpServer;
 }

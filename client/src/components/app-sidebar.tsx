@@ -10,6 +10,7 @@ import {
   BookOpen,
   Rss,
   CalendarDays,
+  Calendar,
   Filter,
   GitBranch,
   LifeBuoy,
@@ -25,6 +26,9 @@ import {
   CheckSquare,
   List,
   BarChart3,
+  Inbox,
+  Goal,
+  FileBarChart,
 } from "lucide-react";
 import {
   Sidebar,
@@ -46,10 +50,12 @@ const kgItems = [
 ];
 
 const salesItems = [
+  { title: "Leads", url: "/crm/leads", icon: Inbox },
   { title: "Companies", url: "/crm/companies", icon: Building2 },
   { title: "Contacts", url: "/crm/contacts", icon: Users },
   { title: "Deals", url: "/crm/deals", icon: Handshake },
   { title: "Activities", url: "/crm/activities", icon: CalendarDays },
+  { title: "Calendar", url: "/crm/calendar", icon: Calendar },
   { title: "Tasks", url: "/crm/tasks", icon: CheckSquare },
   { title: "Lists", url: "/crm/lists", icon: List },
   { title: "Pipelines", url: "/crm/pipelines", icon: GitBranch },
@@ -69,6 +75,8 @@ const marketingItems = [
 
 const analyticsItems = [
   { title: "Dashboard", url: "/crm/analytics", icon: BarChart3 },
+  { title: "Goals", url: "/crm/goals", icon: Goal },
+  { title: "Reports", url: "/crm/reports", icon: FileBarChart },
 ];
 
 const serviceItems = [

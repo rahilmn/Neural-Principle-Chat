@@ -15,8 +15,9 @@ Preferred communication style: Simple, everyday language.
 -   **UI/UX**: Shadcn/ui (Radix UI, Tailwind CSS), dark-mode-first design.
 -   **State Management**: TanStack Query v5.
 -   **Core Pages**: Workbench (AI query, 3D graph viz), Graph Explorer, Ontology Reference, RSS News Feed, Settings.
--   **CRM Pages**: HubSpot-style interfaces for Sales (Companies, Contacts, Deals, Activities, Tasks, Lists, Pipelines, Quotes, Products, Forecasting), Marketing (Campaigns, Sequences, Templates, Segments, Workflows, Lead Scoring), Analytics (Dashboard), and Service (Support Tickets, Customer Health).
+-   **CRM Pages**: HubSpot-style interfaces for Sales (Leads, Companies, Contacts, Deals, Activities, Calendar, Tasks, Lists, Pipelines, Quotes, Products, Forecasting), Marketing (Campaigns, Sequences, Templates, Segments, Workflows, Lead Scoring), Analytics (Dashboard, Goals, Reports), and Service (Support Tickets, Customer Health).
 -   **Apollo.io Pages**: Task Inbox (/crm/tasks), Contact Lists (/crm/lists), Analytics Dashboard (/crm/analytics).
+-   **Pipedrive Pages**: Leads Inbox (/crm/leads), Calendar View (/crm/calendar), Sales Goals (/crm/goals), Custom Reports (/crm/reports).
 -   **UI Layout**: Features a sidebar, header, and main content area. Workbench has chat/mode on the left and graph canvas/details on the right. CRM pages maintain a consistent layout with search, card lists, and dialogs, supporting detail views, Kanban boards, and visual workflow builders.
 -   **3D Graph Visualization**: `GraphCanvas3D` uses Three.js, `react-three-fiber`, `drei` with VIBGYOR coloring.
 
@@ -33,6 +34,7 @@ Preferred communication style: Simple, everyday language.
     -   **Tier 4 (Access & Auth)**: 8 tables for roles, permissions, API keys, and auditing.
     -   **Tier 5 (Cache & Performance)**: 12 tables for various cached metrics and ETL processes.
     -   **Apollo.io Tables**: `savedSearches`, `contactLists`, `contactListMembers`, `emailMessages`, `callRecords`.
+    -   **Pipedrive Tables**: `leads`, `activityReminders`, `fileAttachments`, `bookings`, `salesGoals`, `customActivityTypes`, `webhooks`, `webhookDeliveries`, `customReports`, `dashboards`.
 
 ### CRM Integration (HubSpot Features)
 -   Full CRUD operations for all CRM entities.
@@ -66,6 +68,21 @@ Preferred communication style: Simple, everyday language.
 -   **AI Enrichment**: Enrich contacts (`POST /api/contacts/:id/enrich`) and companies (`POST /api/companies/:id/enrich`) using OpenAI web search. Bulk enrich up to 10 contacts.
 -   **Enhanced Workflows**: Branching with `parentActionId`, `branchType`, `branchCondition` on agent actions. Data triggers with `triggerField`, `triggerEntityType`, `triggerOperator`, `triggerNewValue` on agent triggers. Visual branching display with tree indentation.
 -   **Analytics Dashboard**: Page at `/crm/analytics` with tabs (Overview/Email Funnel/Call Funnel/Pipeline/Sequences/Leaderboard). Endpoints: `/api/analytics/email-funnel`, `/api/analytics/call-funnel`, `/api/analytics/activity-summary`, `/api/analytics/rep-leaderboard`, `/api/analytics/sequence-performance`, `/api/analytics/pipeline-summary`.
+
+### Pipedrive Features
+-   **Leads Inbox**: Dedicated leads table with status (new/contacted/qualified/unqualified/converted). CRUD at `/api/leads`. Lead conversion to deal+contact+company at `POST /api/leads/:id/convert`. Graph nodes with `Lead` OWL type.
+-   **Deal Pipeline View & Rotting**: `GET /api/deals/pipeline-view` returns deals grouped by stage with computed `isRotting` flag. `rottingDays` on pipelines table. `lastActivityAt` on deals for staleness detection. `PATCH /api/deals/:id/move-stage` for stage transitions.
+-   **Activity Reminders**: `activityReminders` table with status (pending/sent/dismissed). Auto-reminder creation. Dismiss at `PATCH /api/activity-reminders/:id/dismiss`.
+-   **Calendar View**: `GET /api/calendar/activities?start=&end=` returns activities in date range. Month/week/day views with color-coded activity dots.
+-   **File Attachments**: `fileAttachments` table for deal/contact/company/lead entities. Upload at `POST /api/files/upload`. Graph nodes with `FileAttachment` OWL type.
+-   **Meeting Scheduler (Booking Links)**: Enhanced `bookingLinks` table with `slug`, `duration`, `availableHours` (jsonb), `bufferMinutes`. `bookings` table for confirmed meetings. Availability check at `GET /api/booking-links/:slug/availability?date=`. Book at `POST /api/booking-links/:slug/book`. Graph nodes with `BookingLink` and `Booking` OWL types.
+-   **Sales Goals**: `salesGoals` table with type (deals_won/revenue/activities), target/current values, period tracking. CRUD at `/api/goals`. Recalculate progress at `POST /api/goals/:id/recalculate`. Graph nodes with `SalesGoal` OWL type.
+-   **Custom Activity Types**: `customActivityTypes` table with name, icon, color. CRUD at `/api/custom-activity-types`.
+-   **Deal Value Auto-Calculation**: `POST /api/deals/:id/recalculate-value` sums quote line items.
+-   **Webhooks**: `webhooks` table with URL, events array, secret, fail tracking. `webhookDeliveries` table with payload, response tracking. CRUD at `/api/webhooks`. Delivery history at `/api/webhooks/:id/deliveries`. Graph nodes with `Webhook` OWL type.
+-   **Custom Reports Builder**: `customReports` table with reportType (deals/activities/contacts/revenue), chartType (bar/line/pie/table/funnel), filters, groupBy, metrics. CRUD at `/api/custom-reports`. Execute at `GET /api/custom-reports/:id/run`. `dashboards` table for report arrangements. Graph nodes with `CustomReport` and `PipedriveDashboard` OWL types.
+-   **Pipedrive OWL Types**: Lead, CalendarEvent, ActivityReminder, FileAttachment, BookingLink, Booking, SalesGoal, CustomActivityType, Webhook, WebhookDelivery, CustomReport, PipedriveDashboard.
+-   **Pipedrive Predicates**: convertedToDeal, hasLeadSource, leadOwnedBy, isRotting, rottingSince, lastActivityDate, hasReminder, reminderFor, attachedToEntity, hasFileAttachment, hasBookingLink, bookedMeeting, hasGoal, goalProgress, goalAssignedTo, hasActivityType, triggersWebhook, webhookEvent, hasReport, dashboardContains.
 
 ### RSS News Feed System
 -   User-managed RSS feed fetching, auto-ingestion, and deduplication.

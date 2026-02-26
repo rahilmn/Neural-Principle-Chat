@@ -30,6 +30,10 @@ import RssNewsFeed from "@/pages/RssNewsFeed";
 import TasksPage from "@/pages/crm/TasksPage";
 import ListsPage from "@/pages/crm/ListsPage";
 import AnalyticsDashboardPage from "@/pages/crm/AnalyticsDashboardPage";
+import LeadsInboxPage from "@/pages/crm/LeadsInboxPage";
+import CalendarPage from "@/pages/crm/CalendarPage";
+import GoalsPage from "@/pages/crm/GoalsPage";
+import ReportsPage from "@/pages/crm/ReportsPage";
 
 function Router() {
   return (
@@ -61,6 +65,10 @@ function Router() {
       <Route path="/crm/tasks" component={TasksPage} />
       <Route path="/crm/lists" component={ListsPage} />
       <Route path="/crm/analytics" component={AnalyticsDashboardPage} />
+      <Route path="/crm/leads" component={LeadsInboxPage} />
+      <Route path="/crm/calendar" component={CalendarPage} />
+      <Route path="/crm/goals" component={GoalsPage} />
+      <Route path="/crm/reports" component={ReportsPage} />
       <Route component={NotFound} />
     </Switch>
   );
