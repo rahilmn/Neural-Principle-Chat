@@ -1,0 +1,95 @@
+Mindset & step-by-step checklist for evaluating a B2B CRM website (first pass)
+
+Nice — think of this as the mental checklist someone runs through in their head the first time they land on a CRM site. I’ll give you the step-by-step mindset, what to look for, short questions to answer, and a quick scoring approach so you can turn impressions into a decision signal.
+
+1) Start with why — user’s problem first
+
+Mindset: “What problem is this product solving for me or my team?”
+Look for: headline, subheadline, value props.
+Questions: Is the site clear about who it serves (SMB / enterprise / industry)? Does it state the main outcomes (faster close time, unified customer data, lower churn)?
+
+2) Check fit & audience quickly
+
+Mindset: “Am I in the target customer segment?”
+Look for: industry pages, customer logos, case studies, pricing tiers by company size.
+Questions: Do they list businesses similar to mine? Are case studies credible?
+
+3) Evaluate core data model & features (does it map to your workflow?)
+
+Mindset: “Can this system store and model the data we need?”
+Look for: contacts/accounts/lead/opportunity objects, custom fields, custom objects, product/catalog support.
+Questions: Can I represent accounts, contacts, deals, products, activities, and custom entities relevant to us?
+
+4) Integration & extensibility
+
+Mindset: “Will it play with our stack?”
+Look for: native integrations (email, calendar, ERP, marketing automation), APIs, Zapier/webhooks, marketplace.
+Questions: Are the integrations we rely on listed? Is there an API and doc link?
+
+5) UX & speed of adoption
+
+Mindset: “Will my team actually use it?”
+Look for: screenshots, demo videos, onboarding flow, templates, mobile app.
+Questions: Is the UI modern and simple? Do they show onboarding/checklist or playbooks?
+
+6) Security, privacy & compliance
+
+Mindset: “Can I trust them with our data?”
+Look for: SOC2/GDPR/ISO statements, data residency, SSO, MFA, encryption notes.
+Questions: Are security badges or compliance docs visible? Is there an enterprise security page?
+
+7) Pricing & commercial model
+
+Mindset: “Is this affordable and predictable?”
+Look for: pricing page, feature-per-tier matrix, setup fees, per-seat vs. usage pricing.
+Questions: Is pricing transparent? Any hidden setup or integration fees?
+
+8) Support, training & community
+
+Mindset: “Will we get help when needed?”
+Look for: SLAs, dedicated success manager, training, docs, community forum.
+Questions: Do they offer onboarding services or dedicated CS for new customers?
+
+9) Measurable ROI / metrics & outcomes
+
+Mindset: “How will I measure success?”
+Look for: quantitative outcomes in case studies (e.g., reduced sales cycle by X%, increased ARR by Y%).
+Questions: Do they provide clear KPIs that map to business value?
+
+10) Trust signals & references
+
+Mindset: “Do other reputable organizations use them?”
+Look for: customer logos, testimonials, analysts, partner certifications.
+Questions: Can I request reference calls? Are reviews linked (G2, Capterra)?
+
+11) Demo / trial readiness
+
+Mindset: “How quickly can I try it with real data?”
+Look for: sandbox access, free trial, guided demo, data import/export.
+Questions: Is there a trial that allows real import of CSVs or API testing?
+
+12) Red flags (quick scan)
+
+Vague feature descriptions with no screenshots or docs.
+
+No security/compliance info for enterprise needs.
+
+Pricing hidden or only “contact us” for all tiers.
+
+No integrations or API mention.
+
+Case studies are generic and contain no metrics.
+
+Quick 5-minute scan (what to do on first 5 minutes)
+
+Read the headline + subheadline → does it map to your need?
+
+Scan pricing page → is there a logical tier for your company size?
+
+Look for integrations & API → are your core systems listed?
+
+Hunt for security/compliance page → is it enterprise-ready?
+
+Open 1 case study → does it show measurable outcomes?
+
+If 3/5 checks pass → keep evaluating. If 1/5 or fewer → likely not a fit.
