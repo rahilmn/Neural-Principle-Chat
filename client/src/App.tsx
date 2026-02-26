@@ -14,6 +14,11 @@ import CompaniesPage from "@/pages/crm/CompaniesPage";
 import ContactsPage from "@/pages/crm/ContactsPage";
 import DealsPage from "@/pages/crm/DealsPage";
 import CampaignsPage from "@/pages/crm/CampaignsPage";
+import ActivitiesPage from "@/pages/crm/ActivitiesPage";
+import SegmentsPage from "@/pages/crm/SegmentsPage";
+import PipelinesPage from "@/pages/crm/PipelinesPage";
+import SupportTicketsPage from "@/pages/crm/SupportTicketsPage";
+import CustomerHealthPage from "@/pages/crm/CustomerHealthPage";
 import RssNewsFeed from "@/pages/RssNewsFeed";
 
 function Router() {
@@ -28,6 +33,11 @@ function Router() {
       <Route path="/crm/contacts" component={ContactsPage} />
       <Route path="/crm/deals" component={DealsPage} />
       <Route path="/crm/campaigns" component={CampaignsPage} />
+      <Route path="/crm/activities" component={ActivitiesPage} />
+      <Route path="/crm/segments" component={SegmentsPage} />
+      <Route path="/crm/pipelines" component={PipelinesPage} />
+      <Route path="/crm/support-tickets" component={SupportTicketsPage} />
+      <Route path="/crm/customer-health" component={CustomerHealthPage} />
       <Route component={NotFound} />
     </Switch>
   );

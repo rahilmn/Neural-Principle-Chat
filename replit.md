@@ -16,24 +16,111 @@ Preferred communication style: Simple, everyday language.
 -   **Technology**: React 18, TypeScript, Vite, Wouter for routing.
 -   **UI/UX**: Shadcn/ui (Radix UI, Tailwind CSS), dark-mode-first design, Shadcn SidebarProvider.
 -   **State Management**: TanStack Query v5.
--   **Core Pages**: Workbench (AI query, 3D graph viz), Graph Explorer, Ontology Reference, RSS News Feed, Settings, and CRM modules (Companies, Contacts, Deals, Campaigns).
+-   **Core Pages**: Workbench (AI query, 3D graph viz), Graph Explorer, Ontology Reference, RSS News Feed, Settings, and CRM modules (Companies, Contacts, Deals, Campaigns, Activities, Segments, Pipelines, Support Tickets, Customer Health).
 
 ### Backend
 -   **Technology**: Express 5, TypeScript, esbuild.
 -   **API**: RESTful API with Zod validation.
 -   **Real-time**: Server-Sent Events (SSE) for chat responses.
 
-### Data Layer
--   **Database**: PostgreSQL.
--   **ORM**: Drizzle ORM for type-safe queries.
--   **Key Tables**: `users`, `conversations`, `messages`, `ontologyDocuments`, `graphNodes`, `graphEdges`, CRM entities (`companies`, `contacts`, `deals`, `campaigns`), `engagementEvents`, `statements`, `rss_articles`.
--   **Storage**: Abstracted via `IStorage`.
+### Data Layer — Five-Tier Database Schema (~94 tables)
+
+The database follows a five-tier architecture using serial IDs (single-workspace, no multi-tenant isolation):
+
+#### Tier 1 — System Reference Tables (8 tables)
+-   `sysBrands` — 3 brands (Onesource, Snowkap, Procure)
+-   `sysProducts` — Products with brand FK, self-referencing parent
+-   `sysChannels` — 6 channels (email, linkedin, whatsapp, sms, web, paid_ad)
+-   `sysComplianceJurisdictions` — GDPR_EU, CANSPAM_US, DPDPA_IN
+-   `sysLifecycleStages` — 9 stages from raw_lead to churned
+-   `sysDealStages` — 8 stages from discovery to closed_lost
+-   `sysEventTypes` — 9 event types with scoring
+-   `sysSourceSystems` — External system integrations
+
+#### Tier 2 — Tenant Core Tables (enriched existing + new)
+-   `companies` — Enriched with parentAccountId, accountStatus, annualRevenue, linkedinUrl, dedupHash, region, foundedYear
+-   `contacts` — Enriched with firstName, lastName, emailVerified, buyerRole, lifecycleStage, leadScore, assignedRepId, dedupHash
+-   `deals` — Enriched with pipelineId, dealStageCode, winProbability, ownerId, territoryId, dealType, lossReason
+-   `campaigns` — Enriched with campaignType, budget, segmentId, brandId
+-   `engagementEvents` — Enriched with campaignStepId, scorePoints, metadataJson
+-   `activities` — Sales activities (calls, meetings, emails, tasks, notes)
+-   `consentRecords` — GDPR/CAN-SPAM consent tracking per contact/channel
+
+#### Tier 3 — Tenant Variable Tables (~60 tables)
+**Campaign & Segmentation (16 tables):**
+-   `campaignSteps`, `campaignRecipients`, `segments`, `personas`, `pmfMatrix`
+-   `pipelines`, `territories`, `emailDomains`, `contentAssets`
+-   `contracts`, `customerHealth`, `renewals`, `supportTickets`
+-   `attributionTouches`, `slaDefinitions`, `sysSchemaFieldMap`
+
+**Extended Business (22 tables):**
+-   `pricingModels`, `pmfVariants`, `valueClaims`, `qualificationSlabs`
+-   `contentVariants`, `externalSignals`, `vectorStores`, `vectorEmbeddings`
+-   `agentWorkflows`, `agentActions`, `agentTriggers`
+-   `bookingLinks`, `eventsWebinars`, `eventsTradeShows`, `referralPrograms`
+-   `dataQualityRules`, `seoKeywords`, `segmentDriftLog`, `suppressionEntries`
+-   `notificationRules`, `linkedinMessages`, `whatsappMessages`
+
+**Domain Extensions (19 tables):**
+-   **Impact**: `impactMetrics`, `financialOutcomes`, `nonFinancialOutcomes`
+-   **Process Model**: `playbookStages`, `stageTransitions`, `stageDependencies`, `feedbackSignals`, `refinementActions`
+-   **Strategic Assessment**: `eightQuestionResponses`
+-   **Customer Interaction**: `customerMeetingNotes`, `customerRecordings`, `customerFeedbackCaptures`
+-   **Product Development**: `featureRequirements`, `backlogItems`, `productInsights`
+-   **Human-AI Workload**: `raciEntries`, `aiWorkloadAllocations`, `humanTimeInvestments`
+-   **Multimodal**: `multimodalAssets`, `transcriptionRecords`, `ocrRecords`, `multimodalEmbeddings`, `multimodalAnnotations`, `multimodalProcessingJobs`
+
+#### Tier 4 — Access & Auth (8 tables)
+-   `authRoles`, `authPermissions`, `authRolePermissions`, `authUserRoles`
+-   `authApiKeys`, `auditLog`, `dataSubjectRequests`
+-   (existing `users` table serves as auth_users)
+
+#### Tier 5 — Cache & Performance (12 tables)
+-   `cacheLeadScores`, `cacheCampaignMetrics`, `cacheFunnelMetrics`
+-   `cachePipelineForecast`, `cacheRepActivityMetrics`, `cacheCustomerHealth`
+-   `cacheCohortAnalysis`, `cacheDedupCandidates`, `cacheTokenLookup`
+-   `etlTokenMap`, `etlIngestionJobs`, `etlUnresolvedTokens`
 
 ### CRM Integration
--   Full CRUD for CRM entities.
+-   Full CRUD for all CRM entities (companies, contacts, deals, campaigns, activities, segments, pipelines, support tickets, customer health).
 -   Automatic graph node creation for CRM entities, linked via `graphNodeIri`.
 -   Multi-source tracking and support for Onesource, Snowkap, Procure brands.
 -   Defined deal stages and campaign statuses.
+-   Tier 1 seed data endpoint (`POST /api/seed`) for reference data.
+
+### API Endpoints
+
+**Existing Core:**
+-   `/api/conversations` — CRUD + chat (SSE)
+-   `/api/graph` — snapshot, parse
+-   `/api/companies`, `/api/contacts`, `/api/deals`, `/api/campaigns` — CRUD
+-   `/api/engagement-events`, `/api/statements`, `/api/contradiction-logs`
+-   `/api/state-transition-rules`, `/api/state-logs`, `/api/decay-profiles`
+-   `/api/rss/*` — RSS feed management
+
+**New CRM Entity Endpoints:**
+-   `/api/activities` — GET, POST, GET/:id, PATCH/:id, DELETE/:id
+-   `/api/consent-records` — GET, POST
+-   `/api/segments` — CRUD
+-   `/api/personas` — CRUD
+-   `/api/pipelines` — CRUD
+-   `/api/territories` — CRUD
+-   `/api/content-assets` — CRUD
+-   `/api/contracts` — CRUD
+-   `/api/support-tickets` — CRUD
+-   `/api/renewals` — CRUD
+-   `/api/customer-health` — GET, POST
+-   `/api/attribution-touches` — GET, POST
+-   `/api/pricing-models` — CRUD
+-   `/api/agent-workflows` — CRUD
+-   `/api/impact-metrics` — CRUD
+-   `/api/playbook-stages` — CRUD
+
+**System Reference (read-only):**
+-   `/api/sys/brands`, `/api/sys/channels`, `/api/sys/lifecycle-stages`
+-   `/api/sys/deal-stages`, `/api/sys/event-types`, `/api/sys/products`
+-   `/api/sys/compliance-jurisdictions`, `/api/sys/source-systems`
+-   `/api/seed` — POST to populate Tier 1 reference data
 
 ### RSS News Feed System
 -   **Functionality**: User-managed RSS feed fetching and auto-ingestion.
@@ -53,7 +140,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Graph & Ontology Model
 -   OWL-inspired 6-layer architecture (plus Versioning, Temporal layers).
--   115+ node types, 130+ ontology predicates with cross-layer property axioms.
+-   150+ node types, 130+ ontology predicates with cross-layer property axioms.
 -   VIBGYOR color mapping for 3D graph visualization.
 -   Nodes identified by IRI, connected by edges via ontology predicates.
 -   AI-powered `parse` endpoint uses 6-layer extraction.
@@ -74,6 +161,8 @@ Preferred communication style: Simple, everyday language.
 -   **Structure**: Sidebar, Header, main content area.
 -   **Workbench**: Left panel for chat/mode, right for graph canvas/details.
 -   **CRM Pages**: Consistent layout with search, card list, and dialogs.
+    -   Companies, Contacts, Deals, Campaigns (original)
+    -   Activities, Segments, Pipelines, Support Tickets, Customer Health (new)
 -   **3D Graph Visualization**: `GraphCanvas3D` uses Three.js, `react-three-fiber`, `drei` with VIBGYOR coloring and ring-based positioning.
 
 ## External Dependencies

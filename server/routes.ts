@@ -17,6 +17,25 @@ import {
   insertStateTransitionRuleSchema,
   insertStateLogSchema,
   insertDecayProfileSchema,
+  insertActivitySchema,
+  insertConsentRecordSchema,
+  insertSegmentSchema,
+  insertPersonaSchema,
+  insertPipelineSchema,
+  insertTerritorySchema,
+  insertContentAssetSchema,
+  insertContractSchema,
+  insertSupportTicketSchema,
+  insertCustomerHealthSchema,
+  insertRenewalSchema,
+  insertAttributionTouchSchema,
+  insertPricingModelSchema,
+  insertValueClaimSchema,
+  insertAgentWorkflowSchema,
+  insertImpactMetricSchema,
+  insertPlaybookStageSchema,
+  insertFeedbackSignalSchema,
+  insertMultimodalAssetSchema,
   parseIntoOwlRequestSchema,
   type OwlType,
   owlTypeSchema,
@@ -1113,6 +1132,721 @@ INSTRUCTIONS:
 
   seedDefaultFeeds().catch(err => console.error("[RSS] Failed to seed default feeds:", err?.message));
   startPeriodicFetch(60);
+
+  // ==================== CRM: Activities ====================
+  app.get("/api/activities", async (req, res) => {
+    const contactId = req.query.contactId ? Number(req.query.contactId) : undefined;
+    const accountId = req.query.accountId ? Number(req.query.accountId) : undefined;
+    const dealId = req.query.dealId ? Number(req.query.dealId) : undefined;
+    const rows = await storage.listActivities({ contactId, accountId, dealId });
+    res.json(rows);
+  });
+
+  app.get("/api/activities/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const row = await storage.getActivity(id);
+    if (!row) return res.status(404).json({ message: "Activity not found" });
+    res.json(row);
+  });
+
+  app.post("/api/activities", async (req, res) => {
+    try {
+      const input = insertActivitySchema.parse(req.body);
+      const activity = await storage.createActivity(input);
+      res.status(201).json(activity);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  app.patch("/api/activities/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await storage.getActivity(id);
+    if (!existing) return res.status(404).json({ message: "Activity not found" });
+    const updated = await storage.updateActivity(id, req.body);
+    res.json(updated);
+  });
+
+  app.delete("/api/activities/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deleteActivity(id);
+    res.status(204).send();
+  });
+
+  // ==================== CRM: Consent Records ====================
+  app.get("/api/consent-records", async (req, res) => {
+    const contactId = req.query.contactId ? Number(req.query.contactId) : undefined;
+    const rows = await storage.listConsentRecords(contactId);
+    res.json(rows);
+  });
+
+  app.post("/api/consent-records", async (req, res) => {
+    try {
+      const input = insertConsentRecordSchema.parse(req.body);
+      const record = await storage.createConsentRecord(input);
+      res.status(201).json(record);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  // ==================== CRM: Segments ====================
+  app.get("/api/segments", async (_req, res) => {
+    const rows = await storage.listSegments();
+    res.json(rows);
+  });
+
+  app.get("/api/segments/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const row = await storage.getSegment(id);
+    if (!row) return res.status(404).json({ message: "Segment not found" });
+    res.json(row);
+  });
+
+  app.post("/api/segments", async (req, res) => {
+    try {
+      const input = insertSegmentSchema.parse(req.body);
+      const segment = await storage.createSegment(input);
+      res.status(201).json(segment);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  app.patch("/api/segments/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await storage.getSegment(id);
+    if (!existing) return res.status(404).json({ message: "Segment not found" });
+    const updated = await storage.updateSegment(id, req.body);
+    res.json(updated);
+  });
+
+  app.delete("/api/segments/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deleteSegment(id);
+    res.status(204).send();
+  });
+
+  // ==================== CRM: Personas ====================
+  app.get("/api/personas", async (_req, res) => {
+    const rows = await storage.listPersonas();
+    res.json(rows);
+  });
+
+  app.get("/api/personas/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const row = await storage.getPersona(id);
+    if (!row) return res.status(404).json({ message: "Persona not found" });
+    res.json(row);
+  });
+
+  app.post("/api/personas", async (req, res) => {
+    try {
+      const input = insertPersonaSchema.parse(req.body);
+      const persona = await storage.createPersona(input);
+      res.status(201).json(persona);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  app.patch("/api/personas/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await storage.getPersona(id);
+    if (!existing) return res.status(404).json({ message: "Persona not found" });
+    const updated = await storage.updatePersona(id, req.body);
+    res.json(updated);
+  });
+
+  app.delete("/api/personas/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deletePersona(id);
+    res.status(204).send();
+  });
+
+  // ==================== CRM: Pipelines ====================
+  app.get("/api/pipelines", async (_req, res) => {
+    const rows = await storage.listPipelines();
+    res.json(rows);
+  });
+
+  app.get("/api/pipelines/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const row = await storage.getPipeline(id);
+    if (!row) return res.status(404).json({ message: "Pipeline not found" });
+    res.json(row);
+  });
+
+  app.post("/api/pipelines", async (req, res) => {
+    try {
+      const input = insertPipelineSchema.parse(req.body);
+      const pipeline = await storage.createPipeline(input);
+      res.status(201).json(pipeline);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  app.patch("/api/pipelines/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await storage.getPipeline(id);
+    if (!existing) return res.status(404).json({ message: "Pipeline not found" });
+    const updated = await storage.updatePipeline(id, req.body);
+    res.json(updated);
+  });
+
+  app.delete("/api/pipelines/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deletePipeline(id);
+    res.status(204).send();
+  });
+
+  // ==================== CRM: Territories ====================
+  app.get("/api/territories", async (_req, res) => {
+    const rows = await storage.listTerritories();
+    res.json(rows);
+  });
+
+  app.get("/api/territories/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const row = await storage.getTerritory(id);
+    if (!row) return res.status(404).json({ message: "Territory not found" });
+    res.json(row);
+  });
+
+  app.post("/api/territories", async (req, res) => {
+    try {
+      const input = insertTerritorySchema.parse(req.body);
+      const territory = await storage.createTerritory(input);
+      res.status(201).json(territory);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  app.patch("/api/territories/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await storage.getTerritory(id);
+    if (!existing) return res.status(404).json({ message: "Territory not found" });
+    const updated = await storage.updateTerritory(id, req.body);
+    res.json(updated);
+  });
+
+  app.delete("/api/territories/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deleteTerritory(id);
+    res.status(204).send();
+  });
+
+  // ==================== CRM: Content Assets ====================
+  app.get("/api/content-assets", async (_req, res) => {
+    const rows = await storage.listContentAssets();
+    res.json(rows);
+  });
+
+  app.get("/api/content-assets/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const row = await storage.getContentAsset(id);
+    if (!row) return res.status(404).json({ message: "Content asset not found" });
+    res.json(row);
+  });
+
+  app.post("/api/content-assets", async (req, res) => {
+    try {
+      const input = insertContentAssetSchema.parse(req.body);
+      const asset = await storage.createContentAsset(input);
+      res.status(201).json(asset);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  app.patch("/api/content-assets/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await storage.getContentAsset(id);
+    if (!existing) return res.status(404).json({ message: "Content asset not found" });
+    const updated = await storage.updateContentAsset(id, req.body);
+    res.json(updated);
+  });
+
+  app.delete("/api/content-assets/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deleteContentAsset(id);
+    res.status(204).send();
+  });
+
+  // ==================== CRM: Contracts ====================
+  app.get("/api/contracts", async (req, res) => {
+    const dealId = req.query.dealId ? Number(req.query.dealId) : undefined;
+    const rows = await storage.listContracts(dealId);
+    res.json(rows);
+  });
+
+  app.get("/api/contracts/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const row = await storage.getContract(id);
+    if (!row) return res.status(404).json({ message: "Contract not found" });
+    res.json(row);
+  });
+
+  app.post("/api/contracts", async (req, res) => {
+    try {
+      const input = insertContractSchema.parse(req.body);
+      const contract = await storage.createContract(input);
+      res.status(201).json(contract);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  app.patch("/api/contracts/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await storage.getContract(id);
+    if (!existing) return res.status(404).json({ message: "Contract not found" });
+    const updated = await storage.updateContract(id, req.body);
+    res.json(updated);
+  });
+
+  app.delete("/api/contracts/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deleteContract(id);
+    res.status(204).send();
+  });
+
+  // ==================== CRM: Support Tickets ====================
+  app.get("/api/support-tickets", async (req, res) => {
+    const accountId = req.query.accountId ? Number(req.query.accountId) : undefined;
+    const status = typeof req.query.status === "string" ? req.query.status : undefined;
+    const rows = await storage.listSupportTickets({ accountId, status });
+    res.json(rows);
+  });
+
+  app.get("/api/support-tickets/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const row = await storage.getSupportTicket(id);
+    if (!row) return res.status(404).json({ message: "Support ticket not found" });
+    res.json(row);
+  });
+
+  app.post("/api/support-tickets", async (req, res) => {
+    try {
+      const input = insertSupportTicketSchema.parse(req.body);
+      const ticket = await storage.createSupportTicket(input);
+      res.status(201).json(ticket);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  app.patch("/api/support-tickets/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await storage.getSupportTicket(id);
+    if (!existing) return res.status(404).json({ message: "Support ticket not found" });
+    const updated = await storage.updateSupportTicket(id, req.body);
+    res.json(updated);
+  });
+
+  app.delete("/api/support-tickets/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deleteSupportTicket(id);
+    res.status(204).send();
+  });
+
+  // ==================== CRM: Renewals ====================
+  app.get("/api/renewals", async (req, res) => {
+    const accountId = req.query.accountId ? Number(req.query.accountId) : undefined;
+    const rows = await storage.listRenewals(accountId);
+    res.json(rows);
+  });
+
+  app.get("/api/renewals/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const row = await storage.getRenewal(id);
+    if (!row) return res.status(404).json({ message: "Renewal not found" });
+    res.json(row);
+  });
+
+  app.post("/api/renewals", async (req, res) => {
+    try {
+      const input = insertRenewalSchema.parse(req.body);
+      const renewal = await storage.createRenewal(input);
+      res.status(201).json(renewal);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  app.patch("/api/renewals/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await storage.getRenewal(id);
+    if (!existing) return res.status(404).json({ message: "Renewal not found" });
+    const updated = await storage.updateRenewal(id, req.body);
+    res.json(updated);
+  });
+
+  app.delete("/api/renewals/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deleteRenewal(id);
+    res.status(204).send();
+  });
+
+  // ==================== CRM: Customer Health ====================
+  app.get("/api/customer-health", async (req, res) => {
+    const accountId = req.query.accountId ? Number(req.query.accountId) : undefined;
+    const rows = await storage.listCustomerHealth(accountId);
+    res.json(rows);
+  });
+
+  app.post("/api/customer-health", async (req, res) => {
+    try {
+      const input = insertCustomerHealthSchema.parse(req.body);
+      const health = await storage.createCustomerHealth(input);
+      res.status(201).json(health);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  // ==================== CRM: Attribution Touches ====================
+  app.get("/api/attribution-touches", async (req, res) => {
+    const { db: dbConn } = await import("./db");
+    const { attributionTouches } = await import("@shared/schema");
+    const { eq: eqOp, desc: descOp } = await import("drizzle-orm");
+    const contactId = req.query.contactId ? Number(req.query.contactId) : undefined;
+    const dealId = req.query.dealId ? Number(req.query.dealId) : undefined;
+    if (contactId) {
+      const rows = await dbConn.select().from(attributionTouches).where(eqOp(attributionTouches.contactId, contactId));
+      return res.json(rows);
+    }
+    if (dealId) {
+      const rows = await dbConn.select().from(attributionTouches).where(eqOp(attributionTouches.dealId, dealId));
+      return res.json(rows);
+    }
+    const rows = await dbConn.select().from(attributionTouches);
+    res.json(rows);
+  });
+
+  app.post("/api/attribution-touches", async (req, res) => {
+    try {
+      const input = insertAttributionTouchSchema.parse(req.body);
+      const { db: dbConn } = await import("./db");
+      const { attributionTouches } = await import("@shared/schema");
+      const [row] = await dbConn.insert(attributionTouches).values(input).returning();
+      res.status(201).json(row);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  // ==================== CRM: Pricing Models ====================
+  app.get("/api/pricing-models", async (req, res) => {
+    const productId = req.query.productId ? Number(req.query.productId) : undefined;
+    const rows = await storage.listPricingModels(productId);
+    res.json(rows);
+  });
+
+  app.get("/api/pricing-models/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const row = await storage.getPricingModel(id);
+    if (!row) return res.status(404).json({ message: "Pricing model not found" });
+    res.json(row);
+  });
+
+  app.post("/api/pricing-models", async (req, res) => {
+    try {
+      const input = insertPricingModelSchema.parse(req.body);
+      const model = await storage.createPricingModel(input);
+      res.status(201).json(model);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  app.patch("/api/pricing-models/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await storage.getPricingModel(id);
+    if (!existing) return res.status(404).json({ message: "Pricing model not found" });
+    const updated = await storage.updatePricingModel(id, req.body);
+    res.json(updated);
+  });
+
+  app.delete("/api/pricing-models/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deletePricingModel(id);
+    res.status(204).send();
+  });
+
+  // ==================== CRM: Agent Workflows ====================
+  app.get("/api/agent-workflows", async (_req, res) => {
+    const rows = await storage.listAgentWorkflows();
+    res.json(rows);
+  });
+
+  app.get("/api/agent-workflows/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const row = await storage.getAgentWorkflow(id);
+    if (!row) return res.status(404).json({ message: "Agent workflow not found" });
+    res.json(row);
+  });
+
+  app.post("/api/agent-workflows", async (req, res) => {
+    try {
+      const input = insertAgentWorkflowSchema.parse(req.body);
+      const workflow = await storage.createAgentWorkflow(input);
+      res.status(201).json(workflow);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  app.patch("/api/agent-workflows/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await storage.getAgentWorkflow(id);
+    if (!existing) return res.status(404).json({ message: "Agent workflow not found" });
+    const updated = await storage.updateAgentWorkflow(id, req.body);
+    res.json(updated);
+  });
+
+  app.delete("/api/agent-workflows/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deleteAgentWorkflow(id);
+    res.status(204).send();
+  });
+
+  // ==================== CRM: Impact Metrics ====================
+  app.get("/api/impact-metrics", async (req, res) => {
+    const accountId = req.query.accountId ? Number(req.query.accountId) : undefined;
+    const dealId = req.query.dealId ? Number(req.query.dealId) : undefined;
+    const rows = await storage.listImpactMetrics({ accountId, dealId });
+    res.json(rows);
+  });
+
+  app.get("/api/impact-metrics/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const row = await storage.getImpactMetric(id);
+    if (!row) return res.status(404).json({ message: "Impact metric not found" });
+    res.json(row);
+  });
+
+  app.post("/api/impact-metrics", async (req, res) => {
+    try {
+      const input = insertImpactMetricSchema.parse(req.body);
+      const metric = await storage.createImpactMetric(input);
+      res.status(201).json(metric);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  app.patch("/api/impact-metrics/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await storage.getImpactMetric(id);
+    if (!existing) return res.status(404).json({ message: "Impact metric not found" });
+    const updated = await storage.updateImpactMetric(id, req.body);
+    res.json(updated);
+  });
+
+  app.delete("/api/impact-metrics/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deleteImpactMetric(id);
+    res.status(204).send();
+  });
+
+  // ==================== CRM: Playbook Stages ====================
+  app.get("/api/playbook-stages", async (req, res) => {
+    const pipelineId = req.query.pipelineId ? Number(req.query.pipelineId) : undefined;
+    const rows = await storage.listPlaybookStages(pipelineId);
+    res.json(rows);
+  });
+
+  app.get("/api/playbook-stages/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const row = await storage.getPlaybookStage(id);
+    if (!row) return res.status(404).json({ message: "Playbook stage not found" });
+    res.json(row);
+  });
+
+  app.post("/api/playbook-stages", async (req, res) => {
+    try {
+      const input = insertPlaybookStageSchema.parse(req.body);
+      const stage = await storage.createPlaybookStage(input);
+      res.status(201).json(stage);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  app.patch("/api/playbook-stages/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await storage.getPlaybookStage(id);
+    if (!existing) return res.status(404).json({ message: "Playbook stage not found" });
+    const updated = await storage.updatePlaybookStage(id, req.body);
+    res.json(updated);
+  });
+
+  app.delete("/api/playbook-stages/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deletePlaybookStage(id);
+    res.status(204).send();
+  });
+
+  // ==================== System Reference Data (Read-only) ====================
+  app.get("/api/sys/brands", async (_req, res) => {
+    const rows = await storage.listSysBrands();
+    res.json(rows);
+  });
+
+  app.get("/api/sys/channels", async (_req, res) => {
+    const rows = await storage.listSysChannels();
+    res.json(rows);
+  });
+
+  app.get("/api/sys/lifecycle-stages", async (_req, res) => {
+    const rows = await storage.listSysLifecycleStages();
+    res.json(rows);
+  });
+
+  app.get("/api/sys/deal-stages", async (_req, res) => {
+    const rows = await storage.listSysDealStages();
+    res.json(rows);
+  });
+
+  app.get("/api/sys/event-types", async (_req, res) => {
+    const rows = await storage.listSysEventTypes();
+    res.json(rows);
+  });
+
+  app.get("/api/sys/products", async (_req, res) => {
+    const rows = await storage.listSysProducts();
+    res.json(rows);
+  });
+
+  app.get("/api/sys/compliance-jurisdictions", async (_req, res) => {
+    const rows = await storage.listSysComplianceJurisdictions();
+    res.json(rows);
+  });
+
+  app.get("/api/sys/source-systems", async (_req, res) => {
+    const rows = await storage.listSysSourceSystems();
+    res.json(rows);
+  });
+
+  // ==================== Seed Tier 1 Reference Data ====================
+  app.post("/api/seed", async (_req, res) => {
+    try {
+      const results: Record<string, number> = {};
+
+      const existingBrands = await storage.listSysBrands();
+      if (existingBrands.length === 0) {
+        const brands = [
+          { brandName: "Onesource", brandCode: "ONESRC", isActive: true },
+          { brandName: "Snowkap", brandCode: "SNWKP", isActive: true },
+          { brandName: "Procure", brandCode: "PROCR", isActive: true },
+        ];
+        for (const b of brands) await storage.createSysBrand(b);
+        results.brands = brands.length;
+      }
+
+      const existingChannels = await storage.listSysChannels();
+      if (existingChannels.length === 0) {
+        const channels = [
+          { channelCode: "email", displayName: "Email" },
+          { channelCode: "linkedin", displayName: "LinkedIn" },
+          { channelCode: "whatsapp", displayName: "WhatsApp" },
+          { channelCode: "sms", displayName: "SMS" },
+          { channelCode: "web", displayName: "Web" },
+          { channelCode: "paid_ad", displayName: "Paid Advertising" },
+        ];
+        for (const c of channels) await storage.createSysChannel(c);
+        results.channels = channels.length;
+      }
+
+      const existingStages = await storage.listSysLifecycleStages();
+      if (existingStages.length === 0) {
+        const stages = [
+          { stageCode: "anonymous", displayName: "Anonymous", sortOrder: 1 },
+          { stageCode: "known", displayName: "Known", sortOrder: 2 },
+          { stageCode: "lead", displayName: "Lead", sortOrder: 3 },
+          { stageCode: "mql", displayName: "Marketing Qualified Lead", sortOrder: 4 },
+          { stageCode: "sal", displayName: "Sales Accepted Lead", sortOrder: 5 },
+          { stageCode: "sql", displayName: "Sales Qualified Lead", sortOrder: 6 },
+          { stageCode: "opportunity", displayName: "Opportunity", sortOrder: 7 },
+          { stageCode: "customer", displayName: "Customer", sortOrder: 8 },
+          { stageCode: "evangelist", displayName: "Evangelist", sortOrder: 9 },
+        ];
+        for (const s of stages) await storage.createSysLifecycleStage(s);
+        results.lifecycleStages = stages.length;
+      }
+
+      const existingDealStages = await storage.listSysDealStages();
+      if (existingDealStages.length === 0) {
+        const dealStages = [
+          { stageCode: "discovery", displayName: "Discovery", defaultProbability: 10, sortOrder: 1 },
+          { stageCode: "qualification", displayName: "Qualification", defaultProbability: 20, sortOrder: 2 },
+          { stageCode: "demo", displayName: "Demo/Presentation", defaultProbability: 35, sortOrder: 3 },
+          { stageCode: "proposal", displayName: "Proposal", defaultProbability: 50, sortOrder: 4 },
+          { stageCode: "negotiation", displayName: "Negotiation", defaultProbability: 70, sortOrder: 5 },
+          { stageCode: "verbal_commit", displayName: "Verbal Commit", defaultProbability: 85, sortOrder: 6 },
+          { stageCode: "closed_won", displayName: "Closed Won", defaultProbability: 100, sortOrder: 7 },
+          { stageCode: "closed_lost", displayName: "Closed Lost", defaultProbability: 0, sortOrder: 8 },
+        ];
+        for (const d of dealStages) await storage.createSysDealStage(d);
+        results.dealStages = dealStages.length;
+      }
+
+      const existingEventTypes = await storage.listSysEventTypes();
+      if (existingEventTypes.length === 0) {
+        const eventTypes = [
+          { eventCode: "email_open", displayName: "Email Open", defaultScorePoints: 1 },
+          { eventCode: "email_click", displayName: "Email Click", defaultScorePoints: 3 },
+          { eventCode: "email_reply", displayName: "Email Reply", defaultScorePoints: 5 },
+          { eventCode: "page_visit", displayName: "Page Visit", defaultScorePoints: 2 },
+          { eventCode: "form_submit", displayName: "Form Submit", defaultScorePoints: 10 },
+          { eventCode: "meeting_booked", displayName: "Meeting Booked", defaultScorePoints: 15 },
+          { eventCode: "meeting_attended", displayName: "Meeting Attended", defaultScorePoints: 20 },
+          { eventCode: "webinar_attended", displayName: "Webinar Attended", defaultScorePoints: 12 },
+          { eventCode: "content_download", displayName: "Content Download", defaultScorePoints: 8 },
+        ];
+        for (const e of eventTypes) await storage.createSysEventType(e);
+        results.eventTypes = eventTypes.length;
+      }
+
+      const existingJurisdictions = await storage.listSysComplianceJurisdictions();
+      if (existingJurisdictions.length === 0) {
+        const { db } = await import("./db");
+        const { sysComplianceJurisdictions } = await import("@shared/schema");
+        const jurisdictions = [
+          { code: "GDPR_EU", displayName: "GDPR (European Union)", rulesJson: { optInRequired: true, rightToErasure: true, doubleOptIn: true } },
+          { code: "CANSPAM_US", displayName: "CAN-SPAM (United States)", rulesJson: { optOutRequired: true, physicalAddressRequired: true, unsubscribeHonor: true } },
+          { code: "DPDPA_IN", displayName: "DPDPA (India)", rulesJson: { consentRequired: true, dataPrincipalRights: true, crossBorderRestrictions: true } },
+        ];
+        for (const j of jurisdictions) {
+          await db.insert(sysComplianceJurisdictions).values(j).returning();
+        }
+        results.jurisdictions = jurisdictions.length;
+      }
+
+      res.json({ message: "Seed data populated", results });
+    } catch (err: any) {
+      res.status(500).json({ message: err?.message || "Seed failed" });
+    }
+  });
 
   // ==================== Metadata ====================
   app.get("/api/ontology-meta", async (_req, res) => {

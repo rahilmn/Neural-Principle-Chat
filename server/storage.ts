@@ -1,58 +1,56 @@
 import { eq, ilike, or, desc, and, isNull } from "drizzle-orm";
 import { db } from "./db";
 import {
-  conversations,
-  messages,
-  ontologyDocuments,
-  graphNodes,
-  graphEdges,
-  companies,
-  contacts,
-  deals,
-  campaigns,
-  engagementEvents,
-  statements,
-  contradictionLogs,
-  stateTransitionRules,
-  stateLogs,
-  decayProfiles,
-  rssArticles,
-  rssFeeds,
-  type Conversation,
-  type Message,
-  type OntologyDocument,
-  type GraphNode,
-  type GraphEdge,
-  type Company,
-  type Contact,
-  type Deal,
-  type Campaign,
-  type EngagementEvent,
-  type Statement,
-  type ContradictionLog,
-  type StateTransitionRule,
-  type StateLog,
-  type DecayProfile,
-  type RssArticle,
-  type CreateConversationRequest,
-  type CreateMessageRequest,
-  type CreateOntologyDocumentRequest,
-  type CreateGraphNodeRequest,
-  type CreateGraphEdgeRequest,
-  type UpdateGraphNodeRequest,
-  type CreateCompanyRequest,
-  type CreateContactRequest,
-  type CreateDealRequest,
-  type CreateCampaignRequest,
+  conversations, messages, ontologyDocuments, graphNodes, graphEdges,
+  companies, contacts, deals, campaigns, engagementEvents,
+  statements, contradictionLogs, stateTransitionRules, stateLogs, decayProfiles,
+  rssArticles, rssFeeds,
+  sysBrands, sysProducts, sysChannels, sysComplianceJurisdictions,
+  sysLifecycleStages, sysDealStages, sysEventTypes, sysSourceSystems,
+  activities, consentRecords, etlTokenMap,
+  campaignSteps, campaignRecipients, segments, personas, pmfMatrix,
+  pipelines, territories, emailDomains, contentAssets, contracts,
+  customerHealth, renewals, supportTickets, attributionTouches, slaDefinitions,
+  pricingModels, pmfVariants, valueClaims, qualificationSlabs, contentVariants,
+  externalSignals, vectorStores, vectorEmbeddings,
+  agentWorkflows, agentActions, agentTriggers,
+  bookingLinks, eventsWebinars, eventsTradeShows, referralPrograms,
+  impactMetrics, financialOutcomes, nonFinancialOutcomes,
+  playbookStages, stageTransitions, feedbackSignals, refinementActions,
+  customerMeetingNotes, customerRecordings, customerFeedbackCaptures,
+  featureRequirements, backlogItems, productInsights,
+  multimodalAssets, transcriptionRecords,
+  authRoles, authPermissions, auditLog,
+  type Conversation, type Message, type OntologyDocument,
+  type GraphNode, type GraphEdge,
+  type Company, type Contact, type Deal, type Campaign, type EngagementEvent,
+  type Statement, type ContradictionLog, type StateTransitionRule,
+  type StateLog, type DecayProfile, type RssArticle, type RssFeed,
+  type SysBrand, type SysProduct, type SysChannel, type SysComplianceJurisdiction,
+  type SysLifecycleStage, type SysDealStage, type SysEventType, type SysSourceSystem,
+  type Activity, type ConsentRecord,
+  type Segment, type PersonaRecord, type PmfMatrix, type Pipeline,
+  type Territory, type ContentAsset, type Contract,
+  type CustomerHealth as CustomerHealthType, type Renewal, type SupportTicket,
+  type PricingModel, type AgentWorkflow, type AgentAction,
+  type ImpactMetric, type PlaybookStage, type FeedbackSignal,
+  type MultimodalAsset, type AuthRole, type AuditLogEntry,
+  type CreateConversationRequest, type CreateMessageRequest,
+  type CreateOntologyDocumentRequest, type CreateGraphNodeRequest,
+  type CreateGraphEdgeRequest, type UpdateGraphNodeRequest,
+  type CreateCompanyRequest, type CreateContactRequest,
+  type CreateDealRequest, type CreateCampaignRequest,
   type CreateEngagementEventRequest,
-  type CreateStatementRequest,
-  type CreateContradictionLogRequest,
-  type CreateStateTransitionRuleRequest,
-  type CreateStateLogRequest,
-  type CreateDecayProfileRequest,
-  type CreateRssArticleRequest,
-  type RssFeed,
-  type CreateRssFeedRequest,
+  type CreateStatementRequest, type CreateContradictionLogRequest,
+  type CreateStateTransitionRuleRequest, type CreateStateLogRequest,
+  type CreateDecayProfileRequest, type CreateRssArticleRequest, type CreateRssFeedRequest,
+  type CreateActivityRequest, type CreateConsentRecordRequest,
+  type CreateSegmentRequest, type CreatePersonaRequest, type CreatePipelineRequest,
+  type CreateTerritoryRequest, type CreateContentAssetRequest, type CreateContractRequest,
+  type CreateCustomerHealthRequest, type CreateRenewalRequest, type CreateSupportTicketRequest,
+  type CreatePricingModelRequest, type CreateAgentWorkflowRequest,
+  type CreateImpactMetricRequest, type CreatePlaybookStageRequest, type CreateFeedbackSignalRequest,
+  type CreateMultimodalAssetRequest, type CreateValueClaimRequest,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -137,6 +135,120 @@ export interface IStorage {
   createRssFeed(input: CreateRssFeedRequest): Promise<RssFeed>;
   updateRssFeed(id: number, updates: Partial<CreateRssFeedRequest & { lastFetchedAt: Date }>): Promise<RssFeed>;
   deleteRssFeed(id: number): Promise<void>;
+
+  listSysBrands(): Promise<SysBrand[]>;
+  createSysBrand(input: any): Promise<SysBrand>;
+  listSysChannels(): Promise<SysChannel[]>;
+  createSysChannel(input: any): Promise<SysChannel>;
+  listSysLifecycleStages(): Promise<SysLifecycleStage[]>;
+  createSysLifecycleStage(input: any): Promise<SysLifecycleStage>;
+  listSysDealStages(): Promise<SysDealStage[]>;
+  createSysDealStage(input: any): Promise<SysDealStage>;
+  listSysEventTypes(): Promise<SysEventType[]>;
+  createSysEventType(input: any): Promise<SysEventType>;
+  listSysSourceSystems(): Promise<SysSourceSystem[]>;
+  listSysProducts(): Promise<SysProduct[]>;
+  listSysComplianceJurisdictions(): Promise<SysComplianceJurisdiction[]>;
+
+  listActivities(filter?: { contactId?: number; accountId?: number; dealId?: number }): Promise<Activity[]>;
+  getActivity(id: number): Promise<Activity | undefined>;
+  createActivity(input: CreateActivityRequest): Promise<Activity>;
+  updateActivity(id: number, updates: Partial<CreateActivityRequest>): Promise<Activity>;
+  deleteActivity(id: number): Promise<void>;
+
+  listConsentRecords(contactId?: number): Promise<ConsentRecord[]>;
+  createConsentRecord(input: CreateConsentRecordRequest): Promise<ConsentRecord>;
+
+  listSegments(): Promise<Segment[]>;
+  getSegment(id: number): Promise<Segment | undefined>;
+  createSegment(input: CreateSegmentRequest): Promise<Segment>;
+  updateSegment(id: number, updates: Partial<CreateSegmentRequest>): Promise<Segment>;
+  deleteSegment(id: number): Promise<void>;
+
+  listPersonas(): Promise<PersonaRecord[]>;
+  getPersona(id: number): Promise<PersonaRecord | undefined>;
+  createPersona(input: CreatePersonaRequest): Promise<PersonaRecord>;
+  updatePersona(id: number, updates: Partial<CreatePersonaRequest>): Promise<PersonaRecord>;
+  deletePersona(id: number): Promise<void>;
+
+  listPipelines(): Promise<Pipeline[]>;
+  getPipeline(id: number): Promise<Pipeline | undefined>;
+  createPipeline(input: CreatePipelineRequest): Promise<Pipeline>;
+  updatePipeline(id: number, updates: Partial<CreatePipelineRequest>): Promise<Pipeline>;
+  deletePipeline(id: number): Promise<void>;
+
+  listTerritories(): Promise<Territory[]>;
+  getTerritory(id: number): Promise<Territory | undefined>;
+  createTerritory(input: CreateTerritoryRequest): Promise<Territory>;
+  updateTerritory(id: number, updates: Partial<CreateTerritoryRequest>): Promise<Territory>;
+  deleteTerritory(id: number): Promise<void>;
+
+  listContentAssets(): Promise<ContentAsset[]>;
+  getContentAsset(id: number): Promise<ContentAsset | undefined>;
+  createContentAsset(input: CreateContentAssetRequest): Promise<ContentAsset>;
+  updateContentAsset(id: number, updates: Partial<CreateContentAssetRequest>): Promise<ContentAsset>;
+  deleteContentAsset(id: number): Promise<void>;
+
+  listContracts(dealId?: number): Promise<Contract[]>;
+  getContract(id: number): Promise<Contract | undefined>;
+  createContract(input: CreateContractRequest): Promise<Contract>;
+  updateContract(id: number, updates: Partial<CreateContractRequest>): Promise<Contract>;
+  deleteContract(id: number): Promise<void>;
+
+  listSupportTickets(filter?: { accountId?: number; status?: string }): Promise<SupportTicket[]>;
+  getSupportTicket(id: number): Promise<SupportTicket | undefined>;
+  createSupportTicket(input: CreateSupportTicketRequest): Promise<SupportTicket>;
+  updateSupportTicket(id: number, updates: Partial<CreateSupportTicketRequest>): Promise<SupportTicket>;
+  deleteSupportTicket(id: number): Promise<void>;
+
+  listCustomerHealth(accountId?: number): Promise<CustomerHealthType[]>;
+  createCustomerHealth(input: CreateCustomerHealthRequest): Promise<CustomerHealthType>;
+
+  listRenewals(accountId?: number): Promise<Renewal[]>;
+  getRenewal(id: number): Promise<Renewal | undefined>;
+  createRenewal(input: CreateRenewalRequest): Promise<Renewal>;
+  updateRenewal(id: number, updates: Partial<CreateRenewalRequest>): Promise<Renewal>;
+  deleteRenewal(id: number): Promise<void>;
+
+  listPricingModels(productId?: number): Promise<PricingModel[]>;
+  getPricingModel(id: number): Promise<PricingModel | undefined>;
+  createPricingModel(input: CreatePricingModelRequest): Promise<PricingModel>;
+  updatePricingModel(id: number, updates: Partial<CreatePricingModelRequest>): Promise<PricingModel>;
+  deletePricingModel(id: number): Promise<void>;
+
+  listValueClaims(moduleId?: number): Promise<any[]>;
+  createValueClaim(input: CreateValueClaimRequest): Promise<any>;
+
+  listAgentWorkflows(): Promise<AgentWorkflow[]>;
+  getAgentWorkflow(id: number): Promise<AgentWorkflow | undefined>;
+  createAgentWorkflow(input: CreateAgentWorkflowRequest): Promise<AgentWorkflow>;
+  updateAgentWorkflow(id: number, updates: Partial<CreateAgentWorkflowRequest>): Promise<AgentWorkflow>;
+  deleteAgentWorkflow(id: number): Promise<void>;
+
+  listImpactMetrics(filter?: { accountId?: number; dealId?: number }): Promise<ImpactMetric[]>;
+  getImpactMetric(id: number): Promise<ImpactMetric | undefined>;
+  createImpactMetric(input: CreateImpactMetricRequest): Promise<ImpactMetric>;
+  updateImpactMetric(id: number, updates: Partial<CreateImpactMetricRequest>): Promise<ImpactMetric>;
+  deleteImpactMetric(id: number): Promise<void>;
+
+  listPlaybookStages(pipelineId?: number): Promise<PlaybookStage[]>;
+  getPlaybookStage(id: number): Promise<PlaybookStage | undefined>;
+  createPlaybookStage(input: CreatePlaybookStageRequest): Promise<PlaybookStage>;
+  updatePlaybookStage(id: number, updates: Partial<CreatePlaybookStageRequest>): Promise<PlaybookStage>;
+  deletePlaybookStage(id: number): Promise<void>;
+
+  listFeedbackSignals(entityType?: string): Promise<FeedbackSignal[]>;
+  createFeedbackSignal(input: CreateFeedbackSignalRequest): Promise<FeedbackSignal>;
+
+  listMultimodalAssets(filter?: { entityType?: string; entityId?: number }): Promise<MultimodalAsset[]>;
+  getMultimodalAsset(id: number): Promise<MultimodalAsset | undefined>;
+  createMultimodalAsset(input: CreateMultimodalAssetRequest): Promise<MultimodalAsset>;
+
+  listAuthRoles(): Promise<AuthRole[]>;
+  createAuthRole(input: any): Promise<AuthRole>;
+
+  createAuditLog(input: any): Promise<AuditLogEntry>;
+  listAuditLogs(filter?: { entityType?: string; userId?: string }): Promise<AuditLogEntry[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -493,6 +605,175 @@ export class DatabaseStorage implements IStorage {
 
   async deleteRssFeed(id: number): Promise<void> {
     await db.delete(rssFeeds).where(eq(rssFeeds.id, id));
+  }
+
+  async listSysBrands(): Promise<SysBrand[]> { return await db.select().from(sysBrands); }
+  async createSysBrand(input: any): Promise<SysBrand> { const [row] = await db.insert(sysBrands).values(input).returning(); return row; }
+  async listSysChannels(): Promise<SysChannel[]> { return await db.select().from(sysChannels); }
+  async createSysChannel(input: any): Promise<SysChannel> { const [row] = await db.insert(sysChannels).values(input).returning(); return row; }
+  async listSysLifecycleStages(): Promise<SysLifecycleStage[]> { return await db.select().from(sysLifecycleStages).orderBy(sysLifecycleStages.sortOrder); }
+  async createSysLifecycleStage(input: any): Promise<SysLifecycleStage> { const [row] = await db.insert(sysLifecycleStages).values(input).returning(); return row; }
+  async listSysDealStages(): Promise<SysDealStage[]> { return await db.select().from(sysDealStages).orderBy(sysDealStages.sortOrder); }
+  async createSysDealStage(input: any): Promise<SysDealStage> { const [row] = await db.insert(sysDealStages).values(input).returning(); return row; }
+  async listSysEventTypes(): Promise<SysEventType[]> { return await db.select().from(sysEventTypes); }
+  async createSysEventType(input: any): Promise<SysEventType> { const [row] = await db.insert(sysEventTypes).values(input).returning(); return row; }
+  async listSysSourceSystems(): Promise<SysSourceSystem[]> { return await db.select().from(sysSourceSystems); }
+  async listSysProducts(): Promise<SysProduct[]> { return await db.select().from(sysProducts); }
+  async listSysComplianceJurisdictions(): Promise<SysComplianceJurisdiction[]> { return await db.select().from(sysComplianceJurisdictions); }
+
+  async listActivities(filter?: { contactId?: number; accountId?: number; dealId?: number }): Promise<Activity[]> {
+    const conditions: any[] = [];
+    if (filter?.contactId) conditions.push(eq(activities.contactId, filter.contactId));
+    if (filter?.accountId) conditions.push(eq(activities.accountId, filter.accountId));
+    if (filter?.dealId) conditions.push(eq(activities.dealId, filter.dealId));
+    if (conditions.length > 0) return await db.select().from(activities).where(and(...conditions)).orderBy(desc(activities.createdAt));
+    return await db.select().from(activities).orderBy(desc(activities.createdAt));
+  }
+  async getActivity(id: number): Promise<Activity | undefined> { const [row] = await db.select().from(activities).where(eq(activities.id, id)); return row; }
+  async createActivity(input: CreateActivityRequest): Promise<Activity> { const [row] = await db.insert(activities).values(input).returning(); return row; }
+  async updateActivity(id: number, updates: Partial<CreateActivityRequest>): Promise<Activity> { const [row] = await db.update(activities).set({ ...updates, updatedAt: new Date() }).where(eq(activities.id, id)).returning(); return row; }
+  async deleteActivity(id: number): Promise<void> { await db.delete(activities).where(eq(activities.id, id)); }
+
+  async listConsentRecords(contactId?: number): Promise<ConsentRecord[]> {
+    if (contactId) return await db.select().from(consentRecords).where(eq(consentRecords.contactId, contactId));
+    return await db.select().from(consentRecords);
+  }
+  async createConsentRecord(input: CreateConsentRecordRequest): Promise<ConsentRecord> { const [row] = await db.insert(consentRecords).values(input).returning(); return row; }
+
+  async listSegments(): Promise<Segment[]> { return await db.select().from(segments).orderBy(desc(segments.createdAt)); }
+  async getSegment(id: number): Promise<Segment | undefined> { const [row] = await db.select().from(segments).where(eq(segments.id, id)); return row; }
+  async createSegment(input: CreateSegmentRequest): Promise<Segment> { const [row] = await db.insert(segments).values(input).returning(); return row; }
+  async updateSegment(id: number, updates: Partial<CreateSegmentRequest>): Promise<Segment> { const [row] = await db.update(segments).set({ ...updates, updatedAt: new Date() }).where(eq(segments.id, id)).returning(); return row; }
+  async deleteSegment(id: number): Promise<void> { await db.delete(segments).where(eq(segments.id, id)); }
+
+  async listPersonas(): Promise<PersonaRecord[]> { return await db.select().from(personas).orderBy(desc(personas.createdAt)); }
+  async getPersona(id: number): Promise<PersonaRecord | undefined> { const [row] = await db.select().from(personas).where(eq(personas.id, id)); return row; }
+  async createPersona(input: CreatePersonaRequest): Promise<PersonaRecord> { const [row] = await db.insert(personas).values(input).returning(); return row; }
+  async updatePersona(id: number, updates: Partial<CreatePersonaRequest>): Promise<PersonaRecord> { const [row] = await db.update(personas).set({ ...updates, updatedAt: new Date() }).where(eq(personas.id, id)).returning(); return row; }
+  async deletePersona(id: number): Promise<void> { await db.delete(personas).where(eq(personas.id, id)); }
+
+  async listPipelines(): Promise<Pipeline[]> { return await db.select().from(pipelines).orderBy(desc(pipelines.createdAt)); }
+  async getPipeline(id: number): Promise<Pipeline | undefined> { const [row] = await db.select().from(pipelines).where(eq(pipelines.id, id)); return row; }
+  async createPipeline(input: CreatePipelineRequest): Promise<Pipeline> { const [row] = await db.insert(pipelines).values(input).returning(); return row; }
+  async updatePipeline(id: number, updates: Partial<CreatePipelineRequest>): Promise<Pipeline> { const [row] = await db.update(pipelines).set(updates).where(eq(pipelines.id, id)).returning(); return row; }
+  async deletePipeline(id: number): Promise<void> { await db.delete(pipelines).where(eq(pipelines.id, id)); }
+
+  async listTerritories(): Promise<Territory[]> { return await db.select().from(territories).orderBy(desc(territories.createdAt)); }
+  async getTerritory(id: number): Promise<Territory | undefined> { const [row] = await db.select().from(territories).where(eq(territories.id, id)); return row; }
+  async createTerritory(input: CreateTerritoryRequest): Promise<Territory> { const [row] = await db.insert(territories).values(input).returning(); return row; }
+  async updateTerritory(id: number, updates: Partial<CreateTerritoryRequest>): Promise<Territory> { const [row] = await db.update(territories).set(updates).where(eq(territories.id, id)).returning(); return row; }
+  async deleteTerritory(id: number): Promise<void> { await db.delete(territories).where(eq(territories.id, id)); }
+
+  async listContentAssets(): Promise<ContentAsset[]> { return await db.select().from(contentAssets).orderBy(desc(contentAssets.createdAt)); }
+  async getContentAsset(id: number): Promise<ContentAsset | undefined> { const [row] = await db.select().from(contentAssets).where(eq(contentAssets.id, id)); return row; }
+  async createContentAsset(input: CreateContentAssetRequest): Promise<ContentAsset> { const [row] = await db.insert(contentAssets).values(input).returning(); return row; }
+  async updateContentAsset(id: number, updates: Partial<CreateContentAssetRequest>): Promise<ContentAsset> { const [row] = await db.update(contentAssets).set({ ...updates, updatedAt: new Date() }).where(eq(contentAssets.id, id)).returning(); return row; }
+  async deleteContentAsset(id: number): Promise<void> { await db.delete(contentAssets).where(eq(contentAssets.id, id)); }
+
+  async listContracts(dealId?: number): Promise<Contract[]> {
+    if (dealId) return await db.select().from(contracts).where(eq(contracts.dealId, dealId)).orderBy(desc(contracts.createdAt));
+    return await db.select().from(contracts).orderBy(desc(contracts.createdAt));
+  }
+  async getContract(id: number): Promise<Contract | undefined> { const [row] = await db.select().from(contracts).where(eq(contracts.id, id)); return row; }
+  async createContract(input: CreateContractRequest): Promise<Contract> { const [row] = await db.insert(contracts).values(input).returning(); return row; }
+  async updateContract(id: number, updates: Partial<CreateContractRequest>): Promise<Contract> { const [row] = await db.update(contracts).set(updates).where(eq(contracts.id, id)).returning(); return row; }
+  async deleteContract(id: number): Promise<void> { await db.delete(contracts).where(eq(contracts.id, id)); }
+
+  async listSupportTickets(filter?: { accountId?: number; status?: string }): Promise<SupportTicket[]> {
+    const conditions: any[] = [];
+    if (filter?.accountId) conditions.push(eq(supportTickets.accountId, filter.accountId));
+    if (filter?.status) conditions.push(eq(supportTickets.status, filter.status));
+    if (conditions.length > 0) return await db.select().from(supportTickets).where(and(...conditions)).orderBy(desc(supportTickets.createdAt));
+    return await db.select().from(supportTickets).orderBy(desc(supportTickets.createdAt));
+  }
+  async getSupportTicket(id: number): Promise<SupportTicket | undefined> { const [row] = await db.select().from(supportTickets).where(eq(supportTickets.id, id)); return row; }
+  async createSupportTicket(input: CreateSupportTicketRequest): Promise<SupportTicket> { const [row] = await db.insert(supportTickets).values(input).returning(); return row; }
+  async updateSupportTicket(id: number, updates: Partial<CreateSupportTicketRequest>): Promise<SupportTicket> { const [row] = await db.update(supportTickets).set({ ...updates, updatedAt: new Date() }).where(eq(supportTickets.id, id)).returning(); return row; }
+  async deleteSupportTicket(id: number): Promise<void> { await db.delete(supportTickets).where(eq(supportTickets.id, id)); }
+
+  async listCustomerHealth(accountId?: number): Promise<CustomerHealthType[]> {
+    if (accountId) return await db.select().from(customerHealth).where(eq(customerHealth.accountId, accountId)).orderBy(desc(customerHealth.computedAt));
+    return await db.select().from(customerHealth).orderBy(desc(customerHealth.computedAt));
+  }
+  async createCustomerHealth(input: CreateCustomerHealthRequest): Promise<CustomerHealthType> { const [row] = await db.insert(customerHealth).values(input).returning(); return row; }
+
+  async listRenewals(accountId?: number): Promise<Renewal[]> {
+    if (accountId) return await db.select().from(renewals).where(eq(renewals.accountId, accountId)).orderBy(desc(renewals.createdAt));
+    return await db.select().from(renewals).orderBy(desc(renewals.createdAt));
+  }
+  async getRenewal(id: number): Promise<Renewal | undefined> { const [row] = await db.select().from(renewals).where(eq(renewals.id, id)); return row; }
+  async createRenewal(input: CreateRenewalRequest): Promise<Renewal> { const [row] = await db.insert(renewals).values(input).returning(); return row; }
+  async updateRenewal(id: number, updates: Partial<CreateRenewalRequest>): Promise<Renewal> { const [row] = await db.update(renewals).set(updates).where(eq(renewals.id, id)).returning(); return row; }
+  async deleteRenewal(id: number): Promise<void> { await db.delete(renewals).where(eq(renewals.id, id)); }
+
+  async listPricingModels(productId?: number): Promise<PricingModel[]> {
+    if (productId) return await db.select().from(pricingModels).where(eq(pricingModels.productId, productId));
+    return await db.select().from(pricingModels);
+  }
+  async getPricingModel(id: number): Promise<PricingModel | undefined> { const [row] = await db.select().from(pricingModels).where(eq(pricingModels.id, id)); return row; }
+  async createPricingModel(input: CreatePricingModelRequest): Promise<PricingModel> { const [row] = await db.insert(pricingModels).values(input).returning(); return row; }
+  async updatePricingModel(id: number, updates: Partial<CreatePricingModelRequest>): Promise<PricingModel> { const [row] = await db.update(pricingModels).set(updates).where(eq(pricingModels.id, id)).returning(); return row; }
+  async deletePricingModel(id: number): Promise<void> { await db.delete(pricingModels).where(eq(pricingModels.id, id)); }
+
+  async listValueClaims(moduleId?: number): Promise<any[]> {
+    if (moduleId) return await db.select().from(valueClaims).where(eq(valueClaims.moduleId, moduleId));
+    return await db.select().from(valueClaims);
+  }
+  async createValueClaim(input: CreateValueClaimRequest): Promise<any> { const [row] = await db.insert(valueClaims).values(input).returning(); return row; }
+
+  async listAgentWorkflows(): Promise<AgentWorkflow[]> { return await db.select().from(agentWorkflows).orderBy(desc(agentWorkflows.createdAt)); }
+  async getAgentWorkflow(id: number): Promise<AgentWorkflow | undefined> { const [row] = await db.select().from(agentWorkflows).where(eq(agentWorkflows.id, id)); return row; }
+  async createAgentWorkflow(input: CreateAgentWorkflowRequest): Promise<AgentWorkflow> { const [row] = await db.insert(agentWorkflows).values(input).returning(); return row; }
+  async updateAgentWorkflow(id: number, updates: Partial<CreateAgentWorkflowRequest>): Promise<AgentWorkflow> { const [row] = await db.update(agentWorkflows).set({ ...updates, updatedAt: new Date() }).where(eq(agentWorkflows.id, id)).returning(); return row; }
+  async deleteAgentWorkflow(id: number): Promise<void> { await db.delete(agentWorkflows).where(eq(agentWorkflows.id, id)); }
+
+  async listImpactMetrics(filter?: { accountId?: number; dealId?: number }): Promise<ImpactMetric[]> {
+    const conditions: any[] = [];
+    if (filter?.accountId) conditions.push(eq(impactMetrics.accountId, filter.accountId));
+    if (filter?.dealId) conditions.push(eq(impactMetrics.dealId, filter.dealId));
+    if (conditions.length > 0) return await db.select().from(impactMetrics).where(and(...conditions));
+    return await db.select().from(impactMetrics);
+  }
+  async getImpactMetric(id: number): Promise<ImpactMetric | undefined> { const [row] = await db.select().from(impactMetrics).where(eq(impactMetrics.id, id)); return row; }
+  async createImpactMetric(input: CreateImpactMetricRequest): Promise<ImpactMetric> { const [row] = await db.insert(impactMetrics).values(input).returning(); return row; }
+  async updateImpactMetric(id: number, updates: Partial<CreateImpactMetricRequest>): Promise<ImpactMetric> { const [row] = await db.update(impactMetrics).set(updates).where(eq(impactMetrics.id, id)).returning(); return row; }
+  async deleteImpactMetric(id: number): Promise<void> { await db.delete(impactMetrics).where(eq(impactMetrics.id, id)); }
+
+  async listPlaybookStages(pipelineId?: number): Promise<PlaybookStage[]> {
+    if (pipelineId) return await db.select().from(playbookStages).where(eq(playbookStages.pipelineId, pipelineId)).orderBy(playbookStages.stageOrder);
+    return await db.select().from(playbookStages).orderBy(playbookStages.stageOrder);
+  }
+  async getPlaybookStage(id: number): Promise<PlaybookStage | undefined> { const [row] = await db.select().from(playbookStages).where(eq(playbookStages.id, id)); return row; }
+  async createPlaybookStage(input: CreatePlaybookStageRequest): Promise<PlaybookStage> { const [row] = await db.insert(playbookStages).values(input).returning(); return row; }
+  async updatePlaybookStage(id: number, updates: Partial<CreatePlaybookStageRequest>): Promise<PlaybookStage> { const [row] = await db.update(playbookStages).set(updates).where(eq(playbookStages.id, id)).returning(); return row; }
+  async deletePlaybookStage(id: number): Promise<void> { await db.delete(playbookStages).where(eq(playbookStages.id, id)); }
+
+  async listFeedbackSignals(entityType?: string): Promise<FeedbackSignal[]> {
+    if (entityType) return await db.select().from(feedbackSignals).where(eq(feedbackSignals.entityType, entityType));
+    return await db.select().from(feedbackSignals);
+  }
+  async createFeedbackSignal(input: CreateFeedbackSignalRequest): Promise<FeedbackSignal> { const [row] = await db.insert(feedbackSignals).values(input).returning(); return row; }
+
+  async listMultimodalAssets(filter?: { entityType?: string; entityId?: number }): Promise<MultimodalAsset[]> {
+    const conditions: any[] = [];
+    if (filter?.entityType) conditions.push(eq(multimodalAssets.entityType, filter.entityType));
+    if (filter?.entityId) conditions.push(eq(multimodalAssets.entityId, filter.entityId));
+    if (conditions.length > 0) return await db.select().from(multimodalAssets).where(and(...conditions)).orderBy(desc(multimodalAssets.createdAt));
+    return await db.select().from(multimodalAssets).orderBy(desc(multimodalAssets.createdAt));
+  }
+  async getMultimodalAsset(id: number): Promise<MultimodalAsset | undefined> { const [row] = await db.select().from(multimodalAssets).where(eq(multimodalAssets.id, id)); return row; }
+  async createMultimodalAsset(input: CreateMultimodalAssetRequest): Promise<MultimodalAsset> { const [row] = await db.insert(multimodalAssets).values(input).returning(); return row; }
+
+  async listAuthRoles(): Promise<AuthRole[]> { return await db.select().from(authRoles); }
+  async createAuthRole(input: any): Promise<AuthRole> { const [row] = await db.insert(authRoles).values(input).returning(); return row; }
+
+  async createAuditLog(input: any): Promise<AuditLogEntry> { const [row] = await db.insert(auditLog).values(input).returning(); return row; }
+  async listAuditLogs(filter?: { entityType?: string; userId?: string }): Promise<AuditLogEntry[]> {
+    const conditions: any[] = [];
+    if (filter?.entityType) conditions.push(eq(auditLog.entityType, filter.entityType));
+    if (filter?.userId) conditions.push(eq(auditLog.userId, filter.userId));
+    if (conditions.length > 0) return await db.select().from(auditLog).where(and(...conditions)).orderBy(desc(auditLog.createdAt));
+    return await db.select().from(auditLog).orderBy(desc(auditLog.createdAt)).limit(100);
   }
 }
 

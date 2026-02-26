@@ -9,6 +9,11 @@ import {
   Settings,
   BookOpen,
   Rss,
+  CalendarDays,
+  Filter,
+  GitBranch,
+  LifeBuoy,
+  HeartPulse,
 } from "lucide-react";
 import {
   Sidebar,
@@ -34,6 +39,11 @@ const crmItems = [
   { title: "Contacts", url: "/crm/contacts", icon: Users },
   { title: "Deals", url: "/crm/deals", icon: Handshake },
   { title: "Campaigns", url: "/crm/campaigns", icon: Megaphone },
+  { title: "Activities", url: "/crm/activities", icon: CalendarDays },
+  { title: "Segments", url: "/crm/segments", icon: Filter },
+  { title: "Pipelines", url: "/crm/pipelines", icon: GitBranch },
+  { title: "Support Tickets", url: "/crm/support-tickets", icon: LifeBuoy },
+  { title: "Customer Health", url: "/crm/customer-health", icon: HeartPulse },
 ];
 
 const systemItems = [
