@@ -362,7 +362,7 @@ function EnhancedMergeDialog({ companyId, company }: { companyId: number; compan
                 </div>
               ))}
               {mergeableCompanies.length === 0 && (
-                <p className="text-sm text-muted-foreground text-center py-4">No companies found</p>
+                <p className="text-sm text-muted-foreground py-4">No companies detected.</p>
               )}
             </div>
           </div>
@@ -592,7 +592,7 @@ function DuplicatesDialog() {
           {scanMutation.isPending ? "Scanning..." : "Scan for Duplicates"}
         </Button>
         {pendingCandidates.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-4" data-testid="text-no-duplicates">No pending duplicates found</p>
+          <p className="text-sm text-muted-foreground py-4" data-testid="text-no-duplicates">No pending duplicates detected.</p>
         ) : (
           <div className="space-y-3">
             {pendingCandidates.map((candidate) => (
@@ -914,9 +914,9 @@ function ActivityTimeline({ companyId }: { companyId: number }) {
       </CardHeader>
       <CardContent>
         {isLoading ? (
-          <p className="text-sm text-muted-foreground">Loading activities...</p>
+          <p className="text-sm text-muted-foreground">Loading activities\u2026</p>
         ) : activities.length === 0 ? (
-          <p className="text-sm text-muted-foreground" data-testid="text-no-activities">No activities yet</p>
+          <p className="text-sm text-muted-foreground" data-testid="text-no-activities">No activities detected.</p>
         ) : (
           <div className="space-y-2">
             {sortedActivities.map((activity) => (
@@ -1185,8 +1185,8 @@ function CompanyDetailView({ companyId }: { companyId: number }) {
               >
                 {qualifyResult.status}
               </Badge>
-              <Button size="icon" variant="ghost" onClick={() => setQualifyResult(null)} data-testid="button-dismiss-qualify">
-                <X className="h-3.5 w-3.5" />
+              <Button size="icon" variant="ghost" onClick={() => setQualifyResult(null)} aria-label="Dismiss qualification result" data-testid="button-dismiss-qualify">
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
             </div>
           </CardHeader>
@@ -1203,8 +1203,8 @@ function CompanyDetailView({ companyId }: { companyId: number }) {
               <Sparkles className="h-4 w-4" />
               Enrichment Results
             </CardTitle>
-            <Button size="icon" variant="ghost" onClick={() => setEnrichResult(null)} data-testid="button-dismiss-enrich">
-              <X className="h-3.5 w-3.5" />
+            <Button size="icon" variant="ghost" onClick={() => setEnrichResult(null)} aria-label="Dismiss enrichment result" data-testid="button-dismiss-enrich">
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           </CardHeader>
           <CardContent>
@@ -1927,9 +1927,9 @@ function CompanyListView() {
         <div className="text-sm text-muted-foreground">Loading...</div>
       ) : filtered.length === 0 ? (
         <Card>
-          <CardContent className="py-8 text-center text-muted-foreground">
-            <Building2 className="h-8 w-8 mx-auto mb-2 opacity-40" />
-            <p data-testid="text-empty-state">No companies found</p>
+          <CardContent className="py-8 text-muted-foreground">
+            <Building2 className="h-8 w-8 mb-2 opacity-40" />
+            <p data-testid="text-empty-state">No companies detected.</p>
           </CardContent>
         </Card>
       ) : (

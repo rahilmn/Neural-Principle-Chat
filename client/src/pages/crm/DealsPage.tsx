@@ -1115,9 +1115,9 @@ function DealsListView({
     <div className="grid gap-3">
       {deals.length === 0 ? (
         <Card>
-          <CardContent className="py-8 text-center text-muted-foreground">
-            <Handshake className="h-8 w-8 mx-auto mb-2 opacity-40" />
-            <p data-testid="text-empty-state">No deals found</p>
+          <CardContent className="py-8 text-muted-foreground">
+            <Handshake className="h-8 w-8 mb-2 opacity-40" />
+            <p data-testid="text-empty-state">No deals detected.</p>
           </CardContent>
         </Card>
       ) : (

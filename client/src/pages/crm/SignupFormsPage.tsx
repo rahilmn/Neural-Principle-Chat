@@ -387,10 +387,10 @@ export default function SignupFormsPage() {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-12 text-muted-foreground">Loading signup forms...</div>
+        <div className="py-12 text-muted-foreground">Loading signup forms\u2026</div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground" data-testid="text-no-forms">
-          No signup forms found
+        <div className="py-12 text-muted-foreground" data-testid="text-no-forms">
+          No signup forms detected.
         </div>
       ) : (
         <div className="space-y-2">

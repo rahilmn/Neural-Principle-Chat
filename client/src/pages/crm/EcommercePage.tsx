@@ -169,9 +169,9 @@ function StoresTab() {
       </Dialog>
 
       {isLoading ? (
-        <div className="text-center py-12 text-muted-foreground">Loading stores...</div>
+        <div className="py-12 text-muted-foreground">Loading stores\u2026</div>
       ) : stores.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground" data-testid="text-no-stores">No stores found</div>
+        <div className="py-12 text-muted-foreground" data-testid="text-no-stores">No stores detected.</div>
       ) : (
         <div className="space-y-2">
           {stores.map((s: any) => (
@@ -301,9 +301,9 @@ function ProductsTab() {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-12 text-muted-foreground">Loading products...</div>
+        <div className="py-12 text-muted-foreground">Loading products\u2026</div>
       ) : products.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground" data-testid="text-no-products">No products found</div>
+        <div className="py-12 text-muted-foreground" data-testid="text-no-products">No products detected.</div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {products.map((p: any) => (
@@ -467,9 +467,9 @@ function OrdersTab() {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-12 text-muted-foreground">Loading orders...</div>
+        <div className="py-12 text-muted-foreground">Loading orders\u2026</div>
       ) : orders.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground" data-testid="text-no-orders">No orders found</div>
+        <div className="py-12 text-muted-foreground" data-testid="text-no-orders">No orders detected.</div>
       ) : (
         <div className="space-y-2">
           {orders.map((o: any) => (
@@ -593,9 +593,9 @@ function AbandonedCartsTab() {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-12 text-muted-foreground">Loading abandoned carts...</div>
+        <div className="py-12 text-muted-foreground">Loading abandoned carts\u2026</div>
       ) : carts.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground" data-testid="text-no-carts">No abandoned carts found</div>
+        <div className="py-12 text-muted-foreground" data-testid="text-no-carts">No abandoned carts detected.</div>
       ) : (
         <div className="space-y-2">
           {carts.map((c: any) => (

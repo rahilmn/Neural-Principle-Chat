@@ -551,11 +551,11 @@ function ProspectDetailPanel({
   return (
     <div className="border-l p-4 space-y-4 overflow-y-auto">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="font-semibold text-lg" data-testid="text-prospect-detail-name">
+        <h2 className="font-semibold text-lg" data-testid="text-prospect-detail-name">
           {contact?.name || `Prospect #${prospect.id}`}
-        </h3>
-        <Button variant="ghost" size="icon" onClick={onClose} data-testid="button-close-detail">
-          <X className="h-4 w-4" />
+        </h2>
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close detail" data-testid="button-close-detail">
+          <X className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
 
@@ -625,9 +625,9 @@ function ProspectDetailPanel({
       <div>
         <h4 className="font-medium text-sm mb-2">Call History</h4>
         {callsLoading ? (
-          <p className="text-sm text-muted-foreground">Loading calls...</p>
+          <p className="text-sm text-muted-foreground">Loading calls\u2026</p>
         ) : callHistory.length === 0 ? (
-          <p className="text-sm text-muted-foreground" data-testid="text-no-calls">No calls logged yet</p>
+          <p className="text-sm text-muted-foreground" data-testid="text-no-calls">No calls detected.</p>
         ) : (
           <div className="space-y-2">
             {callHistory.map((call) => (
@@ -747,12 +747,12 @@ function ProspectsTab() {
       <div className="flex gap-0">
         <div className={`flex-1 min-w-0 ${selectedProspect ? "max-w-[60%]" : ""}`}>
           {isLoading ? (
-            <div className="text-center py-12 text-muted-foreground" data-testid="text-loading-prospects">
-              Loading prospects...
+            <div className="py-12 text-muted-foreground" data-testid="text-loading-prospects">
+              Loading prospects\u2026
             </div>
           ) : filteredProspects.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground" data-testid="text-no-prospects">
-              No prospects found
+            <div className="py-12 text-muted-foreground" data-testid="text-no-prospects">
+              No prospects detected.
             </div>
           ) : (
             <div className="space-y-2">
@@ -899,9 +899,9 @@ function PerformanceTab() {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-12 text-muted-foreground">Loading performance data...</div>
+        <div className="py-12 text-muted-foreground">Loading performance data...</div>
       ) : performance.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground" data-testid="text-no-performance">
+        <div className="py-12 text-muted-foreground" data-testid="text-no-performance">
           No performance data yet. Use recalculate to generate metrics.
         </div>
       ) : (
@@ -955,11 +955,11 @@ function DashboardTab() {
   });
 
   if (isLoading) {
-    return <div className="text-center py-12 text-muted-foreground">Loading dashboard...</div>;
+    return <div className="py-12 text-muted-foreground">Loading dashboard\u2026</div>;
   }
 
   if (!dashboard) {
-    return <div className="text-center py-12 text-muted-foreground">No data available</div>;
+    return <div className="py-12 text-muted-foreground">No data available</div>;
   }
 
   const statCards = [
@@ -990,7 +990,7 @@ function DashboardTab() {
 
       <Card>
         <CardContent className="p-4">
-          <h3 className="font-medium mb-3">Prospects by Status</h3>
+          <h2 className="font-medium mb-3">Prospects by Status</h2>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {Object.entries(dashboard.statusBreakdown).map(([status, count]) => (
               <div

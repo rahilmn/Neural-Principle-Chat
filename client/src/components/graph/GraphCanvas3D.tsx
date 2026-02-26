@@ -599,9 +599,9 @@ export default function GraphCanvas3D({
       <WebGLErrorBoundary
         fallback={
           <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-center p-6">
-              <AlertTriangle className="h-12 w-12 text-yellow-500 mx-auto mb-4" />
-              <h3 className="text-lg font-medium mb-2">3D Visualization Unavailable</h3>
+            <div className="p-6">
+              <AlertTriangle className="h-12 w-12 text-yellow-500 mb-4" aria-hidden="true" />
+              <h3 className="text-lg font-medium mb-2">3D visualization unavailable</h3>
               <p className="text-sm text-muted-foreground mb-4">
                 WebGL is required for the 3D graph view but isn't available in your browser.
               </p>
@@ -647,8 +647,8 @@ export default function GraphCanvas3D({
           </Canvas>
         ) : (
           <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-center p-6">
-              <Box className="h-12 w-12 text-primary mx-auto mb-4" />
+            <div className="p-6">
+              <Box className="h-12 w-12 text-primary mb-4" aria-hidden="true" />
               <h3 className="text-lg font-medium mb-2">3D Graph</h3>
               <p className="text-sm text-muted-foreground mb-4">
                 {nodes.length} nodes · {edges.length} edges

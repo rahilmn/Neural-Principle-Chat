@@ -382,7 +382,7 @@ function DuplicatesDialog() {
         <Button onClick={() => scanMutation.mutate()} disabled={scanMutation.isPending} data-testid="button-scan-duplicates">
           {scanMutation.isPending ? "Scanning..." : "Scan for Duplicates"}
         </Button>
-        {pendingCandidates.length === 0 && scanned && <p className="text-sm text-muted-foreground text-center py-4">No duplicates found</p>}
+        {pendingCandidates.length === 0 && scanned && <p className="text-sm text-muted-foreground py-4">No duplicates detected.</p>}
         <div className="max-h-64 overflow-auto space-y-2">
           {pendingCandidates.map((c: any) => {
             const a = contacts.find(x => x.id === c.entityAId);
@@ -1135,7 +1135,7 @@ function ContactDetailView({ contactId }: { contactId: number }) {
                   </div>
                 )}
                 {linkedDeals.length === 0 ? (
-                  <p className="text-xs text-muted-foreground mt-1" data-testid="text-no-deals">No deals found</p>
+                  <p className="text-xs text-muted-foreground mt-1" data-testid="text-no-deals">No matching deals.</p>
                 ) : (
                   <div className="space-y-1 mt-1">
                     {linkedDeals.map((deal) => (
@@ -1184,7 +1184,7 @@ function ContactDetailView({ contactId }: { contactId: number }) {
             <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Activity Timeline</CardTitle></CardHeader>
             <CardContent>
               {contactActivities.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4" data-testid="text-no-activities">No activities recorded</p>
+                <p className="text-sm text-muted-foreground py-4" data-testid="text-no-activities">No activities recorded</p>
               ) : (
                 <div className="space-y-3">
                   {sortedActivities.map((activity) => {
@@ -1401,9 +1401,9 @@ export default function ContactsPage() {
         <div className="text-sm text-muted-foreground">Loading...</div>
       ) : filtered.length === 0 ? (
         <Card>
-          <CardContent className="py-8 text-center text-muted-foreground">
-            <Users className="h-8 w-8 mx-auto mb-2 opacity-40" />
-            <p data-testid="text-empty-state">No contacts found</p>
+          <CardContent className="py-8 text-muted-foreground">
+            <Users className="h-8 w-8 mb-2 opacity-40" />
+            <p data-testid="text-empty-state">No contacts detected.</p>
           </CardContent>
         </Card>
       ) : (

@@ -188,7 +188,7 @@ export default function ForecastingPage() {
         </CardHeader>
         <CardContent>
           {stageEntries.length === 0 ? (
-            <p className="text-muted-foreground text-center py-8" data-testid="text-no-deals">No deals found for the selected period.</p>
+            <p className="text-muted-foreground py-8" data-testid="text-no-deals">No deals detected for the selected period.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm" data-testid="table-stage-breakdown">

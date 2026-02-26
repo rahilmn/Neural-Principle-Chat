@@ -538,7 +538,7 @@ export default function WorkflowsPage() {
 
           <TabsContent value="actions" className="space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h3 className="text-sm font-medium text-muted-foreground">Actions</h3>
+              <h2 className="text-sm font-medium text-muted-foreground">Actions</h2>
               <Button
                 variant="outline"
                 size="sm"
@@ -567,7 +567,7 @@ export default function WorkflowsPage() {
               <Card className="w-full border-dashed">
                 <CardContent className="py-6 flex flex-col items-center text-muted-foreground text-sm">
                   <Play className="w-6 h-6 mb-2 opacity-50" />
-                  No actions yet. Add your first action.
+                  No actions configured. Initialize one to begin.
                 </CardContent>
               </Card>
             )}
@@ -575,7 +575,7 @@ export default function WorkflowsPage() {
 
           <TabsContent value="triggers" className="space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h3 className="text-sm font-medium text-muted-foreground">Additional Triggers</h3>
+              <h2 className="text-sm font-medium text-muted-foreground">Additional Triggers</h2>
               <Button
                 variant="outline"
                 size="sm"
@@ -621,7 +621,7 @@ export default function WorkflowsPage() {
 
           <TabsContent value="data-triggers" className="space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h3 className="text-sm font-medium text-muted-foreground">Data Triggers</h3>
+              <h2 className="text-sm font-medium text-muted-foreground">Data Triggers</h2>
               <Button
                 variant="outline"
                 size="sm"
@@ -676,9 +676,9 @@ export default function WorkflowsPage() {
 
           <TabsContent value="history" className="space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-1">
+              <h2 className="text-sm font-medium text-muted-foreground flex items-center gap-1">
                 <History className="w-4 h-4" /> Execution History
-              </h3>
+              </h2>
               <Button
                 variant="outline"
                 size="sm"
@@ -1352,7 +1352,7 @@ export default function WorkflowsPage() {
         <Card>
           <CardContent className="py-12 flex flex-col items-center text-muted-foreground">
             <Workflow className="w-10 h-10 mb-3 opacity-40" />
-            <p>No workflows yet. Create your first workflow to get started.</p>
+            <p>No workflows configured. Initialize a workflow to begin.</p>
           </CardContent>
         </Card>
       ) : (

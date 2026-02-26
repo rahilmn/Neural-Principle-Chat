@@ -193,27 +193,30 @@ export default function GraphCanvas({
             variant="secondary"
             className="h-9 w-9 rounded-md"
             onClick={() => setScale((s) => clamp(s + 0.12, 0.25, 1.8))}
+            aria-label="Zoom in"
             data-testid="btn-zoom-in"
           >
-            <ZoomIn className="h-4 w-4" />
+            <ZoomIn className="h-4 w-4" aria-hidden="true" />
           </Button>
           <Button
             size="icon"
             variant="secondary"
             className="h-9 w-9 rounded-md"
             onClick={() => setScale((s) => clamp(s - 0.12, 0.25, 1.8))}
+            aria-label="Zoom out"
             data-testid="btn-zoom-out"
           >
-            <ZoomOut className="h-4 w-4" />
+            <ZoomOut className="h-4 w-4" aria-hidden="true" />
           </Button>
           <Button
             size="icon"
             variant="secondary"
             className="h-9 w-9 rounded-md"
             onClick={fit}
+            aria-label="Fit to screen"
             data-testid="btn-fit"
           >
-            <Maximize2 className="h-4 w-4" />
+            <Maximize2 className="h-4 w-4" aria-hidden="true" />
           </Button>
           <div className="mx-1 h-8 w-px bg-border/60" />
           <div className="flex items-center gap-2 px-2 text-xs text-muted-foreground">

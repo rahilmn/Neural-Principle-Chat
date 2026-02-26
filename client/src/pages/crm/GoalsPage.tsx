@@ -307,12 +307,12 @@ export default function GoalsPage() {
       </Tabs>
 
       {isLoading ? (
-        <div className="text-center py-12 text-muted-foreground" data-testid="text-goals-loading">
-          Loading goals...
+        <div className="py-12 text-muted-foreground" data-testid="text-goals-loading">
+          Loading goals\u2026
         </div>
       ) : goals.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground" data-testid="text-no-goals">
-          No goals found
+        <div className="py-12 text-muted-foreground" data-testid="text-no-goals">
+          No goals detected.
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -203,8 +203,8 @@ function AuthenticatedLayout() {
                 <span className="text-xs text-muted-foreground hidden sm:inline" data-testid="text-user-name">
                   {user?.displayName || user?.email}
                 </span>
-                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={logout} data-testid="button-logout" title="Log out">
-                  <LogOut className="h-3.5 w-3.5" />
+                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={logout} data-testid="button-logout" title="Log out" aria-label="Log out">
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 </Button>
               </div>
             </header>

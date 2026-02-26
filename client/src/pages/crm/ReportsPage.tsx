@@ -275,11 +275,11 @@ export default function ReportsPage() {
         </div>
 
         {isRunning ? (
-          <div className="text-center py-12 text-muted-foreground" data-testid="text-loading-results">
-            Running report...
+          <div className="py-12 text-muted-foreground" data-testid="text-loading-results">
+            Running report\u2026
           </div>
         ) : !reportResults ? (
-          <div className="text-center py-12 text-muted-foreground" data-testid="text-no-results">
+          <div className="py-12 text-muted-foreground" data-testid="text-no-results">
             No results available
           </div>
         ) : (
@@ -412,10 +412,10 @@ export default function ReportsPage() {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-12 text-muted-foreground">Loading reports...</div>
+        <div className="py-12 text-muted-foreground">Loading reports\u2026</div>
       ) : reports.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground" data-testid="text-no-reports">
-          No reports yet. Create your first custom report.
+        <div className="py-12 text-muted-foreground" data-testid="text-no-reports">
+          No reports configured. Initialize one to begin.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

@@ -605,7 +605,7 @@ export default function WebhooksPage() {
             <Card className="border-dashed">
               <CardContent className="flex flex-col items-center justify-center py-12">
                 <ArrowDownToLine className="h-10 w-10 text-muted-foreground mb-3" />
-                <h3 className="font-medium">No incoming webhooks</h3>
+                <h2 className="font-medium">No incoming webhooks</h2>
                 <p className="text-sm text-muted-foreground mt-1">Create an incoming webhook to receive data from external services</p>
                 <Button className="mt-4" onClick={() => handleCreate("incoming")} data-testid="button-create-first-incoming">
                   <Plus className="h-4 w-4 mr-1" /> Create Incoming Webhook
@@ -630,7 +630,7 @@ export default function WebhooksPage() {
             <Card className="border-dashed">
               <CardContent className="flex flex-col items-center justify-center py-12">
                 <ArrowUpFromLine className="h-10 w-10 text-muted-foreground mb-3" />
-                <h3 className="font-medium">No outgoing HTTP nodes</h3>
+                <h2 className="font-medium">No outgoing HTTP nodes</h2>
                 <p className="text-sm text-muted-foreground mt-1">Create an HTTP node to send data to external services when CRM events happen</p>
                 <Button className="mt-4" onClick={() => handleCreate("outgoing")} data-testid="button-create-first-outgoing">
                   <Plus className="h-4 w-4 mr-1" /> Create HTTP Node

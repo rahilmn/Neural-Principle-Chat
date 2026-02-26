@@ -415,16 +415,16 @@ export default function EmbedAnalyzePanel({
                 onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileSelect(f, "image"); if (imageRef.current) imageRef.current.value = ""; }}
                 data-testid="input-image-hidden"
               />
-              <Button size="icon" variant="ghost" onClick={() => fileRef.current?.click()} disabled={!selectedId || isStreaming} data-testid="btn-attach-file">
-                <Paperclip className="h-3 w-3" />
+              <Button size="icon" variant="ghost" onClick={() => fileRef.current?.click()} disabled={!selectedId || isStreaming} aria-label="Attach file" data-testid="btn-attach-file">
+                <Paperclip className="h-3 w-3" aria-hidden="true" />
               </Button>
-              <Button size="icon" variant="ghost" onClick={() => imageRef.current?.click()} disabled={!selectedId || isStreaming} data-testid="btn-attach-image">
-                <Image className="h-3 w-3" />
+              <Button size="icon" variant="ghost" onClick={() => imageRef.current?.click()} disabled={!selectedId || isStreaming} aria-label="Attach image" data-testid="btn-attach-image">
+                <Image className="h-3 w-3" aria-hidden="true" />
               </Button>
               <Button size="icon" variant="ghost" disabled={!selectedId || isStreaming}
-                onClick={() => toast({ title: "Voice", description: "Voice recording coming soon." })} data-testid="btn-attach-voice"
+                onClick={() => toast({ title: "Voice", description: "Voice recording coming soon." })} aria-label="Record voice" data-testid="btn-attach-voice"
               >
-                <Mic className="h-2.5 w-2.5" />
+                <Mic className="h-2.5 w-2.5" aria-hidden="true" />
               </Button>
             </div>
           </div>

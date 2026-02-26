@@ -358,7 +358,7 @@ export default function QuotesPage() {
 
       {(quotes || []).length === 0 ? (
         <Card>
-          <CardContent className="p-6 text-center text-muted-foreground">
+          <CardContent className="p-6 text-muted-foreground">
             No quotes yet. Create your first quote.
           </CardContent>
         </Card>

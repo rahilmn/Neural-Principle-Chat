@@ -42,6 +42,7 @@ export default function RepositoryPage() {
 
   return (
     <div className="h-full overflow-auto p-6 space-y-6">
+      <h1 className="sr-only">Central Repository</h1>
       <Card data-testid="repository-header">
         <CardHeader>
           <div className="flex items-center gap-2 flex-wrap">

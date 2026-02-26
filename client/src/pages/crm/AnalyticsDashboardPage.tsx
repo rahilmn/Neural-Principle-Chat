@@ -199,7 +199,7 @@ export default function AnalyticsDashboardPage() {
                   </div>
                 ))}
                 {Object.keys(ps.byStage).length === 0 && (
-                  <p className="text-sm text-muted-foreground text-center py-4">No deals in pipeline</p>
+                  <p className="text-sm text-muted-foreground py-4">No deals in pipeline</p>
                 )}
               </div>
             </CardContent>
@@ -211,7 +211,7 @@ export default function AnalyticsDashboardPage() {
             <CardHeader><CardTitle className="text-base">Sequence Performance</CardTitle></CardHeader>
             <CardContent>
               {sequencePerf.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4">No sequence data</p>
+                <p className="text-sm text-muted-foreground py-4">No sequence data</p>
               ) : (
                 <div className="space-y-3">
                   {sequencePerf.map((s: any) => (
@@ -237,7 +237,7 @@ export default function AnalyticsDashboardPage() {
             <CardHeader><CardTitle className="text-base flex items-center gap-2"><Users className="h-4 w-4" /> Rep Leaderboard</CardTitle></CardHeader>
             <CardContent>
               {repLeaderboard.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4">No activity data</p>
+                <p className="text-sm text-muted-foreground py-4">No activity data</p>
               ) : (
                 <div className="space-y-2">
                   {repLeaderboard.map((rep: any, idx: number) => (

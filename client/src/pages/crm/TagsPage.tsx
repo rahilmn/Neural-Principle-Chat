@@ -219,10 +219,10 @@ export default function TagsPage() {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-12 text-muted-foreground">Loading tags...</div>
+        <div className="py-12 text-muted-foreground">Loading tags\u2026</div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground" data-testid="text-no-tags">
-          No tags found
+        <div className="py-12 text-muted-foreground" data-testid="text-no-tags">
+          No tags detected.
         </div>
       ) : (
         <div className="space-y-2">

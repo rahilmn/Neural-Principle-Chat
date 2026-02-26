@@ -176,8 +176,8 @@ export default function ProductsPage() {
       <div className="space-y-3">
         {(products || []).length === 0 && (
           <Card>
-            <CardContent className="p-6 text-center text-muted-foreground">
-              No products found.
+            <CardContent className="p-6 text-muted-foreground">
+              No products detected.
             </CardContent>
           </Card>
         )}
@@ -212,7 +212,7 @@ export default function ProductsPage() {
               {isExpanded && (
                 <CardContent className="space-y-4">
                   <div className="flex items-center justify-between gap-4 flex-wrap">
-                    <h3 className="text-sm font-medium text-muted-foreground">Pricing Models</h3>
+                    <h2 className="text-sm font-medium text-muted-foreground">Pricing Models</h2>
                     <Button
                       size="sm"
                       onClick={(e) => { e.stopPropagation(); openCreateDialog(product.id); }}

@@ -212,7 +212,7 @@ export default function ChatPanel({
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <MessageSquareText className="h-4 w-4 text-muted-foreground" />
+                              <MessageSquareText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                               <div className="truncate text-sm font-semibold">
                                 {c.title}
                               </div>
@@ -229,9 +229,10 @@ export default function ChatPanel({
                               e.stopPropagation();
                               setConfirmDelete(c);
                             }}
+                            aria-label={`Delete conversation ${c.title}`}
                             data-testid={`btn-delete-conversation-${c.id}`}
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </Button>
                         </div>
                       </button>

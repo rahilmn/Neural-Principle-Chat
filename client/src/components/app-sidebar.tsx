@@ -205,11 +205,12 @@ function SubGroupCollapsible({
             data-testid={`nav-subgroup-${subGroup.label.toLowerCase().replace(/\s+/g, "-")}`}
           >
             <span className="flex items-center gap-2">
-              <subGroup.icon className="h-3.5 w-3.5" />
+              <subGroup.icon className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{subGroup.label}</span>
             </span>
             <ChevronRight
               className={`h-3 w-3 transition-transform duration-200 ${open ? "rotate-90" : ""}`}
+              aria-hidden="true"
             />
           </SidebarMenuButton>
         </CollapsibleTrigger>
@@ -224,7 +225,7 @@ function SubGroupCollapsible({
                   data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, "-")}`}
                 >
                   <Link href={item.url}>
-                    <item.icon className="h-3.5 w-3.5" />
+                    <item.icon className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{item.title}</span>
                   </Link>
                 </SidebarMenuSubButton>
@@ -259,7 +260,7 @@ export function AppSidebar() {
             data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, "-")}`}
           >
             <Link href={item.url}>
-              <item.icon className="h-4 w-4" />
+              <item.icon className="h-4 w-4" aria-hidden="true" />
               <span>{item.title}</span>
             </Link>
           </SidebarMenuButton>
@@ -268,7 +269,7 @@ export function AppSidebar() {
     });
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" role="navigation" aria-label="Main navigation">
       <SidebarHeader className="p-3 border-b border-sidebar-border space-y-2">
         <div className="flex items-center gap-2">
           <JuiceLogo size={28} />

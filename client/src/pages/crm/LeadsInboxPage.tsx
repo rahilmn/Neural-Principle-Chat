@@ -444,10 +444,10 @@ export default function LeadsInboxPage() {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-12 text-muted-foreground">Loading leads...</div>
+        <div className="py-12 text-muted-foreground">Loading leads\u2026</div>
       ) : filteredLeads.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground" data-testid="text-no-leads">
-          No leads found
+        <div className="py-12 text-muted-foreground" data-testid="text-no-leads">
+          No leads detected.
         </div>
       ) : (
         <div className="space-y-2">

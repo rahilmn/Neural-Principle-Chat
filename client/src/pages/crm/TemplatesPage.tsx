@@ -158,8 +158,8 @@ function TemplatesList() {
 
         {selectedVariants.length === 0 ? (
           <Card>
-            <CardContent className="p-6 text-center text-muted-foreground">
-              No variants yet. Add one to get started.
+            <CardContent className="p-6 text-muted-foreground">
+              No variants configured. Initialize one to begin.
             </CardContent>
           </Card>
         ) : (
@@ -276,8 +276,8 @@ function TemplatesList() {
 
       {templates.length === 0 ? (
         <Card>
-          <CardContent className="p-6 text-center text-muted-foreground">
-            No email templates yet. Create one to get started.
+          <CardContent className="p-6 text-muted-foreground">
+            No email templates configured. Initialize one to begin.
           </CardContent>
         </Card>
       ) : (
@@ -434,8 +434,8 @@ function SnippetsList() {
 
       {snippets.length === 0 ? (
         <Card>
-          <CardContent className="p-6 text-center text-muted-foreground">
-            No snippets yet. Create one to get started.
+          <CardContent className="p-6 text-muted-foreground">
+            No snippets configured. Initialize one to begin.
           </CardContent>
         </Card>
       ) : (

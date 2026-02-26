@@ -206,7 +206,7 @@ function ListDetailView({ listId, onClose }: { listId: number; onClose: () => vo
           </div>
         ))}
         {members.length === 0 && (
-          <p className="text-sm text-muted-foreground text-center py-4">No members yet</p>
+          <p className="text-sm text-muted-foreground py-4">No members detected.</p>
         )}
       </div>
     </div>
@@ -261,10 +261,10 @@ export default function ListsPage() {
           </div>
 
           {isLoading ? (
-            <div className="text-center py-12 text-muted-foreground">Loading lists...</div>
+            <div className="py-12 text-muted-foreground">Loading lists\u2026</div>
           ) : filtered.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground" data-testid="text-no-lists">
-              No contact lists found
+            <div className="py-12 text-muted-foreground" data-testid="text-no-lists">
+              No contact lists detected.
             </div>
           ) : (
             <div className="space-y-2">

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Link } from "wouter";
 import {
   ArrowRight,
@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import JuiceLogo from "@/components/JuiceLogo";
+import { useScrollRevealAll } from "@/hooks/use-scroll-reveal";
 
 const NAV_SECTIONS = [
   { id: "audience", label: "Operators" },
@@ -201,6 +202,8 @@ const OUTCOMES = [
 
 export default function LandingPage() {
   const [scrolled, setScrolled] = useState(false);
+  const pageRef = useRef<HTMLDivElement>(null);
+  useScrollRevealAll(pageRef);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -213,7 +216,7 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div ref={pageRef} className="min-h-screen bg-background text-foreground">
       <nav
         className={`fixed top-0 left-0 right-0 z-50 bg-background border-b border-border transition-colors duration-150`}
         data-testid="landing-nav"
@@ -297,7 +300,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── Operators ── */}
-      <section id="audience" className="py-24 px-4 sm:px-6">
+      <section id="audience" className="py-24 px-4 sm:px-6" data-scroll-reveal>
         <div className="max-w-6xl mx-auto space-y-12">
           <div className="space-y-4">
             <h2
@@ -338,7 +341,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── Platform Capabilities ── */}
-      <section id="platform" className="py-24 px-4 sm:px-6 bg-card">
+      <section id="platform" className="py-24 px-4 sm:px-6 bg-card" data-scroll-reveal>
         <div className="max-w-6xl mx-auto space-y-12">
           <div className="space-y-4">
             <h2
@@ -387,7 +390,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── Architecture Differentiator ── */}
-      <section id="differentiator" className="py-24 px-4 sm:px-6">
+      <section id="differentiator" className="py-24 px-4 sm:px-6" data-scroll-reveal>
         <div className="max-w-6xl mx-auto space-y-16">
           <div className="space-y-4">
             <div className="flex items-center gap-2 px-3 py-1 rounded-[--radius] border border-border bg-card text-xs text-primary font-medium uppercase tracking-wider w-fit">
@@ -437,7 +440,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── Integrations & Extensibility ── */}
-      <section id="integrations" className="py-24 px-4 sm:px-6 bg-card">
+      <section id="integrations" className="py-24 px-4 sm:px-6 bg-card" data-scroll-reveal>
         <div className="max-w-6xl mx-auto space-y-12">
           <div className="space-y-4">
             <h2
@@ -471,7 +474,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── Process ── */}
-      <section id="workflow" className="py-24 px-4 sm:px-6">
+      <section id="workflow" className="py-24 px-4 sm:px-6" data-scroll-reveal>
         <div className="max-w-5xl mx-auto space-y-12">
           <div className="space-y-4">
             <h2
@@ -514,7 +517,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── Security & Trust ── */}
-      <section id="security" className="py-24 px-4 sm:px-6 bg-card">
+      <section id="security" className="py-24 px-4 sm:px-6 bg-card" data-scroll-reveal>
         <div className="max-w-5xl mx-auto space-y-12">
           <div className="space-y-4">
             <h2
@@ -549,7 +552,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── Measurable Outcomes ── */}
-      <section id="outcomes" className="py-24 px-4 sm:px-6">
+      <section id="outcomes" className="py-24 px-4 sm:px-6" data-scroll-reveal>
         <div className="max-w-6xl mx-auto space-y-12">
           <div className="space-y-4">
             <h2
@@ -581,7 +584,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── Initialize ── */}
-      <section className="py-24 px-4 sm:px-6 bg-card">
+      <section className="py-24 px-4 sm:px-6 bg-card" data-scroll-reveal>
         <div className="max-w-6xl mx-auto space-y-8">
           <h2
             className="text-3xl sm:text-4xl font-serif font-semibold"

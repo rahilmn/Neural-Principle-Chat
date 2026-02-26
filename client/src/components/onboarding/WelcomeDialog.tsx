@@ -59,7 +59,7 @@ export default function WelcomeDialog({ open, onClose }: WelcomeDialogProps) {
     >
       <Card className="w-full max-w-lg mx-4 border-border">
         <CardContent className="p-8 space-y-6">
-          <div className="text-center space-y-2">
+          <div className="space-y-2">
             <h2 className="text-2xl font-bold" data-testid="text-welcome-title">
               Juice workspace ready.
             </h2>
@@ -101,7 +101,7 @@ export default function WelcomeDialog({ open, onClose }: WelcomeDialogProps) {
             <p>4. Analyze results and refine continuously</p>
           </div>
 
-          <div className="flex gap-3 justify-center pt-2">
+          <div className="flex gap-3 pt-2">
             <Button
               variant="outline"
               onClick={() => onClose(false)}

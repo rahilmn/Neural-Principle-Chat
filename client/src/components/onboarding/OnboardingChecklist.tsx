@@ -177,18 +177,20 @@ export default function OnboardingChecklist({ onUpdateProgress }: OnboardingChec
               size="icon"
               className="h-6 w-6"
               onClick={() => setExpanded(false)}
+              aria-label="Collapse checklist"
               data-testid="button-collapse-checklist"
             >
-              <ChevronDown className="h-3.5 w-3.5" />
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
             <Button
               variant="ghost"
               size="icon"
               className="h-6 w-6"
               onClick={handleDismiss}
+              aria-label="Dismiss checklist"
               data-testid="button-dismiss-checklist"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           </div>
         </div>

@@ -266,9 +266,9 @@ export default function SupportTicketsPage() {
         <div className="text-sm text-muted-foreground">Loading...</div>
       ) : filtered.length === 0 ? (
         <Card>
-          <CardContent className="py-8 text-center text-muted-foreground">
-            <LifeBuoy className="h-8 w-8 mx-auto mb-2 opacity-40" />
-            <p data-testid="text-empty-state">No support tickets found</p>
+          <CardContent className="py-8 text-muted-foreground">
+            <LifeBuoy className="h-8 w-8 mb-2 opacity-40" />
+            <p data-testid="text-empty-state">No support tickets detected.</p>
           </CardContent>
         </Card>
       ) : (

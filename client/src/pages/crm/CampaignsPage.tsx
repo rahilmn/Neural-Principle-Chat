@@ -481,9 +481,9 @@ export default function CampaignsPage() {
         <div className="text-sm text-muted-foreground">Loading...</div>
       ) : filtered.length === 0 ? (
         <Card>
-          <CardContent className="py-8 text-center text-muted-foreground">
-            <Megaphone className="h-8 w-8 mx-auto mb-2 opacity-40" />
-            <p data-testid="text-empty-state">No campaigns found</p>
+          <CardContent className="py-8 text-muted-foreground">
+            <Megaphone className="h-8 w-8 mb-2 opacity-40" />
+            <p data-testid="text-empty-state">No campaigns detected.</p>
           </CardContent>
         </Card>
       ) : (

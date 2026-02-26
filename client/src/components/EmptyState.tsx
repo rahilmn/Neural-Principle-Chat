@@ -24,8 +24,8 @@ export default function EmptyState({
       )}
       data-testid={dataTestId}
     >
-      <div className="mx-auto h-12 w-12 rounded-[--radius] bg-secondary border border-border grid place-items-center">
-        <Icon className="h-6 w-6 text-primary" />
+      <div className="h-12 w-12 rounded-[--radius] bg-secondary border border-border grid place-items-center">
+        <Icon className="h-6 w-6 text-primary" aria-hidden="true" />
       </div>
       <h3 className="mt-4 text-lg font-semibold">{title}</h3>
       {description ? (

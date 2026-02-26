@@ -4,6 +4,17 @@ export default {
   darkMode: ["class"],
   content: ["./client/index.html", "./client/src/**/*.{js,jsx,ts,tsx}"],
   theme: {
+    screens: {
+      sm: "640px",
+      compact: "640px",
+      md: "768px",
+      medium: "1024px",
+      lg: "1024px",
+      standard: "1440px",
+      xl: "1440px",
+      expanded: "1920px",
+      "2xl": "1920px",
+    },
     extend: {
       borderRadius: {
         lg: "0.25rem",
@@ -95,10 +106,15 @@ export default {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
+        "skeleton-pulse": {
+          "0%, 100%": { opacity: "0.06" },
+          "50%": { opacity: "0.12" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        "skeleton-pulse": "skeleton-pulse 1.5s ease-out infinite",
       },
     },
   },

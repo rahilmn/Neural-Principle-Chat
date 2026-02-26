@@ -264,8 +264,8 @@ function JourneyDetailPanel({ journey, onClose }: { journey: any; onClose: () =>
             <h2 className="text-lg font-semibold" data-testid={`text-journey-detail-name-${journey.id}`}>{journey.name}</h2>
             {journey.description && <p className="text-sm text-muted-foreground">{journey.description}</p>}
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose} data-testid="button-close-detail">
-            <ChevronDown className="h-4 w-4" />
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close detail" data-testid="button-close-detail">
+            <ChevronDown className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
 
@@ -309,9 +309,9 @@ function JourneyDetailPanel({ journey, onClose }: { journey: any; onClose: () =>
         <div>
           <h3 className="text-sm font-medium mb-2">Steps</h3>
           {stepsLoading ? (
-            <div className="text-sm text-muted-foreground">Loading steps...</div>
+            <div className="text-sm text-muted-foreground">Loading steps\u2026</div>
           ) : sortedSteps.length === 0 ? (
-            <div className="text-sm text-muted-foreground" data-testid="text-no-steps">No steps yet</div>
+            <div className="text-sm text-muted-foreground" data-testid="text-no-steps">No steps configured.</div>
           ) : (
             <div className="space-y-0">
               {sortedSteps.map((step: any, idx: number) => (
@@ -405,10 +405,10 @@ export default function JourneysPage() {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-12 text-muted-foreground">Loading journeys...</div>
+        <div className="py-12 text-muted-foreground">Loading journeys\u2026</div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground" data-testid="text-no-journeys">
-          No journeys found
+        <div className="py-12 text-muted-foreground" data-testid="text-no-journeys">
+          No journeys detected.
         </div>
       ) : (
         <div className="space-y-2">

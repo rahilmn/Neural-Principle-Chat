@@ -328,8 +328,8 @@ export default function SequencesPage() {
 
             {sortedSteps.length === 0 ? (
               <Card className="p-6">
-                <p className="text-muted-foreground text-center" data-testid="text-no-steps">
-                  No steps yet. Add your first step to this sequence.
+                <p className="text-muted-foreground" data-testid="text-no-steps">
+                  No steps configured. Initialize one to begin.
                 </p>
               </Card>
             ) : (
@@ -420,7 +420,7 @@ export default function SequencesPage() {
 
             {recipients.length === 0 ? (
               <Card className="p-6">
-                <p className="text-muted-foreground text-center" data-testid="text-no-recipients">
+                <p className="text-muted-foreground" data-testid="text-no-recipients">
                   No recipients enrolled yet.
                 </p>
               </Card>
@@ -526,7 +526,7 @@ export default function SequencesPage() {
               </div>
             ) : (
               <Card className="p-6">
-                <p className="text-muted-foreground text-center" data-testid="text-loading-analytics">Loading analytics...</p>
+                <p className="text-muted-foreground" data-testid="text-loading-analytics">Loading analytics\u2026</p>
               </Card>
             )}
           </TabsContent>
@@ -702,7 +702,7 @@ export default function SequencesPage() {
                 </div>
               ))}
               {contacts.length === 0 && (
-                <p className="text-sm text-muted-foreground text-center py-4">No contacts available</p>
+                <p className="text-sm text-muted-foreground py-4">No contacts available</p>
               )}
             </div>
             <DialogFooter>
@@ -740,8 +740,8 @@ export default function SequencesPage() {
         </div>
       ) : sequences.length === 0 ? (
         <Card className="p-8">
-          <p className="text-muted-foreground text-center" data-testid="text-no-sequences">
-            No sequences yet. Create your first sequence to get started.
+          <p className="text-muted-foreground" data-testid="text-no-sequences">
+            No sequences configured. Initialize a sequence to begin.
           </p>
         </Card>
       ) : (

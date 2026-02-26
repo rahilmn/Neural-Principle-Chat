@@ -166,9 +166,9 @@ export default function SegmentsPage() {
         <div className="text-sm text-muted-foreground">Loading...</div>
       ) : filtered.length === 0 ? (
         <Card>
-          <CardContent className="py-8 text-center text-muted-foreground">
+          <CardContent className="py-8 text-muted-foreground">
             <Filter className="h-8 w-8 mx-auto mb-2 opacity-40" />
-            <p data-testid="text-empty-state">No segments found</p>
+            <p data-testid="text-empty-state">No segments detected.</p>
           </CardContent>
         </Card>
       ) : (

@@ -141,11 +141,11 @@ function ProspectDetailPanel({
   return (
     <div className="border-l p-4 space-y-4 overflow-y-auto">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="font-semibold text-lg" data-testid="text-detail-title">
+        <h2 className="font-semibold text-lg" data-testid="text-detail-title">
           Meeting Prospect #{prospect.id}
-        </h3>
-        <Button variant="ghost" size="icon" onClick={onClose} data-testid="button-close-detail">
-          <X className="h-4 w-4" />
+        </h2>
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close detail" data-testid="button-close-detail">
+          <X className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
 
@@ -283,7 +283,7 @@ function ProspectDetailPanel({
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Loading...</p>
         ) : meetings.length === 0 ? (
-          <p className="text-sm text-muted-foreground" data-testid="text-no-meetings">No meetings logged yet</p>
+          <p className="text-sm text-muted-foreground" data-testid="text-no-meetings">No meetings detected.</p>
         ) : (
           <div className="space-y-2">
             {meetings.map((m: MeetingLog) => (
@@ -406,9 +406,9 @@ function ProspectsTab() {
         </div>
 
         {isLoading ? (
-          <div className="text-center py-12 text-muted-foreground">Loading prospects...</div>
+          <div className="py-12 text-muted-foreground">Loading prospects\u2026</div>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-12 text-muted-foreground" data-testid="text-no-prospects">No meeting prospects found</div>
+          <div className="py-12 text-muted-foreground" data-testid="text-no-prospects">No meeting prospects detected.</div>
         ) : (
           <div className="space-y-2">
             {filtered.map((p) => (
@@ -534,9 +534,9 @@ function PerformanceTab() {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-12 text-muted-foreground">Loading performance data...</div>
+        <div className="py-12 text-muted-foreground">Loading performance data\u2026</div>
       ) : performance.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground" data-testid="text-no-performance">No performance data yet</div>
+        <div className="py-12 text-muted-foreground" data-testid="text-no-performance">No performance data detected.</div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm" data-testid="table-performance">
@@ -591,7 +591,7 @@ function DashboardTab() {
   });
 
   if (isLoading) {
-    return <div className="text-center py-12 text-muted-foreground">Loading dashboard...</div>;
+    return <div className="py-12 text-muted-foreground">Loading dashboard\u2026</div>;
   }
 
   if (!dashboard) return null;

@@ -107,10 +107,10 @@ export default function TasksPage() {
       </Tabs>
 
       {isLoading ? (
-        <div className="text-center py-12 text-muted-foreground">Loading tasks...</div>
+        <div className="py-12 text-muted-foreground">Loading tasks\u2026</div>
       ) : tasks.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground" data-testid="text-no-tasks">
-          No tasks found
+        <div className="py-12 text-muted-foreground" data-testid="text-no-tasks">
+          No tasks detected.
         </div>
       ) : (
         <div className="space-y-2">

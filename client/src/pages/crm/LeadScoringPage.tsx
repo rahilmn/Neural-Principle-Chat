@@ -142,7 +142,7 @@ export default function LeadScoringPage() {
                 ))}
               </div>
             ) : eventTypes.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-4 text-center" data-testid="text-no-events">
+              <p className="text-sm text-muted-foreground py-4" data-testid="text-no-events">
                 No event types configured
               </p>
             ) : (
@@ -359,7 +359,7 @@ export default function LeadScoringPage() {
               ))}
             </div>
           ) : sortedSlabs.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4" data-testid="text-no-slabs">
+            <p className="text-sm text-muted-foreground py-4" data-testid="text-no-slabs">
               No qualification slabs configured yet
             </p>
           ) : (

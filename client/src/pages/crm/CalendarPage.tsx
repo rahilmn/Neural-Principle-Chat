@@ -232,9 +232,10 @@ export default function CalendarPage() {
               size="icon"
               variant="ghost"
               onClick={() => navigate("prev")}
+              aria-label="Previous"
               data-testid="button-nav-prev"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </Button>
             <Button
               variant="outline"
@@ -247,9 +248,10 @@ export default function CalendarPage() {
               size="icon"
               variant="ghost"
               onClick={() => navigate("next")}
+              aria-label="Next"
               data-testid="button-nav-next"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
           <span
@@ -331,9 +333,10 @@ export default function CalendarPage() {
                     size="icon"
                     variant="ghost"
                     onClick={() => setSelectedDay(null)}
+                    aria-label="Close day panel"
                     data-testid="button-close-panel"
                   >
-                    <X className="h-4 w-4" />
+                    <X className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>
                 {selectedDayActivities.length === 0 ? (
@@ -685,9 +688,10 @@ function ActivityItem({
                   variant="ghost"
                   className="h-5 w-5 ml-auto"
                   onClick={() => onDismiss(reminder.id)}
+                  aria-label="Dismiss reminder"
                   data-testid={`button-dismiss-reminder-${reminder.id}`}
                 >
-                  <X className="h-3 w-3" />
+                  <X className="h-3 w-3" aria-hidden="true" />
                 </Button>
               </div>
             )}
