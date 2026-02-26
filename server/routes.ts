@@ -715,13 +715,25 @@ INSTRUCTIONS:
     try {
       const input = insertContactSchema.parse(req.body);
       const iri = stableIri("Contact", input.name + (input.email || ""));
-      const contact = await storage.createContact({ ...input, graphNodeIri: iri });
+      let autoCompanyId = input.companyId;
+      if (!autoCompanyId && input.email) {
+        const emailDomain = input.email.split("@")[1];
+        if (emailDomain) {
+          const matchedCompany = await storage.getCompanyByDomain(emailDomain);
+          if (matchedCompany) autoCompanyId = matchedCompany.id;
+        }
+      }
+      const contact = await storage.createContact({ ...input, companyId: autoCompanyId, graphNodeIri: iri, lifecycleStage: input.lifecycleStage || "lead" });
       try {
         await storage.createNode({ iri, label: input.name, type: "Contact", description: `${input.designation || ""} ${input.department ? `(${input.department})` : ""}`.trim(), domainModule: "pw-crm", data: { contactId: contact.id } });
-        if (input.companyId) {
-          const company = await storage.getCompany(input.companyId);
+        if (autoCompanyId) {
+          const company = await storage.getCompany(autoCompanyId);
           if (company?.graphNodeIri) {
-            await storage.createEdge({ fromNodeIri: company.graphNodeIri, predicate: "hasContact", toNodeIri: iri, confidence: 100, evidence: "CRM linkage" });
+            try { await storage.createEdge({ fromNodeIri: company.graphNodeIri, predicate: "hasContact", toNodeIri: iri, confidence: 100, evidence: "CRM linkage" }); } catch {}
+            try { await storage.createEdge({ fromNodeIri: iri, predicate: "worksAt", toNodeIri: company.graphNodeIri, confidence: 100, evidence: !input.companyId ? "Auto-association by email domain" : "CRM linkage" }); } catch {}
+            if (!input.companyId) {
+              try { await storage.createEdge({ fromNodeIri: iri, predicate: "autoAssociatedWith", toNodeIri: company.graphNodeIri, confidence: 90, evidence: "Email domain match" }); } catch {}
+            }
           }
         }
       } catch { /* ignore */ }
@@ -786,6 +798,40 @@ INSTRUCTIONS:
     const existing = await storage.getDeal(id);
     if (!existing) return res.status(404).json({ message: "Deal not found" });
     const updated = await storage.updateDeal(id, req.body);
+    const newStage = req.body.stage || req.body.dealStageCode;
+    const oldStage = existing.stage || existing.dealStageCode;
+    if (newStage && newStage !== oldStage) {
+      try {
+        await storage.createDealStageHistory({ dealId: id, fromStage: oldStage || null, toStage: newStage });
+        if (existing.graphNodeIri) {
+          try { await storage.createEdge({ fromNodeIri: existing.graphNodeIri, predicate: "stageChangedTo", toNodeIri: stableIri("DealStage", newStage), confidence: 100, evidence: `Stage change: ${oldStage} → ${newStage}` }); } catch {}
+        }
+      } catch {}
+      try {
+        const automations = await storage.listPipelineStageAutomations(existing.pipelineId || undefined);
+        const matching = automations.filter(a => a.dealStageCode === newStage);
+        for (const auto of matching) {
+          const config = auto.actionConfig as Record<string, unknown> || {};
+          if (auto.actionType === "create_task") {
+            await storage.createActivity({ activityType: "task", dealId: id, accountId: existing.companyId, subject: (config.subject as string) || `Task: Deal moved to ${newStage}`, notes: (config.notes as string) || `Auto-created when deal moved to ${newStage}` });
+          } else if (auto.actionType === "set_property") {
+            const propUpdates = config.updates as Record<string, unknown>;
+            if (propUpdates) await storage.updateDeal(id, propUpdates as any);
+          }
+          await storage.createAuditLog({ action: "pipeline_automation", entityType: "deal", entityId: String(id), newValue: { automation: auto.actionType, stage: newStage } });
+        }
+      } catch {}
+      if (newStage === "closed_won" || newStage === "won") {
+        try {
+          if (existing.contactId) {
+            const contact = await storage.getContact(existing.contactId);
+            if (contact && contact.lifecycleStage !== "customer") {
+              await storage.updateContact(existing.contactId, { lifecycleStage: "customer" });
+            }
+          }
+        } catch {}
+      }
+    }
     res.json(updated);
   });
 
@@ -2050,6 +2096,428 @@ INSTRUCTIONS:
       }
     }
     res.json({ message: `Recalculated scores for ${updated} contacts`, updated });
+  });
+
+  // ==================== Deal Stage History ====================
+  app.get("/api/deals/:id/stage-history", async (req, res) => {
+    const history = await storage.listDealStageHistory(Number(req.params.id));
+    res.json(history);
+  });
+
+  // ==================== Deal Association Management ====================
+  app.post("/api/deals/:id/associate-contact", async (req, res) => {
+    const deal = await storage.getDeal(Number(req.params.id));
+    if (!deal) return res.status(404).json({ message: "Deal not found" });
+    const { contactId } = req.body;
+    const contact = await storage.getContact(contactId);
+    if (!contact) return res.status(404).json({ message: "Contact not found" });
+    await storage.updateDeal(Number(req.params.id), { contactId });
+    if (contact.graphNodeIri && deal.graphNodeIri) {
+      try { await storage.createEdge({ fromNodeIri: contact.graphNodeIri, predicate: "involvedInDeal", toNodeIri: deal.graphNodeIri, confidence: 100, evidence: "CRM association" }); } catch {}
+    }
+    if (contact.lifecycleStage === "lead" || contact.lifecycleStage === "mql") {
+      await storage.updateContact(contactId, { lifecycleStage: "sql" });
+    }
+    res.json(await storage.getDeal(Number(req.params.id)));
+  });
+
+  app.post("/api/deals/:id/associate-company", async (req, res) => {
+    const deal = await storage.getDeal(Number(req.params.id));
+    if (!deal) return res.status(404).json({ message: "Deal not found" });
+    const { companyId } = req.body;
+    const company = await storage.getCompany(companyId);
+    if (!company) return res.status(404).json({ message: "Company not found" });
+    await storage.updateDeal(Number(req.params.id), { companyId });
+    if (deal.graphNodeIri && company.graphNodeIri) {
+      try { await storage.createEdge({ fromNodeIri: deal.graphNodeIri, predicate: "convertsToDeal", toNodeIri: company.graphNodeIri, confidence: 100, evidence: "CRM association" }); } catch {}
+    }
+    res.json(await storage.getDeal(Number(req.params.id)));
+  });
+
+  // ==================== CSV Import/Export ====================
+  app.get("/api/companies/export", async (_req, res) => {
+    const rows = await storage.listCompanies();
+    res.json(rows);
+  });
+
+  app.post("/api/companies/import", async (req, res) => {
+    const records = req.body.records as any[];
+    if (!Array.isArray(records)) return res.status(400).json({ message: "records array required" });
+    let created = 0, updated = 0, skipped = 0;
+    for (const rec of records) {
+      try {
+        if (!rec.name) { skipped++; continue; }
+        if (rec.domain) {
+          const existing = await storage.getCompanyByDomain(rec.domain);
+          if (existing) { await storage.updateCompany(existing.id, rec); updated++; continue; }
+        }
+        const iri = stableIri("Company", rec.name);
+        const company = await storage.createCompany({ ...rec, graphNodeIri: iri });
+        try { await storage.createNode({ iri, label: rec.name, type: "Company", description: rec.industry || "", domainModule: "pw-core", data: { companyId: company.id } }); } catch {}
+        created++;
+      } catch { skipped++; }
+    }
+    res.json({ created, updated, skipped, total: records.length });
+  });
+
+  app.get("/api/contacts/export", async (_req, res) => {
+    const rows = await storage.listContacts();
+    res.json(rows);
+  });
+
+  app.post("/api/contacts/import", async (req, res) => {
+    const records = req.body.records as any[];
+    if (!Array.isArray(records)) return res.status(400).json({ message: "records array required" });
+    let created = 0, updated = 0, skipped = 0;
+    for (const rec of records) {
+      try {
+        if (!rec.name) { skipped++; continue; }
+        if (rec.email) {
+          const existing = await storage.getContactByEmail(rec.email);
+          if (existing) { await storage.updateContact(existing.id, rec); updated++; continue; }
+        }
+        const iri = stableIri("Contact", rec.name + (rec.email || ""));
+        let autoCompanyId = rec.companyId;
+        if (!autoCompanyId && rec.email) {
+          const domain = rec.email.split("@")[1];
+          if (domain) {
+            const company = await storage.getCompanyByDomain(domain);
+            if (company) autoCompanyId = company.id;
+          }
+        }
+        const contact = await storage.createContact({ ...rec, companyId: autoCompanyId, graphNodeIri: iri, lifecycleStage: rec.lifecycleStage || "lead" });
+        try { await storage.createNode({ iri, label: rec.name, type: "Contact", description: rec.designation || "", domainModule: "pw-crm", data: { contactId: contact.id } }); } catch {}
+        created++;
+      } catch { skipped++; }
+    }
+    res.json({ created, updated, skipped, total: records.length });
+  });
+
+  app.get("/api/deals/export", async (_req, res) => {
+    const rows = await storage.listDeals();
+    res.json(rows);
+  });
+
+  app.post("/api/deals/import", async (req, res) => {
+    const records = req.body.records as any[];
+    if (!Array.isArray(records)) return res.status(400).json({ message: "records array required" });
+    let created = 0, skipped = 0;
+    for (const rec of records) {
+      try {
+        if (!rec.title) { skipped++; continue; }
+        const iri = stableIri("Deal", rec.title);
+        const deal = await storage.createDeal({ ...rec, graphNodeIri: iri });
+        try { await storage.createNode({ iri, label: rec.title, type: "Deal", description: rec.stage || "discovery", domainModule: "pw-crm", data: { dealId: deal.id } }); } catch {}
+        created++;
+      } catch { skipped++; }
+    }
+    res.json({ created, skipped, total: records.length });
+  });
+
+  // ==================== Bulk Operations ====================
+  app.patch("/api/contacts/bulk", async (req, res) => {
+    const { ids, updates } = req.body;
+    if (!Array.isArray(ids)) return res.status(400).json({ message: "ids array required" });
+    const count = await storage.bulkUpdateContacts(ids, updates);
+    res.json({ updated: count });
+  });
+
+  app.patch("/api/companies/bulk", async (req, res) => {
+    const { ids, updates } = req.body;
+    if (!Array.isArray(ids)) return res.status(400).json({ message: "ids array required" });
+    const count = await storage.bulkUpdateCompanies(ids, updates);
+    res.json({ updated: count });
+  });
+
+  app.patch("/api/deals/bulk", async (req, res) => {
+    const { ids, updates } = req.body;
+    if (!Array.isArray(ids)) return res.status(400).json({ message: "ids array required" });
+    const count = await storage.bulkUpdateDeals(ids, updates);
+    res.json({ updated: count });
+  });
+
+  app.post("/api/contacts/bulk-delete", async (req, res) => {
+    const { ids } = req.body;
+    if (!Array.isArray(ids)) return res.status(400).json({ message: "ids array required" });
+    const count = await storage.bulkDeleteContacts(ids);
+    res.json({ deleted: count });
+  });
+
+  app.post("/api/companies/bulk-delete", async (req, res) => {
+    const { ids } = req.body;
+    if (!Array.isArray(ids)) return res.status(400).json({ message: "ids array required" });
+    const count = await storage.bulkDeleteCompanies(ids);
+    res.json({ deleted: count });
+  });
+
+  app.post("/api/deals/bulk-delete", async (req, res) => {
+    const { ids } = req.body;
+    if (!Array.isArray(ids)) return res.status(400).json({ message: "ids array required" });
+    const count = await storage.bulkDeleteDeals(ids);
+    res.json({ deleted: count });
+  });
+
+  // ==================== Duplicate Detection ====================
+  app.post("/api/contacts/scan-duplicates", async (_req, res) => {
+    const allContacts = await storage.listContacts();
+    const emailMap: Record<string, number[]> = {};
+    for (const c of allContacts) {
+      if (c.email) {
+        const key = c.email.toLowerCase();
+        if (!emailMap[key]) emailMap[key] = [];
+        emailMap[key].push(c.id);
+      }
+    }
+    let found = 0;
+    for (const [email, ids] of Object.entries(emailMap)) {
+      if (ids.length >= 2) {
+        for (let i = 0; i < ids.length - 1; i++) {
+          try {
+            await storage.createDedupCandidate({ entityType: "contact", entityAId: ids[i], entityBId: ids[i + 1], similarityScore: 1.0, matchFields: ["email"], status: "pending" });
+            found++;
+          } catch {}
+        }
+      }
+    }
+    const nameMap: Record<string, number[]> = {};
+    for (const c of allContacts) {
+      const key = c.name.toLowerCase().trim();
+      if (!nameMap[key]) nameMap[key] = [];
+      nameMap[key].push(c.id);
+    }
+    for (const [, ids] of Object.entries(nameMap)) {
+      if (ids.length >= 2) {
+        for (let i = 0; i < ids.length - 1; i++) {
+          try {
+            await storage.createDedupCandidate({ entityType: "contact", entityAId: ids[i], entityBId: ids[i + 1], similarityScore: 0.8, matchFields: ["name"], status: "pending" });
+            found++;
+          } catch {}
+        }
+      }
+    }
+    res.json({ scanned: allContacts.length, duplicatesFound: found });
+  });
+
+  app.post("/api/companies/scan-duplicates", async (_req, res) => {
+    const allCompanies = await storage.listCompanies();
+    let found = 0;
+    const domainMap: Record<string, number[]> = {};
+    for (const c of allCompanies) {
+      if (c.domain) {
+        const key = c.domain.toLowerCase();
+        if (!domainMap[key]) domainMap[key] = [];
+        domainMap[key].push(c.id);
+      }
+    }
+    for (const [, ids] of Object.entries(domainMap)) {
+      if (ids.length >= 2) {
+        for (let i = 0; i < ids.length - 1; i++) {
+          try {
+            await storage.createDedupCandidate({ entityType: "company", entityAId: ids[i], entityBId: ids[i + 1], similarityScore: 1.0, matchFields: ["domain"], status: "pending" });
+            found++;
+          } catch {}
+        }
+      }
+    }
+    const nameMap: Record<string, number[]> = {};
+    for (const c of allCompanies) {
+      const key = c.name.toLowerCase().trim();
+      if (!nameMap[key]) nameMap[key] = [];
+      nameMap[key].push(c.id);
+    }
+    for (const [, ids] of Object.entries(nameMap)) {
+      if (ids.length >= 2) {
+        for (let i = 0; i < ids.length - 1; i++) {
+          try {
+            await storage.createDedupCandidate({ entityType: "company", entityAId: ids[i], entityBId: ids[i + 1], similarityScore: 0.8, matchFields: ["name"], status: "pending" });
+            found++;
+          } catch {}
+        }
+      }
+    }
+    res.json({ scanned: allCompanies.length, duplicatesFound: found });
+  });
+
+  app.get("/api/dedup-candidates", async (req, res) => {
+    const entityType = req.query.entityType as string | undefined;
+    const candidates = await storage.listDedupCandidates(entityType);
+    res.json(candidates);
+  });
+
+  app.post("/api/dedup-candidates/:id/resolve", async (req, res) => {
+    const { resolution } = req.body;
+    const updated = await storage.updateDedupCandidate(Number(req.params.id), { status: resolution || "resolved" });
+    res.json(updated);
+  });
+
+  // ==================== Auto-Association ====================
+  app.post("/api/contacts/auto-associate", async (_req, res) => {
+    const allContacts = await storage.listContacts();
+    let associated = 0;
+    for (const contact of allContacts) {
+      if (!contact.companyId && contact.email) {
+        const domain = contact.email.split("@")[1];
+        if (domain) {
+          const company = await storage.getCompanyByDomain(domain);
+          if (company) {
+            await storage.updateContact(contact.id, { companyId: company.id });
+            if (contact.graphNodeIri && company.graphNodeIri) {
+              try { await storage.createEdge({ fromNodeIri: contact.graphNodeIri, predicate: "worksAt", toNodeIri: company.graphNodeIri, confidence: 100, evidence: "Auto-association by email domain" }); } catch {}
+              try { await storage.createEdge({ fromNodeIri: company.graphNodeIri, predicate: "hasContact", toNodeIri: contact.graphNodeIri, confidence: 100, evidence: "Auto-association" }); } catch {}
+              try { await storage.createEdge({ fromNodeIri: contact.graphNodeIri, predicate: "autoAssociatedWith", toNodeIri: company.graphNodeIri, confidence: 90, evidence: "Email domain match" }); } catch {}
+            }
+            associated++;
+          }
+        }
+      }
+    }
+    res.json({ message: `Auto-associated ${associated} contacts`, associated });
+  });
+
+  // ==================== Owner Assignment ====================
+  app.post("/api/contacts/:id/assign-owner", async (req, res) => {
+    const { ownerId } = req.body;
+    const contact = await storage.getContact(Number(req.params.id));
+    if (!contact) return res.status(404).json({ message: "Contact not found" });
+    const numericId = typeof ownerId === "string" ? parseInt(ownerId, 10) : ownerId;
+    const updates: any = {};
+    if (!isNaN(numericId)) updates.assignedRepId = numericId;
+    const updated = await storage.updateContact(Number(req.params.id), updates);
+    if (contact.graphNodeIri) {
+      try { await storage.createEdge({ fromNodeIri: contact.graphNodeIri, predicate: "assignedTo", toNodeIri: stableIri("Person", String(ownerId)), confidence: 100, evidence: "Owner assignment" }); } catch {}
+    }
+    await storage.createAuditLog({ action: "assign_owner", entityType: "contact", entityId: String(contact.id), newValue: { assignedRepId: ownerId } });
+    res.json(updated);
+  });
+
+  app.post("/api/deals/:id/assign-owner", async (req, res) => {
+    const { ownerId } = req.body;
+    const deal = await storage.getDeal(Number(req.params.id));
+    if (!deal) return res.status(404).json({ message: "Deal not found" });
+    const numericId = typeof ownerId === "string" ? parseInt(ownerId, 10) : ownerId;
+    const updates: any = {};
+    if (!isNaN(numericId)) updates.ownerId = numericId;
+    const updated = await storage.updateDeal(Number(req.params.id), updates);
+    if (deal.graphNodeIri) {
+      try { await storage.createEdge({ fromNodeIri: deal.graphNodeIri, predicate: "ownedBy", toNodeIri: stableIri("Person", String(ownerId)), confidence: 100, evidence: "Owner assignment" }); } catch {}
+    }
+    await storage.createAuditLog({ action: "assign_owner", entityType: "deal", entityId: String(deal.id), newValue: { ownerId } });
+    res.json(updated);
+  });
+
+  app.post("/api/contacts/round-robin-assign", async (_req, res) => {
+    const allUsers = await storage.listUsers();
+    if (allUsers.length === 0) return res.json({ assigned: 0, message: "No users available" });
+    const unassigned = (await storage.listContacts()).filter(c => !c.assignedRepId);
+    let idx = 0;
+    for (const contact of unassigned) {
+      const user = allUsers[idx % allUsers.length];
+      const numericId = parseInt(user.id, 10);
+      const updates: any = {};
+      if (!isNaN(numericId)) updates.assignedRepId = numericId;
+      await storage.updateContact(contact.id, updates);
+      if (contact.graphNodeIri) {
+        try { await storage.createEdge({ fromNodeIri: contact.graphNodeIri, predicate: "assignedTo", toNodeIri: stableIri("Person", user.id), confidence: 100, evidence: "Round-robin assignment" }); } catch {}
+      }
+      await storage.createAuditLog({ action: "round_robin_assign", entityType: "contact", entityId: String(contact.id), newValue: { assignedTo: user.username } });
+      idx++;
+    }
+    res.json({ assigned: unassigned.length, message: `Round-robin assigned ${unassigned.length} contacts across ${allUsers.length} reps` });
+  });
+
+  // ==================== Lifecycle Stage Management ====================
+  app.post("/api/contacts/:id/lifecycle-promote", async (req, res) => {
+    const contact = await storage.getContact(Number(req.params.id));
+    if (!contact) return res.status(404).json({ message: "Contact not found" });
+    const { stage } = req.body;
+    const updated = await storage.updateContact(Number(req.params.id), { lifecycleStage: stage });
+    await storage.createAuditLog({ action: "lifecycle_promote", entityType: "contact", entityId: String(contact.id), oldValue: { lifecycleStage: contact.lifecycleStage }, newValue: { lifecycleStage: stage } });
+    if (contact.graphNodeIri) {
+      try { await storage.createEdge({ fromNodeIri: contact.graphNodeIri, predicate: "atLifecycleStage", toNodeIri: stableIri("LeadLifecycleStage", stage), confidence: 100, evidence: "Lifecycle promotion" }); } catch {}
+    }
+    res.json(updated);
+  });
+
+  // ==================== Workflow Execution ====================
+  app.post("/api/agent-workflows/:id/execute", async (req, res) => {
+    const workflow = await storage.getAgentWorkflow(Number(req.params.id));
+    if (!workflow) return res.status(404).json({ message: "Workflow not found" });
+    const { targetEntityType, targetEntityId } = req.body;
+    const actions = await storage.listAgentActions(workflow.id);
+    const results: any[] = [];
+    for (const action of actions) {
+      try {
+        const config = (action.actionConfig || {}) as Record<string, unknown>;
+        let result: any = { action: action.actionType, status: "executed" };
+        if (action.actionType === "set_property") {
+          const entityType = (action.targetEntityType || targetEntityType) as string;
+          const entityId = (config.entityId || targetEntityId) as number;
+          const updates = config.updates as Record<string, unknown>;
+          if (entityType === "contact" && entityId && updates) {
+            await storage.updateContact(entityId, updates as any);
+          } else if (entityType === "company" && entityId && updates) {
+            await storage.updateCompany(entityId, updates as any);
+          } else if (entityType === "deal" && entityId && updates) {
+            await storage.updateDeal(entityId, updates as any);
+          }
+          result.updates = updates;
+        } else if (action.actionType === "create_task") {
+          const activity = await storage.createActivity({
+            activityType: "task",
+            subject: (config.subject as string) || `Workflow task: ${workflow.agentName}`,
+            notes: (config.notes as string) || "",
+            contactId: targetEntityType === "contact" ? targetEntityId : undefined,
+            dealId: targetEntityType === "deal" ? targetEntityId : undefined,
+            accountId: targetEntityType === "company" ? targetEntityId : undefined,
+          });
+          result.activityId = activity.id;
+        } else if (action.actionType === "create_deal") {
+          const deal = await storage.createDeal({
+            title: (config.title as string) || `Auto-created deal`,
+            stage: (config.stage as string) || "discovery",
+            companyId: targetEntityType === "company" ? targetEntityId : undefined,
+            contactId: targetEntityType === "contact" ? targetEntityId : undefined,
+          });
+          result.dealId = deal.id;
+        } else if (action.actionType === "assign_owner") {
+          const ownerId = config.ownerId as number;
+          if (targetEntityType === "contact" && targetEntityId) {
+            await storage.updateContact(targetEntityId, { assignedRepId: ownerId });
+          } else if (targetEntityType === "deal" && targetEntityId) {
+            await storage.updateDeal(targetEntityId, { ownerId });
+          }
+        } else if (action.actionType === "send_notification") {
+          result.notification = config.message || "Notification sent";
+        }
+        await storage.createAuditLog({ action: "workflow_execution", entityType: targetEntityType || "workflow", entityId: String(targetEntityId || workflow.id), newValue: { workflowId: workflow.id, actionType: action.actionType, result } });
+        results.push(result);
+      } catch (err: any) {
+        results.push({ action: action.actionType, status: "error", error: err?.message });
+      }
+    }
+    res.json({ workflowId: workflow.id, executed: results.length, results });
+  });
+
+  app.post("/api/agent-workflows/:id/enroll", async (req, res) => {
+    const workflow = await storage.getAgentWorkflow(Number(req.params.id));
+    if (!workflow) return res.status(404).json({ message: "Workflow not found" });
+    const { entityType, entityId } = req.body;
+    await storage.createAuditLog({ action: "workflow_enroll", entityType, entityId: String(entityId), newValue: { workflowId: workflow.id } });
+    res.json({ enrolled: true, workflowId: workflow.id, entityType, entityId });
+  });
+
+  // ==================== Audit Log ====================
+  app.get("/api/audit-logs", async (req, res) => {
+    const entityType = req.query.entityType as string | undefined;
+    const userId = req.query.userId as string | undefined;
+    const logs = await storage.listAuditLogs({ entityType, userId });
+    res.json(logs);
+  });
+
+  // ==================== Users (for owner assignment) ====================
+  app.get("/api/users", async (_req, res) => {
+    const allUsers = await storage.listUsers();
+    res.json(allUsers.map((u: any) => ({ id: u.id, username: u.username })));
   });
 
   // ==================== Seed Tier 1 Reference Data ====================

@@ -1,4 +1,4 @@
-import { eq, ilike, or, desc, and, isNull } from "drizzle-orm";
+import { eq, ilike, or, desc, and, isNull, inArray, ne } from "drizzle-orm";
 import { db } from "./db";
 import {
   conversations, messages, ontologyDocuments, graphNodes, graphEdges,
@@ -22,6 +22,7 @@ import {
   multimodalAssets, transcriptionRecords,
   authRoles, authPermissions, auditLog,
   quotes, quoteLineItems, pipelineStageAutomations,
+  dealStageHistory, cacheDedupCandidates, users,
   type Conversation, type Message, type OntologyDocument,
   type GraphNode, type GraphEdge,
   type Company, type Contact, type Deal, type Campaign, type EngagementEvent,
@@ -54,6 +55,8 @@ import {
   type CreateImpactMetricRequest, type CreatePlaybookStageRequest, type CreateFeedbackSignalRequest,
   type CreateMultimodalAssetRequest, type CreateValueClaimRequest,
   type CreateQuoteRequest, type CreateQuoteLineItemRequest, type CreatePipelineStageAutomationRequest,
+  type DealStageHistory, type CreateDealStageHistoryRequest,
+  type CacheDedupCandidate,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -287,6 +290,24 @@ export interface IStorage {
   createQualificationSlab(input: any): Promise<any>;
   updateQualificationSlab(id: number, updates: any): Promise<any>;
   deleteQualificationSlab(id: number): Promise<void>;
+
+  listDealStageHistory(dealId: number): Promise<DealStageHistory[]>;
+  createDealStageHistory(input: CreateDealStageHistoryRequest): Promise<DealStageHistory>;
+
+  getCompanyByDomain(domain: string): Promise<Company | undefined>;
+  getContactByEmail(email: string): Promise<Contact | undefined>;
+  listUsers(): Promise<any[]>;
+
+  bulkUpdateContacts(ids: number[], updates: Partial<any>): Promise<number>;
+  bulkUpdateCompanies(ids: number[], updates: Partial<any>): Promise<number>;
+  bulkUpdateDeals(ids: number[], updates: Partial<any>): Promise<number>;
+  bulkDeleteContacts(ids: number[]): Promise<number>;
+  bulkDeleteCompanies(ids: number[]): Promise<number>;
+  bulkDeleteDeals(ids: number[]): Promise<number>;
+
+  listDedupCandidates(entityType?: string): Promise<CacheDedupCandidate[]>;
+  createDedupCandidate(input: any): Promise<CacheDedupCandidate>;
+  updateDedupCandidate(id: number, updates: any): Promise<CacheDedupCandidate>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -866,6 +887,70 @@ export class DatabaseStorage implements IStorage {
   async createQualificationSlab(input: any): Promise<any> { const [row] = await db.insert(qualificationSlabs).values(input).returning(); return row; }
   async updateQualificationSlab(id: number, updates: any): Promise<any> { const [row] = await db.update(qualificationSlabs).set(updates).where(eq(qualificationSlabs.id, id)).returning(); return row; }
   async deleteQualificationSlab(id: number): Promise<void> { await db.delete(qualificationSlabs).where(eq(qualificationSlabs.id, id)); }
+
+  async listDealStageHistory(dealId: number): Promise<DealStageHistory[]> {
+    return await db.select().from(dealStageHistory).where(eq(dealStageHistory.dealId, dealId)).orderBy(desc(dealStageHistory.changedAt));
+  }
+  async createDealStageHistory(input: CreateDealStageHistoryRequest): Promise<DealStageHistory> {
+    const [row] = await db.insert(dealStageHistory).values(input).returning();
+    return row;
+  }
+
+  async getCompanyByDomain(domain: string): Promise<Company | undefined> {
+    const [row] = await db.select().from(companies).where(ilike(companies.domain, domain));
+    return row;
+  }
+  async getContactByEmail(email: string): Promise<Contact | undefined> {
+    const [row] = await db.select().from(contacts).where(ilike(contacts.email, email));
+    return row;
+  }
+  async listUsers(): Promise<any[]> {
+    return await db.select().from(users);
+  }
+
+  async bulkUpdateContacts(ids: number[], updates: Partial<any>): Promise<number> {
+    if (ids.length === 0) return 0;
+    const result = await db.update(contacts).set({ ...updates, updatedAt: new Date() }).where(inArray(contacts.id, ids)).returning();
+    return result.length;
+  }
+  async bulkUpdateCompanies(ids: number[], updates: Partial<any>): Promise<number> {
+    if (ids.length === 0) return 0;
+    const result = await db.update(companies).set({ ...updates, updatedAt: new Date() }).where(inArray(companies.id, ids)).returning();
+    return result.length;
+  }
+  async bulkUpdateDeals(ids: number[], updates: Partial<any>): Promise<number> {
+    if (ids.length === 0) return 0;
+    const result = await db.update(deals).set({ ...updates, updatedAt: new Date() }).where(inArray(deals.id, ids)).returning();
+    return result.length;
+  }
+  async bulkDeleteContacts(ids: number[]): Promise<number> {
+    if (ids.length === 0) return 0;
+    const result = await db.delete(contacts).where(inArray(contacts.id, ids)).returning();
+    return result.length;
+  }
+  async bulkDeleteCompanies(ids: number[]): Promise<number> {
+    if (ids.length === 0) return 0;
+    const result = await db.delete(companies).where(inArray(companies.id, ids)).returning();
+    return result.length;
+  }
+  async bulkDeleteDeals(ids: number[]): Promise<number> {
+    if (ids.length === 0) return 0;
+    const result = await db.delete(deals).where(inArray(deals.id, ids)).returning();
+    return result.length;
+  }
+
+  async listDedupCandidates(entityType?: string): Promise<CacheDedupCandidate[]> {
+    if (entityType) return await db.select().from(cacheDedupCandidates).where(eq(cacheDedupCandidates.entityType, entityType));
+    return await db.select().from(cacheDedupCandidates);
+  }
+  async createDedupCandidate(input: any): Promise<CacheDedupCandidate> {
+    const [row] = await db.insert(cacheDedupCandidates).values(input).returning();
+    return row;
+  }
+  async updateDedupCandidate(id: number, updates: any): Promise<CacheDedupCandidate> {
+    const [row] = await db.update(cacheDedupCandidates).set(updates).where(eq(cacheDedupCandidates.id, id)).returning();
+    return row;
+  }
 }
 
 export const storage = new DatabaseStorage();

@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useState, useRef, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import type { Company, Contact, Deal } from "@shared/schema";
+import type { Company, Contact, Deal, Activity, CacheDedupCandidate } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -17,7 +18,18 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import { useRoute, useLocation } from "wouter";
 import {
   Building2,
@@ -35,6 +47,16 @@ import {
   X,
   User,
   TrendingUp,
+  Download,
+  Upload,
+  Trash2,
+  Copy,
+  Phone,
+  Mail,
+  Calendar,
+  ClipboardList,
+  StickyNote,
+  CheckCircle,
 } from "lucide-react";
 
 const companyFormSchema = z.object({
@@ -206,16 +228,56 @@ function CreateCompanyDialog({ onCreated }: { onCreated: () => void }) {
   );
 }
 
-function MergeCompanyDialog({ companyId }: { companyId: number }) {
+function EnhancedMergeDialog({ companyId, company }: { companyId: number; company: Company }) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [mergedId, setMergedId] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCompany, setSelectedCompany] = useState<Company | null>(null);
+  const [fieldOverrides, setFieldOverrides] = useState<Record<string, unknown>>({});
+
+  const { data: companies = [] } = useQuery<Company[]>({ queryKey: ["/api/companies"] });
+
+  const mergeableCompanies = companies.filter(
+    (c) => c.id !== companyId && (
+      !searchTerm ||
+      c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      c.domain?.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+  );
+
+  const mergeFields: { key: keyof Company; label: string }[] = [
+    { key: "name", label: "Name" },
+    { key: "domain", label: "Domain" },
+    { key: "industry", label: "Industry" },
+    { key: "hqCountry", label: "HQ Country" },
+    { key: "hqCity", label: "HQ City" },
+    { key: "revenue", label: "Revenue" },
+    { key: "employeeCount", label: "Employees" },
+    { key: "accountStatus", label: "Account Status" },
+    { key: "region", label: "Region" },
+  ];
+
+  const handleFieldChoice = (fieldKey: string, source: "survivor" | "merged") => {
+    if (!selectedCompany) return;
+    if (source === "survivor") {
+      const next = { ...fieldOverrides };
+      delete next[fieldKey];
+      setFieldOverrides(next);
+    } else {
+      setFieldOverrides({
+        ...fieldOverrides,
+        [fieldKey]: (selectedCompany as Record<string, unknown>)[fieldKey],
+      });
+    }
+  };
 
   const mutation = useMutation({
     mutationFn: async () => {
+      if (!selectedCompany) return;
       await apiRequest("POST", "/api/companies/merge", {
         survivorId: companyId,
-        mergedId: Number(mergedId),
+        mergedId: selectedCompany.id,
+        fieldOverrides: Object.keys(fieldOverrides).length > 0 ? fieldOverrides : undefined,
       });
     },
     onSuccess: () => {
@@ -224,7 +286,9 @@ function MergeCompanyDialog({ companyId }: { companyId: number }) {
       queryClient.invalidateQueries({ queryKey: ["/api/deals"] });
       toast({ title: "Companies merged successfully" });
       setOpen(false);
-      setMergedId("");
+      setSelectedCompany(null);
+      setFieldOverrides({});
+      setSearchTerm("");
     },
     onError: (err: Error) => {
       toast({ title: "Merge failed", description: err.message, variant: "destructive" });
@@ -232,37 +296,602 @@ function MergeCompanyDialog({ companyId }: { companyId: number }) {
   });
 
   return (
-    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setMergedId(""); }}>
+    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setSelectedCompany(null); setFieldOverrides({}); setSearchTerm(""); } }}>
       <DialogTrigger asChild>
         <Button variant="outline" data-testid="button-merge-company">
           <Merge className="h-4 w-4 mr-1" />
           Merge
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-w-2xl max-h-[80vh] overflow-auto">
         <DialogHeader>
           <DialogTitle>Merge Company</DialogTitle>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground">
-          Enter the ID of the company to merge into this one. The other company will be absorbed.
-        </p>
-        <Input
-          placeholder="Company ID to merge"
-          type="number"
-          value={mergedId}
-          onChange={(e) => setMergedId(e.target.value)}
-          data-testid="input-merge-company-id"
-        />
-        <Button
-          onClick={() => mutation.mutate()}
-          disabled={!mergedId || mutation.isPending}
-          className="w-full"
-          data-testid="button-submit-merge"
-        >
-          {mutation.isPending ? "Merging..." : "Merge Companies"}
-        </Button>
+
+        {!selectedCompany ? (
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">Search for a company to merge into this one.</p>
+            <div className="relative">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search companies..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-9"
+                data-testid="input-merge-search"
+              />
+            </div>
+            <div className="max-h-60 overflow-auto space-y-1">
+              {mergeableCompanies.slice(0, 20).map((c) => (
+                <div
+                  key={c.id}
+                  className="p-2 rounded-md hover-elevate cursor-pointer flex items-center justify-between gap-2"
+                  onClick={() => setSelectedCompany(c)}
+                  data-testid={`merge-pick-company-${c.id}`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium truncate">{c.name}</p>
+                    <p className="text-xs text-muted-foreground truncate">{c.domain || ""}</p>
+                  </div>
+                  <Badge variant="outline" className="text-[10px]">ID: {c.id}</Badge>
+                </div>
+              ))}
+              {mergeableCompanies.length === 0 && (
+                <p className="text-sm text-muted-foreground text-center py-4">No companies found</p>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm">
+                Merging <span className="font-semibold">{selectedCompany.name}</span> into <span className="font-semibold">{company.name}</span>
+              </p>
+              <Button variant="ghost" size="sm" onClick={() => { setSelectedCompany(null); setFieldOverrides({}); }} data-testid="button-change-merge-target">
+                Change
+              </Button>
+            </div>
+            <Separator />
+            <p className="text-xs text-muted-foreground">Choose which value to keep for each field:</p>
+            <div className="space-y-3">
+              {mergeFields.map(({ key, label }) => {
+                const survivorVal = String((company as Record<string, unknown>)[key] ?? "—");
+                const mergedVal = String((selectedCompany as Record<string, unknown>)[key] ?? "—");
+                const chosen = key in fieldOverrides ? "merged" : "survivor";
+                return (
+                  <div key={key} className="grid grid-cols-[120px_1fr_1fr] gap-2 items-center text-sm">
+                    <span className="text-muted-foreground text-xs">{label}</span>
+                    <label
+                      className={`flex items-center gap-2 p-1.5 rounded-md cursor-pointer ${chosen === "survivor" ? "bg-primary/10" : ""}`}
+                      data-testid={`merge-field-survivor-${key}`}
+                    >
+                      <RadioGroup value={chosen} onValueChange={(v) => handleFieldChoice(key, v as "survivor" | "merged")}>
+                        <RadioGroupItem value="survivor" />
+                      </RadioGroup>
+                      <span className="truncate">{survivorVal}</span>
+                    </label>
+                    <label
+                      className={`flex items-center gap-2 p-1.5 rounded-md cursor-pointer ${chosen === "merged" ? "bg-primary/10" : ""}`}
+                      data-testid={`merge-field-merged-${key}`}
+                    >
+                      <RadioGroup value={chosen} onValueChange={(v) => handleFieldChoice(key, v as "survivor" | "merged")}>
+                        <RadioGroupItem value="merged" />
+                      </RadioGroup>
+                      <span className="truncate">{mergedVal}</span>
+                    </label>
+                  </div>
+                );
+              })}
+            </div>
+            <Button
+              onClick={() => mutation.mutate()}
+              disabled={mutation.isPending}
+              className="w-full"
+              data-testid="button-submit-merge"
+            >
+              {mutation.isPending ? "Merging..." : "Merge Companies"}
+            </Button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function BulkEditDialog({ selectedIds, onDone }: { selectedIds: number[]; onDone: () => void }) {
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+  const [industry, setIndustry] = useState("");
+  const [accountStatus, setAccountStatus] = useState("");
+  const [region, setRegion] = useState("");
+
+  const mutation = useMutation({
+    mutationFn: async () => {
+      const updates: Record<string, string> = {};
+      if (industry) updates.industry = industry;
+      if (accountStatus) updates.accountStatus = accountStatus;
+      if (region) updates.region = region;
+      await apiRequest("PATCH", "/api/companies/bulk", { ids: selectedIds, updates });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      toast({ title: `Updated ${selectedIds.length} companies` });
+      setOpen(false);
+      setIndustry("");
+      setAccountStatus("");
+      setRegion("");
+      onDone();
+    },
+    onError: (err: Error) => {
+      toast({ title: "Bulk edit failed", description: err.message, variant: "destructive" });
+    },
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" data-testid="button-bulk-edit">
+          <Pencil className="h-4 w-4 mr-1" />
+          Edit Properties
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Bulk Edit ({selectedIds.length} companies)</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <Label className="text-xs text-muted-foreground">Industry</Label>
+            <Input
+              placeholder="Set industry..."
+              value={industry}
+              onChange={(e) => setIndustry(e.target.value)}
+              data-testid="input-bulk-industry"
+            />
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground">Account Status</Label>
+            <Select value={accountStatus} onValueChange={setAccountStatus}>
+              <SelectTrigger data-testid="select-bulk-account-status">
+                <SelectValue placeholder="Select status..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="prospect">Prospect</SelectItem>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="inactive">Inactive</SelectItem>
+                <SelectItem value="churned">Churned</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground">Region</Label>
+            <Input
+              placeholder="Set region..."
+              value={region}
+              onChange={(e) => setRegion(e.target.value)}
+              data-testid="input-bulk-region"
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button
+            onClick={() => mutation.mutate()}
+            disabled={mutation.isPending || (!industry && !accountStatus && !region)}
+            data-testid="button-submit-bulk-edit"
+          >
+            {mutation.isPending ? "Updating..." : "Apply Changes"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DuplicatesDialog() {
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+
+  const scanMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/companies/scan-duplicates");
+      return res.json();
+    },
+    onSuccess: (data: { scanned: number; duplicatesFound: number }) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/dedup-candidates", "company"] });
+      toast({ title: `Scanned ${data.scanned} companies, found ${data.duplicatesFound} potential duplicates` });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Scan failed", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const { data: candidates = [] } = useQuery<CacheDedupCandidate[]>({
+    queryKey: ["/api/dedup-candidates", "company"],
+    queryFn: async () => {
+      const res = await fetch("/api/dedup-candidates?entityType=company");
+      return res.json();
+    },
+    enabled: open,
+  });
+
+  const { data: companies = [] } = useQuery<Company[]>({ queryKey: ["/api/companies"] });
+
+  const pendingCandidates = candidates.filter((c) => c.status === "pending");
+
+  const mergeMutation = useMutation({
+    mutationFn: async ({ candidateId, survivorId, mergedId }: { candidateId: number; survivorId: number; mergedId: number }) => {
+      await apiRequest("POST", "/api/companies/merge", { survivorId, mergedId });
+      await apiRequest("POST", `/api/dedup-candidates/${candidateId}/resolve`, { resolution: "merged" });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dedup-candidates", "company"] });
+      toast({ title: "Companies merged" });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Merge failed", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const dismissMutation = useMutation({
+    mutationFn: async (candidateId: number) => {
+      await apiRequest("POST", `/api/dedup-candidates/${candidateId}/resolve`, { resolution: "dismissed" });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/dedup-candidates", "company"] });
+      toast({ title: "Dismissed" });
+    },
+  });
+
+  const getCompanyName = (id: number) => companies.find((c) => c.id === id)?.name || `Company #${id}`;
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" data-testid="button-find-duplicates">
+          <Copy className="h-4 w-4 mr-1" />
+          Find Duplicates
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-lg max-h-[80vh] overflow-auto">
+        <DialogHeader>
+          <DialogTitle>Duplicate Companies</DialogTitle>
+        </DialogHeader>
+        <Button
+          variant="outline"
+          onClick={() => scanMutation.mutate()}
+          disabled={scanMutation.isPending}
+          className="w-full"
+          data-testid="button-scan-duplicates"
+        >
+          {scanMutation.isPending ? "Scanning..." : "Scan for Duplicates"}
+        </Button>
+        {pendingCandidates.length === 0 ? (
+          <p className="text-sm text-muted-foreground text-center py-4" data-testid="text-no-duplicates">No pending duplicates found</p>
+        ) : (
+          <div className="space-y-3">
+            {pendingCandidates.map((candidate) => (
+              <Card key={candidate.id}>
+                <CardContent className="p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-sm">
+                      <span className="font-medium" data-testid={`text-dup-a-${candidate.id}`}>{getCompanyName(candidate.entityAId)}</span>
+                      <span className="text-muted-foreground mx-2">vs</span>
+                      <span className="font-medium" data-testid={`text-dup-b-${candidate.id}`}>{getCompanyName(candidate.entityBId)}</span>
+                    </div>
+                    <Badge variant="secondary" className="text-[10px]">
+                      {Math.round((candidate.similarityScore ?? 0) * 100)}%
+                    </Badge>
+                  </div>
+                  {candidate.matchFields && (
+                    <p className="text-xs text-muted-foreground">
+                      Matched on: {(candidate.matchFields as string[]).join(", ")}
+                    </p>
+                  )}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Button
+                      size="sm"
+                      onClick={() => mergeMutation.mutate({
+                        candidateId: candidate.id,
+                        survivorId: candidate.entityAId,
+                        mergedId: candidate.entityBId,
+                      })}
+                      disabled={mergeMutation.isPending}
+                      data-testid={`button-merge-dup-${candidate.id}`}
+                    >
+                      <Merge className="h-3 w-3 mr-1" />
+                      Merge
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => dismissMutation.mutate(candidate.id)}
+                      disabled={dismissMutation.isPending}
+                      data-testid={`button-dismiss-dup-${candidate.id}`}
+                    >
+                      Dismiss
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AddContactDialog({ companyId }: { companyId: number }) {
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<"existing" | "new">("existing");
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const { data: contacts = [] } = useQuery<Contact[]>({ queryKey: ["/api/contacts"] });
+  const unlinkedContacts = contacts.filter(
+    (c) => c.companyId !== companyId && (
+      !searchTerm ||
+      c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      c.email?.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+  );
+
+  const associateMutation = useMutation({
+    mutationFn: async (contactId: number) => {
+      await apiRequest("POST", `/api/contacts/${contactId}/associate-company`, { companyId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
+      toast({ title: "Contact associated" });
+      setOpen(false);
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const createForm = useForm({
+    defaultValues: { name: "", email: "", designation: "" },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (values: { name: string; email: string; designation: string }) => {
+      await apiRequest("POST", "/api/contacts", { ...values, companyId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
+      toast({ title: "Contact created and associated" });
+      setOpen(false);
+      createForm.reset();
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setSearchTerm(""); setMode("existing"); createForm.reset(); } }}>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="outline" data-testid="button-add-contact">
+          <Plus className="h-3 w-3 mr-1" />
+          Add Contact
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Add Contact</DialogTitle>
+        </DialogHeader>
+        <div className="flex gap-2">
+          <Button
+            variant={mode === "existing" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setMode("existing")}
+            data-testid="button-mode-existing-contact"
+          >
+            Link Existing
+          </Button>
+          <Button
+            variant={mode === "new" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setMode("new")}
+            data-testid="button-mode-new-contact"
+          >
+            Create New
+          </Button>
+        </div>
+        {mode === "existing" ? (
+          <div className="space-y-2">
+            <div className="relative">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search contacts..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-9"
+                data-testid="input-search-contacts-to-add"
+              />
+            </div>
+            <div className="max-h-48 overflow-auto space-y-1">
+              {unlinkedContacts.slice(0, 15).map((c) => (
+                <div
+                  key={c.id}
+                  className="p-2 rounded-md hover-elevate cursor-pointer flex items-center justify-between gap-2"
+                  onClick={() => associateMutation.mutate(c.id)}
+                  data-testid={`link-contact-${c.id}`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium truncate">{c.name}</p>
+                    <p className="text-xs text-muted-foreground truncate">{c.email || ""}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={createForm.handleSubmit((v) => createMutation.mutate(v))} className="space-y-3">
+            <Input placeholder="Name *" {...createForm.register("name", { required: true })} data-testid="input-new-contact-name" />
+            <Input placeholder="Email" {...createForm.register("email")} data-testid="input-new-contact-email" />
+            <Input placeholder="Designation" {...createForm.register("designation")} data-testid="input-new-contact-designation" />
+            <Button type="submit" className="w-full" disabled={createMutation.isPending} data-testid="button-create-contact">
+              {createMutation.isPending ? "Creating..." : "Create Contact"}
+            </Button>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AddDealDialog({ companyId }: { companyId: number }) {
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+
+  const form = useForm({
+    defaultValues: { title: "", value: "", stage: "discovery" },
+  });
+
+  const mutation = useMutation({
+    mutationFn: async (values: { title: string; value: string; stage: string }) => {
+      await apiRequest("POST", "/api/deals", { ...values, companyId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/deals"] });
+      toast({ title: "Deal created" });
+      setOpen(false);
+      form.reset();
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) form.reset(); }}>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="outline" data-testid="button-add-deal">
+          <Plus className="h-3 w-3 mr-1" />
+          Add Deal
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Create Deal</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={form.handleSubmit((v) => mutation.mutate(v))} className="space-y-3">
+          <Input placeholder="Deal title *" {...form.register("title", { required: true })} data-testid="input-deal-title" />
+          <Input placeholder="Value" {...form.register("value")} data-testid="input-deal-value" />
+          <Select value={form.watch("stage")} onValueChange={(v) => form.setValue("stage", v)}>
+            <SelectTrigger data-testid="select-deal-stage">
+              <SelectValue placeholder="Stage" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="discovery">Discovery</SelectItem>
+              <SelectItem value="qualification">Qualification</SelectItem>
+              <SelectItem value="proposal">Proposal</SelectItem>
+              <SelectItem value="negotiation">Negotiation</SelectItem>
+              <SelectItem value="closed-won">Closed Won</SelectItem>
+              <SelectItem value="closed-lost">Closed Lost</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button type="submit" className="w-full" disabled={mutation.isPending} data-testid="button-create-deal">
+            {mutation.isPending ? "Creating..." : "Create Deal"}
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ActivityTimeline({ companyId }: { companyId: number }) {
+  const { toast } = useToast();
+
+  const { data: activities = [], isLoading } = useQuery<Activity[]>({
+    queryKey: ["/api/activities", { accountId: companyId }],
+    queryFn: async () => {
+      const res = await fetch(`/api/activities?accountId=${companyId}`);
+      return res.json();
+    },
+  });
+
+  const logMutation = useMutation({
+    mutationFn: async (activityType: string) => {
+      await apiRequest("POST", "/api/activities", {
+        activityType,
+        accountId: companyId,
+        subject: `${activityType} logged`,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/activities", { accountId: companyId }] });
+      toast({ title: "Activity logged" });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const activityTypes = [
+    { type: "call", label: "Call", icon: Phone },
+    { type: "email", label: "Email", icon: Mail },
+    { type: "meeting", label: "Meeting", icon: Calendar },
+    { type: "task", label: "Task", icon: ClipboardList },
+    { type: "note", label: "Note", icon: StickyNote },
+  ];
+
+  const getActivityIcon = (type: string) => {
+    const found = activityTypes.find((a) => a.type === type);
+    if (found) {
+      const Icon = found.icon;
+      return <Icon className="h-3.5 w-3.5" />;
+    }
+    return <CheckCircle className="h-3.5 w-3.5" />;
+  };
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium">Activity Timeline</CardTitle>
+        <div className="flex items-center gap-1 flex-wrap">
+          {activityTypes.map(({ type, label, icon: Icon }) => (
+            <Button
+              key={type}
+              size="sm"
+              variant="ghost"
+              onClick={() => logMutation.mutate(type)}
+              disabled={logMutation.isPending}
+              data-testid={`button-log-${type}`}
+            >
+              <Icon className="h-3.5 w-3.5 mr-1" />
+              {label}
+            </Button>
+          ))}
+        </div>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <p className="text-sm text-muted-foreground">Loading activities...</p>
+        ) : activities.length === 0 ? (
+          <p className="text-sm text-muted-foreground" data-testid="text-no-activities">No activities yet</p>
+        ) : (
+          <div className="space-y-2">
+            {activities.slice().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map((activity) => (
+              <div key={activity.id} className="flex items-start gap-2 p-2 rounded-md text-sm" data-testid={`activity-${activity.id}`}>
+                <div className="mt-0.5 text-muted-foreground">{getActivityIcon(activity.activityType)}</div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium text-sm">{activity.subject || activity.activityType}</p>
+                  {activity.notes && <p className="text-xs text-muted-foreground mt-0.5">{activity.notes}</p>}
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {new Date(activity.createdAt).toLocaleString()}
+                  </p>
+                </div>
+                <Badge variant="outline" className="text-[10px] flex-shrink-0">{activity.activityType}</Badge>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -336,7 +965,7 @@ function CompanyDetailView({ companyId }: { companyId: number }) {
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <MergeCompanyDialog companyId={companyId} />
+          <EnhancedMergeDialog companyId={companyId} company={company} />
           {!editing ? (
             <Button variant="outline" onClick={() => {
               editForm.reset({
@@ -438,29 +1067,29 @@ function CompanyDetailView({ companyId }: { companyId: number }) {
             <div className="grid grid-cols-2 gap-x-4 gap-y-2">
               <div>
                 <span className="text-muted-foreground">Domain</span>
-                <p data-testid="text-detail-domain">{company.domain || "—"}</p>
+                <p data-testid="text-detail-domain">{company.domain || "\u2014"}</p>
               </div>
               <div>
                 <span className="text-muted-foreground">Industry</span>
-                <p data-testid="text-detail-industry">{company.industry || "—"}</p>
+                <p data-testid="text-detail-industry">{company.industry || "\u2014"}</p>
               </div>
               <div>
                 <span className="text-muted-foreground">HQ Location</span>
                 <p data-testid="text-detail-location">
-                  {company.hqCity && company.hqCountry ? `${company.hqCity}, ${company.hqCountry}` : company.hqCountry || company.hqCity || "—"}
+                  {company.hqCity && company.hqCountry ? `${company.hqCity}, ${company.hqCountry}` : company.hqCountry || company.hqCity || "\u2014"}
                 </p>
               </div>
               <div>
                 <span className="text-muted-foreground">Revenue</span>
-                <p data-testid="text-detail-revenue">{company.revenue || "—"}</p>
+                <p data-testid="text-detail-revenue">{company.revenue || "\u2014"}</p>
               </div>
               <div>
                 <span className="text-muted-foreground">Employees</span>
-                <p data-testid="text-detail-employees">{company.employeeCount ?? "—"}</p>
+                <p data-testid="text-detail-employees">{company.employeeCount ?? "\u2014"}</p>
               </div>
               <div>
                 <span className="text-muted-foreground">Source</span>
-                <p data-testid="text-detail-source">{company.sourceSystem || "—"}</p>
+                <p data-testid="text-detail-source">{company.sourceSystem || "\u2014"}</p>
               </div>
             </div>
           </CardContent>
@@ -474,7 +1103,10 @@ function CompanyDetailView({ companyId }: { companyId: number }) {
               <User className="h-4 w-4" />
               Associated Contacts
             </CardTitle>
-            <Badge variant="secondary" className="text-xs">{associatedContacts.length}</Badge>
+            <div className="flex items-center gap-2">
+              <Badge variant="secondary" className="text-xs">{associatedContacts.length}</Badge>
+              <AddContactDialog companyId={companyId} />
+            </div>
           </CardHeader>
           <CardContent>
             {associatedContacts.length === 0 ? (
@@ -508,7 +1140,10 @@ function CompanyDetailView({ companyId }: { companyId: number }) {
               <TrendingUp className="h-4 w-4" />
               Associated Deals
             </CardTitle>
-            <Badge variant="secondary" className="text-xs">{associatedDeals.length}</Badge>
+            <div className="flex items-center gap-2">
+              <Badge variant="secondary" className="text-xs">{associatedDeals.length}</Badge>
+              <AddDealDialog companyId={companyId} />
+            </div>
           </CardHeader>
           <CardContent>
             {associatedDeals.length === 0 ? (
@@ -541,13 +1176,20 @@ function CompanyDetailView({ companyId }: { companyId: number }) {
           </CardContent>
         </Card>
       </div>
+
+      <ActivityTimeline companyId={companyId} />
     </div>
   );
 }
 
 function CompanyListView() {
+  const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [, navigate] = useLocation();
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [importResult, setImportResult] = useState<{ created: number; updated: number; skipped: number; total: number } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const { data: companies = [], isLoading } = useQuery<Company[]>({
     queryKey: ["/api/companies"],
   });
@@ -558,6 +1200,98 @@ function CompanyListView() {
     c.domain?.toLowerCase().includes(search.toLowerCase())
   );
 
+  const allFilteredSelected = filtered.length > 0 && filtered.every((c) => selectedIds.includes(c.id));
+
+  const toggleSelect = useCallback((id: number) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  }, []);
+
+  const toggleSelectAll = useCallback(() => {
+    if (allFilteredSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(filtered.map((c) => c.id));
+    }
+  }, [allFilteredSelected, filtered]);
+
+  const handleExport = useCallback(async () => {
+    try {
+      const res = await fetch("/api/companies/export");
+      const rows: Company[] = await res.json();
+      if (rows.length === 0) {
+        toast({ title: "No companies to export" });
+        return;
+      }
+      const headers = ["id", "name", "domain", "industry", "hqCountry", "hqCity", "revenue", "employeeCount", "accountStatus", "region", "sourceSystem"];
+      const csvRows = [headers.join(",")];
+      for (const row of rows) {
+        const vals = headers.map((h) => {
+          const val = (row as Record<string, unknown>)[h];
+          const str = val == null ? "" : String(val);
+          return str.includes(",") || str.includes('"') ? `"${str.replace(/"/g, '""')}"` : str;
+        });
+        csvRows.push(vals.join(","));
+      }
+      const blob = new Blob([csvRows.join("\n")], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "companies.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      toast({ title: `Exported ${rows.length} companies` });
+    } catch (err: any) {
+      toast({ title: "Export failed", description: err.message, variant: "destructive" });
+    }
+  }, [toast]);
+
+  const handleImportFile = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const lines = text.split("\n").filter((l) => l.trim());
+      if (lines.length < 2) {
+        toast({ title: "CSV must have a header row and at least one data row", variant: "destructive" });
+        return;
+      }
+      const headers = lines[0].split(",").map((h) => h.trim().replace(/^"|"$/g, ""));
+      const records: Record<string, string>[] = [];
+      for (let i = 1; i < lines.length; i++) {
+        const vals = lines[i].split(",").map((v) => v.trim().replace(/^"|"$/g, ""));
+        const rec: Record<string, string> = {};
+        headers.forEach((h, idx) => {
+          if (vals[idx]) rec[h] = vals[idx];
+        });
+        if (rec.name) records.push(rec);
+      }
+      const res = await apiRequest("POST", "/api/companies/import", { records });
+      const result = await res.json();
+      setImportResult(result);
+      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      toast({ title: `Import complete: ${result.created} created, ${result.updated} updated, ${result.skipped} skipped` });
+    } catch (err: any) {
+      toast({ title: "Import failed", description: err.message, variant: "destructive" });
+    }
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }, [toast]);
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest("POST", "/api/companies/bulk-delete", { ids: selectedIds });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      toast({ title: `Deleted ${selectedIds.length} companies` });
+      setSelectedIds([]);
+    },
+    onError: (err: Error) => {
+      toast({ title: "Delete failed", description: err.message, variant: "destructive" });
+    },
+  });
+
   return (
     <div className="p-4 space-y-4 h-full overflow-auto">
       <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -565,8 +1299,40 @@ function CompanyListView() {
           <h1 className="text-lg font-semibold" data-testid="text-page-title">Companies</h1>
           <p className="text-sm text-muted-foreground" data-testid="text-company-count">{companies.length} total</p>
         </div>
-        <CreateCompanyDialog onCreated={() => {}} />
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button variant="outline" onClick={handleExport} data-testid="button-export-csv">
+            <Download className="h-4 w-4 mr-1" />
+            Export
+          </Button>
+          <Button variant="outline" onClick={() => fileInputRef.current?.click()} data-testid="button-import-csv">
+            <Upload className="h-4 w-4 mr-1" />
+            Import
+          </Button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv"
+            className="hidden"
+            onChange={handleImportFile}
+            data-testid="input-import-file"
+          />
+          <DuplicatesDialog />
+          <CreateCompanyDialog onCreated={() => {}} />
+        </div>
       </div>
+
+      {importResult && (
+        <Card>
+          <CardContent className="p-3 flex items-center justify-between gap-2 flex-wrap">
+            <div className="text-sm" data-testid="text-import-result">
+              Import results: {importResult.created} created, {importResult.updated} updated, {importResult.skipped} skipped (total: {importResult.total})
+            </div>
+            <Button size="sm" variant="ghost" onClick={() => setImportResult(null)} data-testid="button-dismiss-import">
+              <X className="h-4 w-4" />
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="relative">
         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -579,6 +1345,27 @@ function CompanyListView() {
         />
       </div>
 
+      {selectedIds.length > 0 && (
+        <Card>
+          <CardContent className="p-3 flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-sm font-medium" data-testid="text-selected-count">{selectedIds.length} selected</span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <BulkEditDialog selectedIds={selectedIds} onDone={() => setSelectedIds([])} />
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => bulkDeleteMutation.mutate()}
+                disabled={bulkDeleteMutation.isPending}
+                data-testid="button-bulk-delete"
+              >
+                <Trash2 className="h-4 w-4 mr-1" />
+                {bulkDeleteMutation.isPending ? "Deleting..." : "Delete"}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {isLoading ? (
         <div className="text-sm text-muted-foreground">Loading...</div>
       ) : filtered.length === 0 ? (
@@ -590,49 +1377,68 @@ function CompanyListView() {
         </Card>
       ) : (
         <div className="grid gap-3">
+          <div className="flex items-center gap-2 px-1">
+            <Checkbox
+              checked={allFilteredSelected}
+              onCheckedChange={toggleSelectAll}
+              data-testid="checkbox-select-all"
+            />
+            <span className="text-xs text-muted-foreground">Select All</span>
+          </div>
           {filtered.map((company) => (
             <Card
               key={company.id}
               className="hover-elevate cursor-pointer"
-              onClick={() => navigate(`/crm/companies/${company.id}`)}
               data-testid={`card-company-${company.id}`}
             >
               <CardContent className="p-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium text-sm truncate" data-testid={`text-company-name-${company.id}`}>{company.name}</p>
-                    <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground flex-wrap">
-                      {company.domain && (
-                        <span className="flex items-center gap-1">
-                          <Globe className="h-3 w-3" />
-                          {company.domain}
-                        </span>
-                      )}
-                      {company.hqCountry && (
-                        <span className="flex items-center gap-1">
-                          <MapPin className="h-3 w-3" />
-                          {company.hqCity ? `${company.hqCity}, ` : ""}{company.hqCountry}
-                        </span>
-                      )}
-                      {company.employeeCount && (
-                        <span className="flex items-center gap-1">
-                          <UsersIcon className="h-3 w-3" />
-                          {company.employeeCount}
-                        </span>
-                      )}
-                      {company.revenue && (
-                        <span className="flex items-center gap-1">
-                          <DollarSign className="h-3 w-3" />
-                          {company.revenue}
-                        </span>
+                <div className="flex items-start gap-2">
+                  <div className="pt-0.5" onClick={(e) => e.stopPropagation()}>
+                    <Checkbox
+                      checked={selectedIds.includes(company.id)}
+                      onCheckedChange={() => toggleSelect(company.id)}
+                      data-testid={`checkbox-company-${company.id}`}
+                    />
+                  </div>
+                  <div
+                    className="flex items-start justify-between gap-2 min-w-0 flex-1"
+                    onClick={() => navigate(`/crm/companies/${company.id}`)}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-sm truncate" data-testid={`text-company-name-${company.id}`}>{company.name}</p>
+                      <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground flex-wrap">
+                        {company.domain && (
+                          <span className="flex items-center gap-1">
+                            <Globe className="h-3 w-3" />
+                            {company.domain}
+                          </span>
+                        )}
+                        {company.hqCountry && (
+                          <span className="flex items-center gap-1">
+                            <MapPin className="h-3 w-3" />
+                            {company.hqCity ? `${company.hqCity}, ` : ""}{company.hqCountry}
+                          </span>
+                        )}
+                        {company.employeeCount && (
+                          <span className="flex items-center gap-1">
+                            <UsersIcon className="h-3 w-3" />
+                            {company.employeeCount}
+                          </span>
+                        )}
+                        {company.revenue && (
+                          <span className="flex items-center gap-1">
+                            <DollarSign className="h-3 w-3" />
+                            {company.revenue}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-shrink-0">
+                      {company.industry && <Badge variant="secondary" className="text-[10px]">{company.industry}</Badge>}
+                      {company.sourceSystem && company.sourceSystem !== "manual" && (
+                        <Badge variant="outline" className="text-[10px]">{company.sourceSystem}</Badge>
                       )}
                     </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 flex-shrink-0">
-                    {company.industry && <Badge variant="secondary" className="text-[10px]">{company.industry}</Badge>}
-                    {company.sourceSystem && company.sourceSystem !== "manual" && (
-                      <Badge variant="outline" className="text-[10px]">{company.sourceSystem}</Badge>
-                    )}
                   </div>
                 </div>
               </CardContent>

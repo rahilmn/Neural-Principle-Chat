@@ -5,7 +5,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import type { AgentWorkflow, AgentAction, AgentTrigger } from "@shared/schema";
+import type { AgentWorkflow, AgentAction, AgentTrigger, AuditLogEntry } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Plus,
   Power,
@@ -26,10 +27,19 @@ import {
   ChevronLeft,
   Bot,
   Workflow,
+  UserPlus,
+  History,
+  CheckCircle,
+  XCircle,
+  ClipboardList,
+  DollarSign,
+  Bell,
+  UserCheck,
 } from "lucide-react";
 
 const AGENT_TYPES = ["property_change", "lifecycle_change", "deal_stage_change", "manual"] as const;
-const ACTION_TYPES = ["set_property", "create_task", "send_notification", "add_delay"] as const;
+const ACTION_TYPES = ["set_property", "create_task", "create_deal", "assign_owner", "send_notification"] as const;
+const ENTITY_TYPES = ["contact", "company", "deal"] as const;
 
 const createWorkflowSchema = z.object({
   agentName: z.string().min(1, "Name is required"),
@@ -40,12 +50,30 @@ const createWorkflowSchema = z.object({
 const createActionSchema = z.object({
   actionName: z.string().min(1, "Action name is required"),
   actionType: z.string().min(1, "Action type is required"),
+  configFieldName: z.string().optional(),
+  configFieldValue: z.string().optional(),
+  configSubject: z.string().optional(),
+  configNotes: z.string().optional(),
+  configTitle: z.string().optional(),
+  configStage: z.string().optional(),
+  configOwnerId: z.string().optional(),
+  configMessage: z.string().optional(),
 });
 
 const createTriggerSchema = z.object({
   triggerName: z.string().min(1, "Trigger name is required"),
   triggerSource: z.string().optional(),
   triggerCondition: z.string().optional(),
+});
+
+const executeSchema = z.object({
+  targetEntityType: z.string().min(1, "Entity type is required"),
+  targetEntityId: z.string().min(1, "Entity ID is required"),
+});
+
+const enrollSchema = z.object({
+  entityType: z.string().min(1, "Entity type is required"),
+  entityId: z.string().min(1, "Entity ID is required"),
 });
 
 function formatType(s: string) {
@@ -55,9 +83,10 @@ function formatType(s: string) {
 function actionTypeIcon(actionType: string) {
   switch (actionType) {
     case "set_property": return <Settings className="w-4 h-4" />;
-    case "create_task": return <Play className="w-4 h-4" />;
-    case "send_notification": return <Zap className="w-4 h-4" />;
-    case "add_delay": return <ArrowDown className="w-4 h-4" />;
+    case "create_task": return <ClipboardList className="w-4 h-4" />;
+    case "create_deal": return <DollarSign className="w-4 h-4" />;
+    case "assign_owner": return <UserCheck className="w-4 h-4" />;
+    case "send_notification": return <Bell className="w-4 h-4" />;
     default: return <Settings className="w-4 h-4" />;
   }
 }
@@ -66,10 +95,35 @@ function actionTypeColor(actionType: string) {
   switch (actionType) {
     case "set_property": return "bg-blue-500/10 text-blue-700 dark:text-blue-400";
     case "create_task": return "bg-green-500/10 text-green-700 dark:text-green-400";
+    case "create_deal": return "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
+    case "assign_owner": return "bg-indigo-500/10 text-indigo-700 dark:text-indigo-400";
     case "send_notification": return "bg-amber-500/10 text-amber-700 dark:text-amber-400";
-    case "add_delay": return "bg-purple-500/10 text-purple-700 dark:text-purple-400";
     default: return "";
   }
+}
+
+function buildActionConfig(values: z.infer<typeof createActionSchema>) {
+  const config: Record<string, unknown> = {};
+  switch (values.actionType) {
+    case "set_property":
+      if (values.configFieldName) config.updates = { [values.configFieldName]: values.configFieldValue || "" };
+      break;
+    case "create_task":
+      if (values.configSubject) config.subject = values.configSubject;
+      if (values.configNotes) config.notes = values.configNotes;
+      break;
+    case "create_deal":
+      if (values.configTitle) config.title = values.configTitle;
+      if (values.configStage) config.stage = values.configStage;
+      break;
+    case "assign_owner":
+      if (values.configOwnerId) config.ownerId = Number(values.configOwnerId);
+      break;
+    case "send_notification":
+      if (values.configMessage) config.message = values.configMessage;
+      break;
+  }
+  return config;
 }
 
 export default function WorkflowsPage() {
@@ -78,6 +132,10 @@ export default function WorkflowsPage() {
   const [selectedWorkflowId, setSelectedWorkflowId] = useState<number | null>(null);
   const [showAddAction, setShowAddAction] = useState(false);
   const [showAddTrigger, setShowAddTrigger] = useState(false);
+  const [showExecute, setShowExecute] = useState<number | null>(null);
+  const [showEnroll, setShowEnroll] = useState<number | null>(null);
+  const [executeResults, setExecuteResults] = useState<any[] | null>(null);
+  const [showAuditLog, setShowAuditLog] = useState(false);
 
   const { data: workflows, isLoading } = useQuery<AgentWorkflow[]>({
     queryKey: ["/api/agent-workflows"],
@@ -95,6 +153,11 @@ export default function WorkflowsPage() {
     enabled: !!selectedWorkflowId,
   });
 
+  const { data: auditLogs, isLoading: auditLogsLoading } = useQuery<AuditLogEntry[]>({
+    queryKey: ["/api/audit-logs", "entityType=workflow"],
+    enabled: showAuditLog && !!selectedWorkflowId,
+  });
+
   const createForm = useForm<z.infer<typeof createWorkflowSchema>>({
     resolver: zodResolver(createWorkflowSchema),
     defaultValues: { agentName: "", agentType: "", triggerType: "" },
@@ -102,13 +165,31 @@ export default function WorkflowsPage() {
 
   const actionForm = useForm<z.infer<typeof createActionSchema>>({
     resolver: zodResolver(createActionSchema),
-    defaultValues: { actionName: "", actionType: "" },
+    defaultValues: {
+      actionName: "", actionType: "",
+      configFieldName: "", configFieldValue: "",
+      configSubject: "", configNotes: "",
+      configTitle: "", configStage: "",
+      configOwnerId: "", configMessage: "",
+    },
   });
 
   const triggerForm = useForm<z.infer<typeof createTriggerSchema>>({
     resolver: zodResolver(createTriggerSchema),
     defaultValues: { triggerName: "", triggerSource: "", triggerCondition: "" },
   });
+
+  const executeForm = useForm<z.infer<typeof executeSchema>>({
+    resolver: zodResolver(executeSchema),
+    defaultValues: { targetEntityType: "", targetEntityId: "" },
+  });
+
+  const enrollForm = useForm<z.infer<typeof enrollSchema>>({
+    resolver: zodResolver(enrollSchema),
+    defaultValues: { entityType: "", entityId: "" },
+  });
+
+  const watchedActionType = actionForm.watch("actionType");
 
   const createMutation = useMutation({
     mutationFn: async (values: z.infer<typeof createWorkflowSchema>) => {
@@ -148,7 +229,14 @@ export default function WorkflowsPage() {
 
   const addActionMutation = useMutation({
     mutationFn: async (values: z.infer<typeof createActionSchema>) => {
-      await apiRequest("POST", "/api/agent-actions", { ...values, workflowId: selectedWorkflowId });
+      const actionConfig = buildActionConfig(values);
+      await apiRequest("POST", "/api/agent-actions", {
+        actionName: values.actionName,
+        actionType: values.actionType,
+        workflowId: selectedWorkflowId,
+        actionConfig,
+        resultJson: actionConfig,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/agent-actions", `workflowId=${selectedWorkflowId}`] });
@@ -171,6 +259,44 @@ export default function WorkflowsPage() {
     },
     onError: (err: Error) => toast({ title: "Error", description: err.message, variant: "destructive" }),
   });
+
+  const executeMutation = useMutation({
+    mutationFn: async ({ id, values }: { id: number; values: z.infer<typeof executeSchema> }) => {
+      const res = await apiRequest("POST", `/api/agent-workflows/${id}/execute`, {
+        targetEntityType: values.targetEntityType,
+        targetEntityId: Number(values.targetEntityId),
+      });
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      setExecuteResults(data.results || []);
+      queryClient.invalidateQueries({ queryKey: ["/api/audit-logs"] });
+      toast({ title: "Workflow executed", description: `${data.executed || 0} action(s) processed` });
+    },
+    onError: (err: Error) => toast({ title: "Execution failed", description: err.message, variant: "destructive" }),
+  });
+
+  const enrollMutation = useMutation({
+    mutationFn: async ({ id, values }: { id: number; values: z.infer<typeof enrollSchema> }) => {
+      const res = await apiRequest("POST", `/api/agent-workflows/${id}/enroll`, {
+        entityType: values.entityType,
+        entityId: Number(values.entityId),
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      setShowEnroll(null);
+      enrollForm.reset();
+      queryClient.invalidateQueries({ queryKey: ["/api/audit-logs"] });
+      toast({ title: "Entity enrolled in workflow" });
+    },
+    onError: (err: Error) => toast({ title: "Enrollment failed", description: err.message, variant: "destructive" }),
+  });
+
+  const workflowAuditLogs = auditLogs?.filter((log) => {
+    const nv = log.newValue as Record<string, unknown> | null;
+    return nv && (nv as any).workflowId === selectedWorkflowId;
+  }) || [];
 
   if (selectedWorkflow) {
     return (
@@ -198,6 +324,27 @@ export default function WorkflowsPage() {
           >
             {selectedWorkflow.isActive ? "Active" : "Inactive"}
           </Badge>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setShowExecute(selectedWorkflow.id);
+              setExecuteResults(null);
+              executeForm.reset();
+            }}
+            data-testid="button-execute-workflow"
+          >
+            <Play className="w-4 h-4 mr-1" /> Execute
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setShowEnroll(selectedWorkflow.id);
+              enrollForm.reset();
+            }}
+            data-testid="button-enroll-workflow"
+          >
+            <UserPlus className="w-4 h-4 mr-1" /> Enroll
+          </Button>
           <Button
             variant="outline"
             size="icon"
@@ -341,6 +488,76 @@ export default function WorkflowsPage() {
           </div>
         </div>
 
+        <div className="w-full space-y-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-1">
+              <History className="w-4 h-4" /> Execution History
+            </h3>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowAuditLog(!showAuditLog)}
+              data-testid="button-toggle-audit-log"
+            >
+              {showAuditLog ? "Hide" : "Show"} Logs
+            </Button>
+          </div>
+          {showAuditLog && (
+            auditLogsLoading ? (
+              <Skeleton className="h-24 w-full" />
+            ) : workflowAuditLogs.length > 0 ? (
+              <div className="space-y-2" data-testid="container-audit-logs">
+                {workflowAuditLogs.slice(0, 20).map((log) => {
+                  const nv = log.newValue as Record<string, unknown> | null;
+                  return (
+                    <Card key={log.id} data-testid={`card-audit-log-${log.id}`}>
+                      <CardContent className="py-3 px-4 flex items-center gap-3 flex-wrap">
+                        {log.action === "workflow_execution" ? (
+                          <CheckCircle className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0" />
+                        ) : (
+                          <UserPlus className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                        )}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium" data-testid={`text-audit-action-${log.id}`}>
+                            {formatType(log.action)}
+                          </p>
+                          <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
+                            {typeof nv?.actionType === "string" && (
+                              <span data-testid={`text-audit-action-type-${log.id}`}>
+                                {formatType(nv.actionType)}
+                              </span>
+                            )}
+                            {log.entityType && (
+                              <Badge variant="outline" className="text-xs">
+                                {log.entityType}:{log.entityId}
+                              </Badge>
+                            )}
+                            <span data-testid={`text-audit-timestamp-${log.id}`}>
+                              {new Date(log.createdAt).toLocaleString()}
+                            </span>
+                          </div>
+                          {nv?.result != null && (
+                            <p className="text-xs text-muted-foreground mt-1" data-testid={`text-audit-result-${log.id}`}>
+                              Result: {JSON.stringify((nv.result as Record<string, unknown>)?.status ?? nv.result)}
+                            </p>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            ) : (
+              <Card className="w-full border-dashed">
+                <CardContent className="py-6 flex flex-col items-center text-muted-foreground text-sm">
+                  <History className="w-6 h-6 mb-2 opacity-50" />
+                  No execution history yet.
+                </CardContent>
+              </Card>
+            )
+          )}
+        </div>
+
         <Dialog open={showAddAction} onOpenChange={setShowAddAction}>
           <DialogContent>
             <DialogHeader>
@@ -383,6 +600,124 @@ export default function WorkflowsPage() {
                     </FormItem>
                   )}
                 />
+
+                {watchedActionType === "set_property" && (
+                  <>
+                    <FormField
+                      control={actionForm.control}
+                      name="configFieldName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Field Name</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="e.g. lifecycleStage" data-testid="input-config-field-name" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={actionForm.control}
+                      name="configFieldValue"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Field Value</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="e.g. customer" data-testid="input-config-field-value" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </>
+                )}
+
+                {watchedActionType === "create_task" && (
+                  <>
+                    <FormField
+                      control={actionForm.control}
+                      name="configSubject"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Subject</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Task subject" data-testid="input-config-subject" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={actionForm.control}
+                      name="configNotes"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Notes</FormLabel>
+                          <FormControl>
+                            <Textarea {...field} placeholder="Task notes" data-testid="input-config-notes" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </>
+                )}
+
+                {watchedActionType === "create_deal" && (
+                  <>
+                    <FormField
+                      control={actionForm.control}
+                      name="configTitle"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Deal Title</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Deal title" data-testid="input-config-title" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={actionForm.control}
+                      name="configStage"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Deal Stage</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="e.g. discovery" data-testid="input-config-stage" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </>
+                )}
+
+                {watchedActionType === "assign_owner" && (
+                  <FormField
+                    control={actionForm.control}
+                    name="configOwnerId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Owner ID</FormLabel>
+                        <FormControl>
+                          <Input {...field} type="number" placeholder="Owner user ID" data-testid="input-config-owner-id" />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                )}
+
+                {watchedActionType === "send_notification" && (
+                  <FormField
+                    control={actionForm.control}
+                    name="configMessage"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Message</FormLabel>
+                        <FormControl>
+                          <Textarea {...field} placeholder="Notification message" data-testid="input-config-message" />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                )}
+
                 <DialogFooter>
                   <Button type="submit" disabled={addActionMutation.isPending} data-testid="button-submit-action">
                     {addActionMutation.isPending ? "Adding..." : "Add Action"}
@@ -439,6 +774,150 @@ export default function WorkflowsPage() {
                 <DialogFooter>
                   <Button type="submit" disabled={addTriggerMutation.isPending} data-testid="button-submit-trigger">
                     {addTriggerMutation.isPending ? "Adding..." : "Add Trigger"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={showExecute !== null} onOpenChange={(open) => { if (!open) { setShowExecute(null); setExecuteResults(null); } }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Execute Workflow</DialogTitle>
+            </DialogHeader>
+            {executeResults ? (
+              <div className="space-y-3" data-testid="container-execute-results">
+                <p className="text-sm font-medium">Execution Results ({executeResults.length} action(s))</p>
+                {executeResults.map((r: any, i: number) => (
+                  <Card key={i} data-testid={`card-execute-result-${i}`}>
+                    <CardContent className="py-3 px-4 flex items-center gap-3 flex-wrap">
+                      {r.status === "executed" ? (
+                        <CheckCircle className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0" />
+                      ) : (
+                        <XCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium" data-testid={`text-result-action-${i}`}>
+                          {formatType(r.action || "unknown")}
+                        </p>
+                        <p className="text-xs text-muted-foreground" data-testid={`text-result-status-${i}`}>
+                          {r.status}
+                          {r.error && ` - ${r.error}`}
+                          {r.activityId && ` (Activity #${r.activityId})`}
+                          {r.dealId && ` (Deal #${r.dealId})`}
+                          {r.notification && ` - ${r.notification}`}
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => { setShowExecute(null); setExecuteResults(null); }} data-testid="button-close-results">
+                    Close
+                  </Button>
+                </DialogFooter>
+              </div>
+            ) : (
+              <Form {...executeForm}>
+                <form
+                  onSubmit={executeForm.handleSubmit((v) => executeMutation.mutate({ id: showExecute!, values: v }))}
+                  className="space-y-4"
+                >
+                  <FormField
+                    control={executeForm.control}
+                    name="targetEntityType"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Target Entity Type</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger data-testid="select-execute-entity-type">
+                              <SelectValue placeholder="Select entity type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {ENTITY_TYPES.map((t) => (
+                              <SelectItem key={t} value={t} data-testid={`option-execute-entity-${t}`}>
+                                {formatType(t)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={executeForm.control}
+                    name="targetEntityId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Entity ID</FormLabel>
+                        <FormControl>
+                          <Input {...field} type="number" placeholder="Entity ID" data-testid="input-execute-entity-id" />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <DialogFooter>
+                    <Button type="submit" disabled={executeMutation.isPending} data-testid="button-submit-execute">
+                      {executeMutation.isPending ? "Executing..." : "Execute"}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </Form>
+            )}
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={showEnroll !== null} onOpenChange={(open) => { if (!open) setShowEnroll(null); }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Enroll Entity</DialogTitle>
+            </DialogHeader>
+            <Form {...enrollForm}>
+              <form
+                onSubmit={enrollForm.handleSubmit((v) => enrollMutation.mutate({ id: showEnroll!, values: v }))}
+                className="space-y-4"
+              >
+                <FormField
+                  control={enrollForm.control}
+                  name="entityType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Entity Type</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger data-testid="select-enroll-entity-type">
+                            <SelectValue placeholder="Select entity type" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {ENTITY_TYPES.map((t) => (
+                            <SelectItem key={t} value={t} data-testid={`option-enroll-entity-${t}`}>
+                              {formatType(t)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={enrollForm.control}
+                  name="entityId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Entity ID</FormLabel>
+                      <FormControl>
+                        <Input {...field} type="number" placeholder="Entity ID" data-testid="input-enroll-entity-id" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <DialogFooter>
+                  <Button type="submit" disabled={enrollMutation.isPending} data-testid="button-submit-enroll">
+                    {enrollMutation.isPending ? "Enrolling..." : "Enroll"}
                   </Button>
                 </DialogFooter>
               </form>
@@ -509,6 +988,31 @@ export default function WorkflowsPage() {
                   </div>
                 )}
                 <div className="flex items-center justify-end gap-2 pt-1">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowExecute(wf.id);
+                      setExecuteResults(null);
+                      executeForm.reset();
+                    }}
+                    data-testid={`button-execute-${wf.id}`}
+                  >
+                    <Play className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowEnroll(wf.id);
+                      enrollForm.reset();
+                    }}
+                    data-testid={`button-enroll-${wf.id}`}
+                  >
+                    <UserPlus className="w-4 h-4" />
+                  </Button>
                   <Button
                     variant="ghost"
                     size="icon"

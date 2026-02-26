@@ -1929,6 +1929,24 @@ export type QuoteLineItem = typeof quoteLineItems.$inferSelect;
 export type CreateQuoteLineItemRequest = z.infer<typeof insertQuoteLineItemSchema>;
 
 // =====================================================
+// Deal Stage History
+// =====================================================
+
+export const dealStageHistory = pgTable("deal_stage_history", {
+  id: serial("id").primaryKey(),
+  dealId: integer("deal_id").references(() => deals.id, { onDelete: "cascade" }).notNull(),
+  fromStage: text("from_stage"),
+  toStage: text("to_stage").notNull(),
+  changedBy: text("changed_by"),
+  changedAt: timestamp("changed_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  dealIdx: index("deal_stage_history_deal_idx").on(t.dealId),
+}));
+export const insertDealStageHistorySchema = createInsertSchema(dealStageHistory).omit({ id: true, changedAt: true });
+export type DealStageHistory = typeof dealStageHistory.$inferSelect;
+export type CreateDealStageHistoryRequest = z.infer<typeof insertDealStageHistorySchema>;
+
+// =====================================================
 // Pipeline Stage Automations
 // =====================================================
 
@@ -2226,6 +2244,12 @@ export const OWL_TYPES = [
   "WorkflowExecution",
   // B2B CRM Ontology — Activity Types
   "Note",
+  // B2B CRM Ontology — Data Management & Ops
+  "DealStageHistoryRecord",
+  "DedupCandidate",
+  "CsvImportJob",
+  "BulkEditJob",
+  "OwnerAssignment",
 ] as const;
 
 export type OwlType = (typeof OWL_TYPES)[number];
@@ -2248,6 +2272,8 @@ export const DOMAIN_GROUPS: Record<string, string[]> = {
   "Multimodal": ["MultimodalAssetRecord", "TranscriptionRecord", "OcrRecord", "MultimodalEmbeddingRecord", "MultimodalAnnotationRecord", "MultimodalProcessingJobRecord"],
   "System & Auth": ["Tenant", "SysBrand", "SysProduct", "SysChannel", "ComplianceJurisdiction", "LeadLifecycleStage", "DealStageValue", "EventType", "SourceSystem", "AuthRoleRecord", "AuthPermissionRecord", "AuditLogRecord", "DataSubjectRequestRecord", "ApiKeyRecord", "ConsentRecord", "EtlTokenMapping", "EtlIngestionJobRecord", "EtlUnresolvedTokenRecord"],
   "Analytics & Cache": ["CacheLeadScoreRecord", "CacheCampaignMetricRecord", "CacheFunnelMetricRecord", "CachePipelineForecastRecord", "CacheRepMetricRecord", "CacheHealthRecord", "CacheCohortRecord", "CacheDedupRecord", "CacheTokenRecord", "SegmentDriftRecord", "FeedbackSignalRecord", "RefinementActionRecord", "EightQuestionResponseRecord"],
+  "Data Management": ["CsvImportJob", "BulkEditJob", "DedupCandidate", "DealStageHistoryRecord"],
+  "Owner & Assignment": ["OwnerAssignment"],
   "Cross-cutting": ["Organization", "Person", "Role", "Process", "Activity", "Metric", "Event", "Signal", "BacklogItem", "PersonalityConstruct", "Statement", "ContradictionLog", "TermVersionLog", "SynonymRedirect", "StatementStatus", "ResolutionStrategy", "TermAction", "TemporalInstant", "TemporalInterval", "AllenRelation", "DecayProfile", "StateTransitionRule", "StateLog", "FunnelStageTenure"],
 };
 
@@ -2596,6 +2622,20 @@ export const ONTOLOGY_PREDICATES = [
   // B2B CRM Ontology — Forecasting
   "forecastForPipeline",
   "scoredByRule",
+  // B2B CRM Ontology — Association & Role
+  "primaryContactOf",
+  "hasContactRole",
+  "autoAssociatedWith",
+  // B2B CRM Ontology — Deal Stage History
+  "stageChangedFrom",
+  "stageChangedTo",
+  "hasDealStageHistory",
+  // B2B CRM Ontology — Data Management
+  "importedFrom",
+  "duplicateOf",
+  // B2B CRM Ontology — Owner & Assignment
+  "assignedTo",
+  "ownedBy",
 ] as const;
 
 export type OntologyPredicate = (typeof ONTOLOGY_PREDICATES)[number];
