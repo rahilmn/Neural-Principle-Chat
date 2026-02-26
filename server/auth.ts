@@ -5,6 +5,7 @@ import connectPgSimple from "connect-pg-simple";
 import bcrypt from "bcryptjs";
 import type { Express, RequestHandler } from "express";
 import { storage } from "./storage";
+import pg from "pg";
 
 declare global {
   namespace Express {
@@ -27,13 +28,33 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
   return bcrypt.compare(password, hash);
 }
 
-export function setupAuth(app: Express): void {
+async function ensureSessionTable(): Promise<void> {
+  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS "session" (
+        "sid" varchar NOT NULL COLLATE "default",
+        "sess" json NOT NULL,
+        "expire" timestamp(6) NOT NULL,
+        CONSTRAINT "session_pkey" PRIMARY KEY ("sid") NOT DEFERRABLE INITIALLY IMMEDIATE
+      );
+    `);
+    await pool.query(`
+      CREATE INDEX IF NOT EXISTS "IDX_session_expire" ON "session" ("expire");
+    `);
+  } finally {
+    await pool.end();
+  }
+}
+
+export async function setupAuth(app: Express): Promise<void> {
+  await ensureSessionTable();
+
   const PgStore = connectPgSimple(session);
 
   const sessionMiddleware = session({
     store: new PgStore({
       conString: process.env.DATABASE_URL,
-      createTableIfMissing: true,
     }),
     secret: process.env.SESSION_SECRET!,
     resave: false,
