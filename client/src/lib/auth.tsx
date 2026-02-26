@@ -8,6 +8,7 @@ interface AuthUser {
   avatarUrl: string | null;
   authProvider: string;
   emailVerified?: boolean;
+  onboardingProgress?: number | null;
 }
 
 interface WorkspaceMembership {

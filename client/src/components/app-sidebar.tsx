@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useLocation, Link } from "wouter";
 import {
   Brain,
@@ -17,7 +18,6 @@ import {
   LifeBuoy,
   HeartPulse,
   Workflow,
-  Mail,
   FileText,
   Package,
   Receipt,
@@ -38,6 +38,19 @@ import {
   Phone,
   Video,
   Webhook,
+  ChevronRight,
+  Lightbulb,
+  Crosshair,
+  LayoutGrid,
+  PieChart,
+  Database,
+  Layers,
+  Pencil,
+  Rocket,
+  RefreshCw,
+  Shield,
+  FolderOpen,
+  type LucideIcon,
 } from "lucide-react";
 import {
   Sidebar,
@@ -48,74 +61,190 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubItem,
+  SidebarMenuSubButton,
   SidebarHeader,
 } from "@/components/ui/sidebar";
+import {
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
+} from "@/components/ui/collapsible";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useBrand } from "@/lib/brand-context";
 
-const kgItems = [
+interface NavItem {
+  title: string;
+  url: string;
+  icon: LucideIcon;
+}
+
+interface NavSubGroup {
+  label: string;
+  icon: LucideIcon;
+  items: NavItem[];
+}
+
+const foundationItems: NavItem[] = [
+  { title: "Product Definition", url: "/playbook/product", icon: Lightbulb },
+  { title: "Market Definition", url: "/playbook/market", icon: Crosshair },
+  { title: "PMF Matrix", url: "/playbook/pmf", icon: LayoutGrid },
+  { title: "Market Sizing", url: "/playbook/market-sizing", icon: PieChart },
+];
+
+const executionSubGroups: NavSubGroup[] = [
+  {
+    label: "Databases",
+    icon: Database,
+    items: [
+      { title: "Companies", url: "/crm/companies", icon: Building2 },
+      { title: "Contacts", url: "/crm/contacts", icon: Users },
+      { title: "Leads", url: "/crm/leads", icon: Inbox },
+      { title: "Lists", url: "/crm/lists", icon: List },
+      { title: "E-commerce", url: "/crm/ecommerce", icon: ShoppingCart },
+    ],
+  },
+  {
+    label: "Segmentation",
+    icon: Filter,
+    items: [
+      { title: "Segments", url: "/crm/segments", icon: Filter },
+      { title: "Lead Scoring", url: "/crm/lead-scoring", icon: Target },
+      { title: "Tags", url: "/crm/tags", icon: Tags },
+    ],
+  },
+  {
+    label: "Content & Messaging",
+    icon: Pencil,
+    items: [
+      { title: "Templates", url: "/crm/templates", icon: FileText },
+      { title: "Sequences", url: "/crm/sequences", icon: ListTodo },
+      { title: "Landing Pages", url: "/crm/landing-pages", icon: Globe },
+      { title: "Signup Forms", url: "/crm/signup-forms", icon: FormInput },
+    ],
+  },
+  {
+    label: "Campaigns",
+    icon: Rocket,
+    items: [
+      { title: "Campaigns", url: "/crm/campaigns", icon: Megaphone },
+      { title: "Workflows", url: "/crm/workflows", icon: Workflow },
+      { title: "Journeys", url: "/crm/journeys", icon: Route },
+    ],
+  },
+  {
+    label: "Sales Operations",
+    icon: Handshake,
+    items: [
+      { title: "Cold Calling", url: "/crm/cold-calling", icon: Phone },
+      { title: "Meetings", url: "/crm/meetings", icon: Video },
+      { title: "Deals", url: "/crm/deals", icon: Handshake },
+      { title: "Pipelines", url: "/crm/pipelines", icon: GitBranch },
+      { title: "Quotes", url: "/crm/quotes", icon: Receipt },
+      { title: "Products", url: "/crm/products", icon: Package },
+      { title: "Activities", url: "/crm/activities", icon: CalendarDays },
+      { title: "Calendar", url: "/crm/calendar", icon: Calendar },
+      { title: "Tasks", url: "/crm/tasks", icon: CheckSquare },
+      { title: "Forecasting", url: "/crm/forecasting", icon: TrendingUp },
+    ],
+  },
+  {
+    label: "Analytics & Refinement",
+    icon: BarChart3,
+    items: [
+      { title: "Dashboard", url: "/crm/analytics", icon: BarChart3 },
+      { title: "Reports", url: "/crm/reports", icon: FileBarChart },
+      { title: "Goals", url: "/crm/goals", icon: Goal },
+      { title: "Refinement Loop", url: "/playbook/refinement", icon: RefreshCw },
+    ],
+  },
+];
+
+const intelligenceItems: NavItem[] = [
   { title: "Workbench", url: "/", icon: Brain },
   { title: "Graph Explorer", url: "/graph", icon: Network },
   { title: "Ontology", url: "/ontology", icon: BookOpen },
   { title: "News Feed", url: "/rss", icon: Rss },
 ];
 
-const salesItems = [
-  { title: "Leads", url: "/crm/leads", icon: Inbox },
-  { title: "Companies", url: "/crm/companies", icon: Building2 },
-  { title: "Contacts", url: "/crm/contacts", icon: Users },
-  { title: "Cold Calling", url: "/crm/cold-calling", icon: Phone },
-  { title: "Meetings", url: "/crm/meetings", icon: Video },
-  { title: "Deals", url: "/crm/deals", icon: Handshake },
-  { title: "Activities", url: "/crm/activities", icon: CalendarDays },
-  { title: "Calendar", url: "/crm/calendar", icon: Calendar },
-  { title: "Tasks", url: "/crm/tasks", icon: CheckSquare },
-  { title: "Lists", url: "/crm/lists", icon: List },
-  { title: "Pipelines", url: "/crm/pipelines", icon: GitBranch },
-  { title: "Quotes", url: "/crm/quotes", icon: Receipt },
-  { title: "Products", url: "/crm/products", icon: Package },
-  { title: "Forecasting", url: "/crm/forecasting", icon: TrendingUp },
-  { title: "E-commerce", url: "/crm/ecommerce", icon: ShoppingCart },
-];
-
-const marketingItems = [
-  { title: "Campaigns", url: "/crm/campaigns", icon: Megaphone },
-  { title: "Sequences", url: "/crm/sequences", icon: ListTodo },
-  { title: "Templates", url: "/crm/templates", icon: FileText },
-  { title: "Segments", url: "/crm/segments", icon: Filter },
-  { title: "Workflows", url: "/crm/workflows", icon: Workflow },
-  { title: "Lead Scoring", url: "/crm/lead-scoring", icon: Target },
-  { title: "Signup Forms", url: "/crm/signup-forms", icon: FormInput },
-  { title: "Landing Pages", url: "/crm/landing-pages", icon: Globe },
-  { title: "Journeys", url: "/crm/journeys", icon: Route },
-  { title: "Tags", url: "/crm/tags", icon: Tags },
-];
-
-const analyticsItems = [
-  { title: "Dashboard", url: "/crm/analytics", icon: BarChart3 },
-  { title: "Goals", url: "/crm/goals", icon: Goal },
-  { title: "Reports", url: "/crm/reports", icon: FileBarChart },
-];
-
-const serviceItems = [
+const governanceItems: NavItem[] = [
+  { title: "RACI & AI Workload", url: "/playbook/raci", icon: Shield },
+  { title: "Repository", url: "/playbook/repository", icon: FolderOpen },
   { title: "Support Tickets", url: "/crm/support-tickets", icon: LifeBuoy },
   { title: "Customer Health", url: "/crm/customer-health", icon: HeartPulse },
-];
-
-const integrationsItems = [
   { title: "Webhooks", url: "/crm/webhooks", icon: Webhook },
-];
-
-const systemItems = [
   { title: "Settings", url: "/settings", icon: Settings },
   { title: "Workspace", url: "/settings/workspace", icon: UsersRound },
 ];
 
+function SubGroupCollapsible({
+  subGroup,
+  isActive,
+}: {
+  subGroup: NavSubGroup;
+  isActive: (url: string) => boolean;
+}) {
+  const hasActiveChild = subGroup.items.some((item) => isActive(item.url));
+  const [manualToggle, setManualToggle] = useState<boolean | null>(null);
+  const open = manualToggle !== null ? manualToggle : hasActiveChild;
+
+  return (
+    <Collapsible open={open} onOpenChange={setManualToggle}>
+      <SidebarMenuItem>
+        <CollapsibleTrigger asChild>
+          <SidebarMenuButton
+            className="w-full justify-between text-xs font-medium text-muted-foreground"
+            data-testid={`nav-subgroup-${subGroup.label.toLowerCase().replace(/\s+/g, "-")}`}
+          >
+            <span className="flex items-center gap-2">
+              <subGroup.icon className="h-3.5 w-3.5" />
+              <span>{subGroup.label}</span>
+            </span>
+            <ChevronRight
+              className={`h-3 w-3 transition-transform duration-200 ${open ? "rotate-90" : ""}`}
+            />
+          </SidebarMenuButton>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <SidebarMenuSub>
+            {subGroup.items.map((item) => (
+              <SidebarMenuSubItem key={item.title}>
+                <SidebarMenuSubButton
+                  asChild
+                  data-active={isActive(item.url)}
+                  data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, "-")}`}
+                >
+                  <Link href={item.url}>
+                    <item.icon className="h-3.5 w-3.5" />
+                    <span>{item.title}</span>
+                  </Link>
+                </SidebarMenuSubButton>
+              </SidebarMenuSubItem>
+            ))}
+          </SidebarMenuSub>
+        </CollapsibleContent>
+      </SidebarMenuItem>
+    </Collapsible>
+  );
+}
+
 export function AppSidebar() {
   const [location] = useLocation();
+  const { brands, activeBrand, setActiveBrand } = useBrand();
 
-  const isActive = (url: string) =>
-    location === url || location.startsWith(url + "/");
+  const isActive = (url: string) => {
+    if (url === "/") return location === "/";
+    return location === url || location.startsWith(url + "/");
+  };
 
-  const renderItems = (items: typeof kgItems) =>
+  const renderItems = (items: NavItem[]) =>
     items.map((item) => (
       <SidebarMenuItem key={item.title}>
         <SidebarMenuButton
@@ -134,7 +263,7 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="p-3 border-b border-sidebar-border">
+      <SidebarHeader className="p-3 border-b border-sidebar-border space-y-2">
         <div className="flex items-center gap-2">
           <div className="h-7 w-7 shrink-0 rounded-md bg-primary flex items-center justify-center">
             <Network className="h-4 w-4 text-primary-foreground" />
@@ -144,67 +273,83 @@ export function AppSidebar() {
             <p className="text-[10px] text-muted-foreground leading-tight mt-0.5 truncate">Unified Ontology</p>
           </div>
         </div>
+        <div className="group-data-[collapsible=icon]:hidden" data-tour-step="brand-selector">
+          <Select
+            value={activeBrand.id}
+            onValueChange={(val) => {
+              const brand = brands.find((b) => b.id === val);
+              if (brand) setActiveBrand(brand);
+            }}
+          >
+            <SelectTrigger
+              className="h-7 text-xs w-full"
+              data-testid="select-brand"
+            >
+              <SelectValue placeholder="Select brand" />
+            </SelectTrigger>
+            <SelectContent>
+              {brands.map((b) => (
+                <SelectItem key={b.id} value={b.id} data-testid={`brand-option-${b.id}`}>
+                  <span className="flex items-center gap-2">
+                    <span
+                      className="h-2 w-2 rounded-full shrink-0"
+                      style={{ backgroundColor: b.color }}
+                    />
+                    {b.name}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Knowledge Graph</SidebarGroupLabel>
+        <SidebarGroup data-tour-step="part-foundation">
+          <SidebarGroupLabel className="text-[10px] uppercase tracking-wider text-muted-foreground/60">
+            I — Foundation
+          </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {renderItems(kgItems)}
+              {renderItems(foundationItems)}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarGroup>
-          <SidebarGroupLabel>Sales</SidebarGroupLabel>
+        <SidebarGroup data-tour-step="part-execution">
+          <SidebarGroupLabel className="text-[10px] uppercase tracking-wider text-muted-foreground/60">
+            II — Execution
+          </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {renderItems(salesItems)}
+              {executionSubGroups.map((sg) => (
+                <SubGroupCollapsible
+                  key={sg.label}
+                  subGroup={sg}
+                  isActive={isActive}
+                />
+              ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarGroup>
-          <SidebarGroupLabel>Marketing</SidebarGroupLabel>
+        <SidebarGroup data-tour-step="part-intelligence">
+          <SidebarGroupLabel className="text-[10px] uppercase tracking-wider text-muted-foreground/60">
+            III — Intelligence
+          </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {renderItems(marketingItems)}
+              {renderItems(intelligenceItems)}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarGroup>
-          <SidebarGroupLabel>Analytics</SidebarGroupLabel>
+        <SidebarGroup data-tour-step="part-governance">
+          <SidebarGroupLabel className="text-[10px] uppercase tracking-wider text-muted-foreground/60">
+            IV — Governance
+          </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {renderItems(analyticsItems)}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel>Service</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {renderItems(serviceItems)}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel>Integrations</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {renderItems(integrationsItems)}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel>System</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {renderItems(systemItems)}
+              {renderItems(governanceItems)}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

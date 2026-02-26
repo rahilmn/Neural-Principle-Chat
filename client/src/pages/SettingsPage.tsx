@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
-import { Paintbrush, Monitor, Sparkles, Trash2 } from "lucide-react";
+import { Paintbrush, Monitor, Sparkles, Trash2, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
+import { useTour } from "@/components/onboarding/TourProvider";
 
 export default function SettingsPage() {
   const { toast } = useToast();
+  const { startTour } = useTour();
 
   const [reduceMotion, setReduceMotion] = useState<boolean>(() => {
     try {
@@ -49,6 +51,34 @@ export default function SettingsPage() {
             </p>
           </div>
         </div>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-md bg-primary/10 grid place-items-center">
+                  <RotateCcw className="h-4 w-4 text-primary" />
+                </div>
+                <div>
+                  <div className="text-sm font-semibold">Guided Tour</div>
+                  <div className="text-xs text-muted-foreground">Re-take the platform walkthrough</div>
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  startTour();
+                  toast({ title: "Tour started", description: "Follow the guided walkthrough." });
+                }}
+                data-testid="button-restart-tour"
+              >
+                <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
+                Restart Tour
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           <Card>

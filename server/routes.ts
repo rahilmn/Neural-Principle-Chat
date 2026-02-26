@@ -362,9 +362,19 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       })
     );
     res.json({
-      user: { id: userFull.id, email: userFull.email, displayName: userFull.displayName, avatarUrl: userFull.avatarUrl, authProvider: userFull.authProvider, emailVerified: userFull.emailVerified },
+      user: { id: userFull.id, email: userFull.email, displayName: userFull.displayName, avatarUrl: userFull.avatarUrl, authProvider: userFull.authProvider, emailVerified: userFull.emailVerified, onboardingProgress: userFull.onboardingProgress },
       workspaces: memberships,
     });
+  });
+
+  app.patch("/api/auth/me/onboarding", async (req, res) => {
+    if (!req.isAuthenticated() || !req.user) return res.status(401).json({ error: "Not authenticated" });
+    const { progress } = req.body;
+    if (typeof progress !== "number" || progress < 0 || progress > 100) {
+      return res.status(400).json({ error: "Invalid progress value" });
+    }
+    await storage.updateAuthUser(req.user.id, { onboardingProgress: progress });
+    res.json({ success: true });
   });
 
   app.post("/api/auth/otp/send", async (req, res) => {

@@ -26,9 +26,42 @@ Preferred communication style: Simple, everyday language.
 -   **Technology**: React 18, TypeScript, Vite, Wouter for routing.
 -   **UI/UX**: Shadcn/ui (Radix UI, Tailwind CSS) with a dark-mode-first design, featuring consistent layouts across Workbench and CRM pages.
 -   **State Management**: TanStack Query v5.
--   **Core Pages**: Auth (login/signup/OTP), Workbench (AI query, 3D graph visualization), Graph Explorer, Ontology Reference, RSS News Feed, Settings, Workspace Settings.
--   **CRM Pages**: HubSpot, Apollo.io, and Pipedrive-inspired interfaces for Sales, Marketing, Analytics, and Service functionalities.
 -   **3D Graph Visualization**: `GraphCanvas3D` uses Three.js, `react-three-fiber`, `drei` with VIBGYOR coloring.
+
+### Navigation Structure (Marketing Playbook)
+The sidebar follows a 4-part Marketing Playbook structure:
+-   **Part I — Foundation**: Product Definition, Market Definition, PMF Matrix, Market Sizing (`/playbook/*`)
+-   **Part II — Execution**: 6 collapsible sub-groups:
+    -   Databases (Companies, Contacts, Leads, Lists, E-commerce)
+    -   Segmentation (Segments, Lead Scoring, Tags)
+    -   Content & Messaging (Templates, Sequences, Landing Pages, Signup Forms)
+    -   Campaigns (Campaigns, Workflows, Journeys)
+    -   Sales Operations (Cold Calling, Meetings, Deals, Pipelines, Quotes, Products, Activities, Calendar, Tasks, Forecasting)
+    -   Analytics & Refinement (Dashboard, Reports, Goals, Refinement Loop)
+-   **Part III — Intelligence**: Workbench, Graph Explorer, Ontology, News Feed
+-   **Part IV — Governance**: RACI & AI Workload, Repository, Support Tickets, Customer Health, Webhooks, Settings, Workspace
+-   **Key Files**: `client/src/components/app-sidebar.tsx` (sidebar with collapsible Radix groups)
+
+### Brand Context
+-   **Provider**: `client/src/lib/brand-context.tsx` — `BrandProvider` + `useBrand()` hook
+-   **Brands**: Onesource, Snowkap, Procure (hardcoded, with distinct colors)
+-   **Persistence**: Active brand stored in localStorage (`pw_active_brand`)
+-   **Selector**: Brand dropdown in sidebar header
+
+### Playbook Pages
+-   **Foundation** (`client/src/pages/playbook/`): ProductDefinitionPage, MarketDefinitionPage, PmfMatrixPage, MarketSizingPage
+-   **Governance** (`client/src/pages/playbook/`): RefinementPage, RaciPage, RepositoryPage
+-   **Data Persistence**: localStorage keyed by brand ID (e.g., `pw_product_onesource`)
+-   **Routes**: `/playbook/product`, `/playbook/market`, `/playbook/pmf`, `/playbook/market-sizing`, `/playbook/refinement`, `/playbook/raci`, `/playbook/repository`
+
+### Onboarding System
+-   **Tour Provider**: `client/src/components/onboarding/TourProvider.tsx` — 7-step guided tour with spotlight overlay
+-   **Tour Overlay**: `client/src/components/onboarding/TourOverlay.tsx` — Spotlight cutout + popover with step navigation
+-   **Welcome Dialog**: `client/src/components/onboarding/WelcomeDialog.tsx` — First-login modal with "Take the Tour" / "Explore on my own"
+-   **Onboarding Checklist**: `client/src/components/onboarding/OnboardingChecklist.tsx` — Floating bottom-right checklist with 8 getting-started tasks
+-   **API**: `PATCH /api/auth/me/onboarding` — Updates user's `onboardingProgress` field
+-   **Restart Tour**: Available in Settings page
+-   **Tour Targets**: Sidebar elements have `data-tour-step` attributes for spotlight targeting
 
 ### Backend
 -   **Technology**: Express 5, TypeScript, esbuild.

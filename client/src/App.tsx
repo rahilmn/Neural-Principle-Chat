@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { Switch, Route, useLocation, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -6,9 +7,14 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { BrandProvider } from "@/lib/brand-context";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { LogOut, Loader2 } from "lucide-react";
+import { TourProvider } from "@/components/onboarding/TourProvider";
+import { TourOverlay } from "@/components/onboarding/TourOverlay";
+import WelcomeDialog from "@/components/onboarding/WelcomeDialog";
+import OnboardingChecklist from "@/components/onboarding/OnboardingChecklist";
 import NotFound from "@/pages/not-found";
 import AuthPage from "@/pages/AuthPage";
 import Workbench from "@/pages/Workbench";
@@ -48,6 +54,13 @@ import TagsPage from "@/pages/crm/TagsPage";
 import ColdCallingPage from "@/pages/crm/ColdCallingPage";
 import MeetingsPage from "@/pages/crm/MeetingsPage";
 import WebhooksPage from "@/pages/crm/WebhooksPage";
+import ProductDefinitionPage from "@/pages/playbook/ProductDefinitionPage";
+import MarketDefinitionPage from "@/pages/playbook/MarketDefinitionPage";
+import PmfMatrixPage from "@/pages/playbook/PmfMatrixPage";
+import MarketSizingPage from "@/pages/playbook/MarketSizingPage";
+import RefinementPage from "@/pages/playbook/RefinementPage";
+import RaciPage from "@/pages/playbook/RaciPage";
+import RepositoryPage from "@/pages/playbook/RepositoryPage";
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType<any> }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -106,14 +119,46 @@ function AppRouter() {
       <Route path="/crm/cold-calling">{() => <ProtectedRoute component={ColdCallingPage} />}</Route>
       <Route path="/crm/meetings">{() => <ProtectedRoute component={MeetingsPage} />}</Route>
       <Route path="/crm/webhooks">{() => <ProtectedRoute component={WebhooksPage} />}</Route>
+      <Route path="/playbook/product">{() => <ProtectedRoute component={ProductDefinitionPage} />}</Route>
+      <Route path="/playbook/market">{() => <ProtectedRoute component={MarketDefinitionPage} />}</Route>
+      <Route path="/playbook/pmf">{() => <ProtectedRoute component={PmfMatrixPage} />}</Route>
+      <Route path="/playbook/market-sizing">{() => <ProtectedRoute component={MarketSizingPage} />}</Route>
+      <Route path="/playbook/refinement">{() => <ProtectedRoute component={RefinementPage} />}</Route>
+      <Route path="/playbook/raci">{() => <ProtectedRoute component={RaciPage} />}</Route>
+      <Route path="/playbook/repository">{() => <ProtectedRoute component={RepositoryPage} />}</Route>
       <Route component={NotFound} />
     </Switch>
   );
 }
 
 function AuthenticatedLayout() {
-  const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const { user, isAuthenticated, isLoading, logout, refetch } = useAuth();
   const [location] = useLocation();
+  const [showWelcome, setShowWelcome] = useState(false);
+  const [welcomeChecked, setWelcomeChecked] = useState(false);
+
+  useEffect(() => {
+    if (user && !welcomeChecked) {
+      setWelcomeChecked(true);
+      const progress = user.onboardingProgress;
+      if (progress === null || progress === undefined || progress === 0) {
+        setShowWelcome(true);
+      }
+    }
+  }, [user, welcomeChecked]);
+
+  const handleWelcomeClose = async (startTour: boolean) => {
+    setShowWelcome(false);
+    try {
+      await fetch("/api/auth/me/onboarding", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ progress: startTour ? 10 : 50 }),
+      });
+      refetch();
+    } catch {}
+  };
 
   if (location === "/auth") return <AppRouter />;
 
@@ -136,33 +181,50 @@ function AuthenticatedLayout() {
     ? user.displayName.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)
     : user?.email?.[0]?.toUpperCase() || "?";
 
+  const showChecklist = user && (user.onboardingProgress === null || user.onboardingProgress === undefined || user.onboardingProgress < 100);
+
   return (
-    <SidebarProvider style={style as React.CSSProperties}>
-      <div className="flex h-screen w-full">
-        <AppSidebar />
-        <div className="flex flex-col flex-1 min-w-0">
-          <header className="flex items-center h-10 px-2 border-b border-border gap-2 flex-shrink-0">
-            <SidebarTrigger data-testid="button-sidebar-toggle" />
-            <span className="text-xs text-muted-foreground">Powerweave Ontology Workbench</span>
-            <div className="ml-auto flex items-center gap-2">
-              <Avatar className="h-6 w-6" data-testid="avatar-user">
-                <AvatarImage src={user?.avatarUrl || undefined} />
-                <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
-              </Avatar>
-              <span className="text-xs text-muted-foreground hidden sm:inline" data-testid="text-user-name">
-                {user?.displayName || user?.email}
-              </span>
-              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={logout} data-testid="button-logout" title="Log out">
-                <LogOut className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </header>
-          <main className="flex-1 overflow-hidden">
-            <AppRouter />
-          </main>
+    <TourProvider>
+      <SidebarProvider style={style as React.CSSProperties}>
+        <div className="flex h-screen w-full">
+          <AppSidebar />
+          <div className="flex flex-col flex-1 min-w-0">
+            <header className="flex items-center h-10 px-2 border-b border-border gap-2 flex-shrink-0">
+              <SidebarTrigger data-testid="button-sidebar-toggle" />
+              <span className="text-xs text-muted-foreground">Powerweave Ontology Workbench</span>
+              <div className="ml-auto flex items-center gap-2">
+                <Avatar className="h-6 w-6" data-testid="avatar-user">
+                  <AvatarImage src={user?.avatarUrl || undefined} />
+                  <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
+                </Avatar>
+                <span className="text-xs text-muted-foreground hidden sm:inline" data-testid="text-user-name">
+                  {user?.displayName || user?.email}
+                </span>
+                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={logout} data-testid="button-logout" title="Log out">
+                  <LogOut className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </header>
+            <main className="flex-1 overflow-hidden">
+              <AppRouter />
+            </main>
+          </div>
         </div>
-      </div>
-    </SidebarProvider>
+      </SidebarProvider>
+      <WelcomeDialog open={showWelcome} onClose={handleWelcomeClose} />
+      <TourOverlay />
+      {showChecklist && <OnboardingChecklist onUpdateProgress={async (progress) => {
+        try {
+          await fetch("/api/auth/me/onboarding", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({ progress }),
+          });
+          refetch();
+        } catch {}
+      }} />}
+    </TourProvider>
   );
 }
 
@@ -170,10 +232,12 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <AuthProvider>
-          <AuthenticatedLayout />
-          <Toaster />
-        </AuthProvider>
+        <BrandProvider>
+          <AuthProvider>
+            <AuthenticatedLayout />
+            <Toaster />
+          </AuthProvider>
+        </BrandProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );
