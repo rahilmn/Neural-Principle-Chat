@@ -1,154 +1,220 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "wouter";
 import {
-  AlertTriangle,
   ArrowRight,
   BarChart3,
+  BookOpen,
   Brain,
   Building2,
-  ChevronDown,
+  Calendar,
+  CheckCircle2,
   ChevronRight,
-  Crosshair,
+  Code2,
   Database,
-  FileText,
+  FileSpreadsheet,
   Filter,
   GitBranch,
   Globe,
-  Layers,
+  HeadphonesIcon,
+  Kanban,
   LayoutGrid,
-  Lightbulb,
+  LineChart,
+  Lock,
   Mail,
   Megaphone,
+  MessageSquare,
   Network,
   Pencil,
-  PieChart,
+  Phone,
+  Plug,
   RefreshCw,
   Rocket,
+  Rss,
   Search,
   Shield,
+  ShoppingCart,
   Sparkles,
+  Tag,
   Target,
   TrendingUp,
+  UserCheck,
   Users,
+  Webhook,
+  Workflow,
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-const SECTIONS = [
-  { id: "problem", label: "Problem" },
-  { id: "questions", label: "8 Questions" },
-  { id: "method", label: "Method" },
-  { id: "layers", label: "How It Works" },
-  { id: "why", label: "Why Juice" },
+const NAV_SECTIONS = [
+  { id: "audience", label: "Who It's For" },
+  { id: "platform", label: "Platform" },
+  { id: "differentiator", label: "Differentiator" },
+  { id: "integrations", label: "Integrations" },
+  { id: "workflow", label: "How It Works" },
+  { id: "security", label: "Security" },
   { id: "outcomes", label: "Outcomes" },
 ];
 
-const PROBLEMS = [
+const AUDIENCES = [
   {
-    icon: FileText,
-    title: "No shared product definition",
-    description: "Without a structured product module, outreach becomes generic, contradictory across teams, and impossible for AI to communicate consistently.",
+    icon: TrendingUp,
+    title: "Revenue & GTM Leaders",
+    color: "text-green-500",
+    bg: "bg-green-500/10",
+    points: [
+      "See exactly why any account was targeted — trace from brand to product to persona",
+      "Eliminate phantom pipeline — deals only after real intent, not activity theater",
+      "Intelligence stays current as product scope and market learnings evolve",
+    ],
   },
   {
-    icon: Crosshair,
-    title: "No shared market definition",
-    description: "Without an explicit market module, targeting rules drift, lead lists fill with poor-fit accounts, and messaging misses the decision unit.",
+    icon: Users,
+    title: "Sales & Marketing Teams",
+    color: "text-purple-500",
+    bg: "bg-purple-500/10",
+    points: [
+      "Full-funnel execution from first touch through calling, discovery, demo, and deal",
+      "AI generates credible outreach grounded in your actual product knowledge",
+      "Sequences, campaigns, and cold calling tools built into a single workspace",
+    ],
+  },
+  {
+    icon: Code2,
+    title: "RevOps & Builders",
+    color: "text-cyan-500",
+    bg: "bg-cyan-500/10",
+    points: [
+      "Webhook engine for incoming and outgoing events with retry policies and HMAC auth",
+      "REST API across all CRM entities — companies, contacts, deals, activities",
+      "CSV import/export, bulk operations, and event-driven automation",
+    ],
+  },
+];
+
+const FEATURE_GROUPS = [
+  {
+    title: "Database",
+    color: "#3b82f6",
+    items: [
+      { icon: Building2, label: "Companies" },
+      { icon: Users, label: "Contacts" },
+      { icon: UserCheck, label: "Leads" },
+      { icon: Filter, label: "Segments" },
+      { icon: LayoutGrid, label: "Lists" },
+      { icon: Tag, label: "Tags" },
+    ],
+  },
+  {
+    title: "Outreach",
+    color: "#8b5cf6",
+    items: [
+      { icon: Megaphone, label: "Campaigns" },
+      { icon: Mail, label: "Sequences" },
+      { icon: Pencil, label: "Templates" },
+      { icon: Globe, label: "Landing Pages" },
+      { icon: FileSpreadsheet, label: "Signup Forms" },
+      { icon: Workflow, label: "Journeys" },
+    ],
+  },
+  {
+    title: "Sales Ops",
+    color: "#f59e0b",
+    items: [
+      { icon: Kanban, label: "Deals & Pipelines" },
+      { icon: Phone, label: "Cold Calling" },
+      { icon: Calendar, label: "Meetings" },
+      { icon: MessageSquare, label: "Activities" },
+      { icon: BookOpen, label: "Tasks" },
+      { icon: ShoppingCart, label: "E-commerce" },
+    ],
+  },
+  {
+    title: "Intelligence",
+    color: "#06b6d4",
+    items: [
+      { icon: BarChart3, label: "Analytics" },
+      { icon: LineChart, label: "Reports" },
+      { icon: Target, label: "Lead Scoring" },
+      { icon: TrendingUp, label: "Forecasting" },
+      { icon: Brain, label: "Knowledge Graph" },
+      { icon: HeadphonesIcon, label: "Customer Health" },
+    ],
+  },
+];
+
+const DIFF_ITEMS = [
+  {
+    title: "Connected knowledge, not flat records",
+    desc: "Your product specs, market research, company intelligence, and engagement history are modeled as a connected graph — not isolated spreadsheet rows. Relationships between entities surface insights that static fields never capture.",
+    them: "Stores contacts, companies, and deals as independent database rows",
+  },
+  {
+    title: "Targeting you can explain and debug",
+    desc: "Every account in every list has a traceable path: brand → product → value claim → ICP → persona. When something isn't working, you can see exactly why an account was selected and adjust the logic — not just re-run a black-box filter.",
+    them: "Opaque list filters and static rule engines with no audit trail",
+  },
+  {
+    title: "Intelligence that stays current automatically",
+    desc: "As you refine product definitions, update market learnings, or log new engagement, the graph ingests changes and recomputes relevance. Your targeting and messaging improve as a byproduct of doing your work — not as a separate data maintenance task.",
+    them: "Data goes stale unless someone manually updates fields and imports",
+  },
+  {
+    title: "Full-funnel from awareness to closed deal",
+    desc: "Awareness campaigns, cold calling with prospect qualification, discovery meetings, demo scheduling, deal management, and pipeline tracking — all in one system with shared context. Handoffs between stages are automatic, not manual CSV passes.",
+    them: "Useful only after intent already exists — no first-touch or qualification tools",
+  },
+];
+
+const INTEGRATION_ITEMS = [
+  {
+    icon: Webhook,
+    title: "Incoming Webhooks",
+    desc: "Receive data from any external service via unique URLs. Field mapping, auth validation (Basic, API key, HMAC), and auto-write to CRM tables.",
+  },
+  {
+    icon: Zap,
+    title: "Outgoing Triggers",
+    desc: "Fire webhooks when CRM records are created, updated, or deleted. Custom body templates with variable interpolation and configurable retry policies.",
+  },
+  {
+    icon: Code2,
+    title: "REST API",
+    desc: "Full CRUD API for all CRM entities — companies, contacts, deals, leads, activities, and more. Build custom integrations or sync with your existing stack.",
+  },
+  {
+    icon: FileSpreadsheet,
+    title: "CSV Import & Export",
+    desc: "Bulk import companies, contacts, and leads via CSV. Export any entity set for offline analysis or migration.",
+  },
+  {
+    icon: Rss,
+    title: "RSS & News Ingestion",
+    desc: "Auto-fetch industry news, deduplicate articles, and extract structured entities into the knowledge graph. AI-summarized with source attribution.",
   },
   {
     icon: GitBranch,
-    title: "No segmentation DNA",
-    description: "Without a PMF matrix that maps value claims to personas, automation produces false positives and cannot be iterated in an explainable way.",
-  },
-  {
-    icon: RefreshCw,
-    title: "Intelligence goes stale",
-    description: "Teams need a dynamic, load-as-developed way to onboard knowledge so the intelligence layer stays fresh as offerings and learnings evolve.",
-  },
-  {
-    icon: AlertTriangle,
-    title: "Fragmented execution",
-    description: "Even with good intelligence, outreach fails without unified workflows across Awareness, Consideration, and Conversion — and deliverability-safe infrastructure.",
+    title: "Event-Driven Automation",
+    desc: "CRM events (create/update/delete) trigger outgoing HTTP calls with delivery tracking, retry history, and per-delivery audit logs.",
   },
 ];
 
-const QUESTIONS = [
-  {
-    q: "What core problem are we solving?",
-    a: "Scaling credible, personalized B2B outbound across multiple brands when the source of truth for product and market keeps changing. Today, teams waste effort on inconsistent messaging, stale lists, and unexplainable targeting.",
-  },
-  {
-    q: "Who, precisely, are we solving it for?",
-    a: "POD leaders who own the Product/Market/PMF truth, and GTM teams (Marketing + Sales) who execute the funnels. Secondarily, prospects benefit through faster, clearer deal coordination.",
-  },
-  {
-    q: "Why must this problem be solved now?",
-    a: "Outbound volume is increasing. Stale data and generic messaging compound deliverability risk and wasted touches. The earlier you lock the knowledge backbone, the faster learnings compound.",
-  },
-  {
-    q: "What is the product — in one clear definition?",
-    a: "An AI-enabled B2B GTM system that turns product + market knowledge into targeted outreach and measurable pipeline. It combines a living source of truth, an intelligence layer, and automated execution workflows.",
-  },
-  {
-    q: "How does it solve the problem end to end?",
-    a: "It codifies Product, Market, and PMF inputs, ingests them into a knowledge graph, enriches accounts, and generates first-touch campaigns. It then routes leads through qualification, calling, discovery, demo, and deal stages.",
-  },
-  {
-    q: "Why are we uniquely positioned to win?",
-    a: "We unify truth, intelligence, and execution across brands with explainable targeting and load-as-developed updates. Most teams can buy tools, but cannot operationalize the knowledge layer that makes automation reliable.",
-  },
-  {
-    q: "Why can competitors not solve this better?",
-    a: "CRMs optimize record-keeping and late-stage tracking — not dynamic product/market truth, deliverability, and explainable segmentation. Without a PMF-driven intelligence layer, competitors scale activity but struggle to scale relevance.",
-  },
-  {
-    q: "What outcomes does this create?",
-    a: "More relevant outreach, fewer wasted touches, and a measurable path from awareness to qualified meetings and revenue. Faster response cycles, clearer decision-unit alignment, and improved trust through proof-point-driven communication.",
-  },
+const WORKFLOW_STEPS = [
+  { num: "01", title: "Define", desc: "Codify your product scope, market ICP, and PMF priorities into structured modules — not freeform notes", color: "#3b82f6" },
+  { num: "02", title: "Target", desc: "Build segments from the PMF matrix. Every list has a traceable logic path you can inspect and iterate", color: "#8b5cf6" },
+  { num: "03", title: "Execute", desc: "Run campaigns, sequences, and cold calling. AI drafts messaging grounded in your actual product knowledge", color: "#f59e0b" },
+  { num: "04", title: "Measure", desc: "Track open rates, deal velocity, conversion by segment, and pipeline health against goals", color: "#10b981" },
+  { num: "05", title: "Refine", desc: "Analytics feed back into product and market definitions. Every iteration compounds — the system gets smarter", color: "#ef4444" },
 ];
 
-const FLOW_STEPS = [
-  { icon: Lightbulb, label: "Product", color: "#3b82f6", desc: "Define what you sell" },
-  { icon: Crosshair, label: "Market", color: "#8b5cf6", desc: "Define who you sell to" },
-  { icon: LayoutGrid, label: "PMF", color: "#ec4899", desc: "Map fit priorities" },
-  { icon: Database, label: "Database", color: "#f59e0b", desc: "Build prospect lists" },
-  { icon: Filter, label: "Segment", color: "#10b981", desc: "Cluster buying intent" },
-  { icon: Pencil, label: "Content", color: "#06b6d4", desc: "Create messaging" },
-  { icon: Rocket, label: "Campaign", color: "#f97316", desc: "Reach segments" },
-  { icon: BarChart3, label: "Analytics", color: "#6366f1", desc: "Measure and learn" },
-  { icon: RefreshCw, label: "Refine", color: "#ef4444", desc: "Improve continuously" },
-];
-
-const WHY_JUICE = [
-  {
-    juice: "Operationalizes the source of truth",
-    traditional: "Stores fields and records",
-    detail: "Product scope, modules, journeys, and proof points become a living backbone — not static CRM fields.",
-  },
-  {
-    juice: "Explainable segmentation",
-    traditional: "Opaque lists and static filters",
-    detail: "The PMF matrix links brand → product → value claim to ICP → persona, so you can see why any account was targeted.",
-  },
-  {
-    juice: "Intelligence stays current",
-    traditional: "Data goes stale over time",
-    detail: "Load-as-developed updates keep the knowledge graph refreshed as product modules and market learnings evolve.",
-  },
-  {
-    juice: "Full-funnel execution",
-    traditional: "Only useful after intent exists",
-    detail: "From awareness through consideration to conversion — not just late-stage pipeline tracking.",
-  },
-  {
-    juice: "Deliverability as infrastructure",
-    traditional: "Deliverability as a toggle",
-    detail: "Stage-based domains, warmup, and verification are embedded so high-volume outreach never damages closure channels.",
-  },
+const OUTCOMES = [
+  { metric: "Fewer wasted touches", desc: "Outbound powered by a living source of truth — not stale lists and generic templates. Relevance scales with volume instead of degrading.", icon: Target },
+  { metric: "Shorter time to qualified meeting", desc: "From first touch through cold calling, discovery, and demo — with shared context at every stage. No information loss between handoffs.", icon: Zap },
+  { metric: "No phantom pipeline", desc: "Deals only after real intent. Qualification happens through structured stages, not optimistic field entries. Pipeline reflects reality.", icon: CheckCircle2 },
+  { metric: "Compounding intelligence", desc: "Every interaction, refinement, and outcome feeds the knowledge graph. Targeting accuracy improves with each iteration, not each manual update.", icon: TrendingUp },
 ];
 
 export default function LandingPage() {
   const [scrolled, setScrolled] = useState(false);
-  const [expandedQ, setExpandedQ] = useState<number | null>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -183,7 +249,7 @@ export default function LandingPage() {
           </button>
 
           <div className="hidden md:flex items-center gap-6">
-            {SECTIONS.map((s) => (
+            {NAV_SECTIONS.map((s) => (
               <button
                 key={s.id}
                 onClick={() => scrollTo(s.id)}
@@ -210,7 +276,8 @@ export default function LandingPage() {
         </div>
       </nav>
 
-      <section id="hero" className="relative pt-32 pb-24 px-4 sm:px-6 overflow-hidden">
+      {/* ── Hero ── */}
+      <section className="relative pt-32 pb-24 px-4 sm:px-6 overflow-hidden">
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full bg-primary/5 blur-[120px]" />
           <div className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full bg-accent/5 blur-[120px]" />
@@ -219,26 +286,30 @@ export default function LandingPage() {
         <div className="relative max-w-4xl mx-auto text-center space-y-8">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-border/50 bg-muted/30 text-xs text-muted-foreground">
             <Sparkles className="h-3 w-3 text-primary" />
-            AI-powered GTM execution platform
+            B2B CRM with a knowledge graph backbone
           </div>
 
-          <h1 className="text-5xl sm:text-6xl lg:text-7xl font-serif font-bold tracking-tight leading-[1.1]">
-            <span className="bg-gradient-to-r from-primary via-primary to-accent bg-clip-text text-transparent">
-              The intelligent CRM
-            </span>
+          <h1
+            className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold tracking-tight leading-[1.1]"
+            data-testid="text-hero-heading"
+          >
+            <span className="text-foreground">Stop scaling activity.</span>
             <br />
-            <span className="text-foreground">that learns your business</span>
+            <span className="bg-gradient-to-r from-primary via-primary to-accent bg-clip-text text-transparent">
+              Start scaling relevance.
+            </span>
           </h1>
 
           <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            Juice answers the 8 fundamental questions for Product and Market — then turns that knowledge into
-            a pre-analyzed intelligence layer through GraphDB, so your CRM executes with precision.
+            B2B teams waste pipeline on stale data, generic messaging, and targeting they can't explain.
+            Juice unifies your product knowledge, market intelligence, and execution into one system —
+            so outreach gets more relevant with every iteration.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
             <Link href="/auth">
               <Button size="lg" className="text-base px-8 gap-2" data-testid="button-hero-signup">
-                Get Started
+                Start Free
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
@@ -246,92 +317,101 @@ export default function LandingPage() {
               variant="outline"
               size="lg"
               className="text-base px-8"
-              onClick={() => scrollTo("method")}
+              onClick={() => scrollTo("platform")}
               data-testid="button-hero-learn"
             >
-              See How It Works
+              See the Platform
             </Button>
           </div>
         </div>
       </section>
 
-      <section id="problem" className="py-24 px-4 sm:px-6">
+      {/* ── Who It's For ── */}
+      <section id="audience" className="py-24 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto space-y-12">
           <div className="text-center space-y-4">
-            <h2 className="text-3xl sm:text-4xl font-serif font-bold" data-testid="text-problem-heading">
-              5 failures every B2B team faces
+            <h2
+              className="text-3xl sm:text-4xl font-serif font-bold"
+              data-testid="text-audience-heading"
+            >
+              Built for B2B teams running multi-product outbound
             </h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              Without a unified source of truth, you end up scaling activity — not relevance.
-              The system becomes impossible to tune.
+              Whether you own the strategy, execute the funnel, or build the infrastructure —
+              Juice gives you a shared system of record that connects all three.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {PROBLEMS.map((p, i) => (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {AUDIENCES.map((a, i) => (
               <div
                 key={i}
-                className="rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm p-6 space-y-3 hover:border-primary/30 transition-colors"
-                data-testid={`card-problem-${i}`}
+                className="rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm p-6 space-y-4 hover:border-primary/20 transition-colors"
+                data-testid={`card-audience-${i}`}
               >
-                <div className="h-10 w-10 rounded-lg bg-destructive/10 flex items-center justify-center">
-                  <p.icon className="h-5 w-5 text-destructive" />
+                <div className={`h-10 w-10 rounded-lg ${a.bg} flex items-center justify-center`}>
+                  <a.icon className={`h-5 w-5 ${a.color}`} />
                 </div>
-                <h3 className="text-base font-semibold">{p.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{p.description}</p>
+                <h3 className="text-base font-semibold font-serif">{a.title}</h3>
+                <ul className="space-y-2.5">
+                  {a.points.map((p, j) => (
+                    <li key={j} className="flex items-start gap-2 text-sm text-muted-foreground">
+                      <ChevronRight className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+                      <span>{p}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section id="questions" className="py-24 px-4 sm:px-6 bg-muted/20">
-        <div className="max-w-3xl mx-auto space-y-12">
+      {/* ── Platform Capabilities ── */}
+      <section id="platform" className="py-24 px-4 sm:px-6 bg-muted/20">
+        <div className="max-w-6xl mx-auto space-y-12">
           <div className="text-center space-y-4">
-            <h2 className="text-3xl sm:text-4xl font-serif font-bold" data-testid="text-questions-heading">
-              Every intelligent system starts with the right questions
+            <h2
+              className="text-3xl sm:text-4xl font-serif font-bold"
+              data-testid="text-platform-heading"
+            >
+              Everything you need to run the funnel — in one place
             </h2>
-            <p className="text-muted-foreground max-w-xl mx-auto">
-              Juice structures your GTM around 8 fundamental questions that define your product, your market, and
-              how they fit together.
+            <p className="text-muted-foreground max-w-2xl mx-auto">
+              Companies, contacts, deals, pipelines, campaigns, sequences, cold calling, meetings,
+              analytics, and a knowledge graph that connects all of it.
             </p>
           </div>
 
-          <div className="space-y-2">
-            {QUESTIONS.map((item, i) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {FEATURE_GROUPS.map((group) => (
               <div
-                key={i}
-                className="rounded-lg border border-border/50 bg-card/50 backdrop-blur-sm overflow-hidden"
-                data-testid={`card-question-${i}`}
+                key={group.title}
+                className="rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm p-5 space-y-4"
+                data-testid={`card-features-${group.title.toLowerCase()}`}
               >
-                <button
-                  className="w-full flex items-center gap-4 p-4 text-left hover:bg-muted/30 transition-colors"
-                  onClick={() => setExpandedQ(expandedQ === i ? null : i)}
-                  data-testid={`button-question-${i}`}
+                <h3
+                  className="text-sm font-semibold uppercase tracking-wider"
+                  style={{ color: group.color }}
                 >
-                  <span className="h-8 w-8 rounded-md bg-primary/10 flex items-center justify-center shrink-0">
-                    <span className="text-sm font-bold text-primary">{i + 1}</span>
-                  </span>
-                  <span className="flex-1 text-sm font-medium">{item.q}</span>
-                  <ChevronDown
-                    className={`h-4 w-4 text-muted-foreground transition-transform duration-200 shrink-0 ${
-                      expandedQ === i ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-                {expandedQ === i && (
-                  <div className="px-4 pb-4 pl-16">
-                    <p className="text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </div>
-                )}
+                  {group.title}
+                </h3>
+                <div className="space-y-2">
+                  {group.items.map((item) => (
+                    <div key={item.label} className="flex items-center gap-3 py-1.5">
+                      <item.icon className="h-4 w-4 text-muted-foreground shrink-0" />
+                      <span className="text-sm">{item.label}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             ))}
           </div>
 
-          <div className="text-center pt-4">
+          <div className="text-center pt-2">
             <Link href="/auth">
-              <Button variant="outline" className="gap-2" data-testid="button-questions-cta">
-                Answer these questions for your business
+              <Button className="gap-2" data-testid="button-platform-cta">
+                Explore the full platform
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
@@ -339,335 +419,237 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section id="method" className="py-24 px-4 sm:px-6">
+      {/* ── What Makes It Different ── */}
+      <section id="differentiator" className="py-24 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto space-y-16">
+          <div className="text-center space-y-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium uppercase tracking-wider">
+              <Brain className="h-3 w-3" />
+              Core differentiator
+            </div>
+            <h2
+              className="text-3xl sm:text-4xl font-serif font-bold"
+              data-testid="text-differentiator-heading"
+            >
+              A CRM that knows your product and market —<br className="hidden sm:block" />
+              not just your contacts
+            </h2>
+            <p className="text-muted-foreground max-w-2xl mx-auto">
+              Most CRMs store records. Juice builds a knowledge graph from your product definitions,
+              market research, engagement data, and competitive intelligence — then uses it
+              to make every downstream action more relevant.
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            {DIFF_ITEMS.map((item, i) => (
+              <div
+                key={i}
+                className="rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm overflow-hidden"
+                data-testid={`card-diff-${i}`}
+              >
+                <div className="p-6 grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] gap-6 items-start">
+                  <div className="space-y-2 order-2 lg:order-1">
+                    <div className="text-[10px] text-muted-foreground uppercase tracking-widest">Typical CRM</div>
+                    <p className="text-sm text-muted-foreground">{item.them}</p>
+                  </div>
+                  <div className="hidden lg:flex items-center justify-center pt-4">
+                    <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+                      <ArrowRight className="h-4 w-4 text-primary" />
+                    </div>
+                  </div>
+                  <div className="space-y-2 order-1 lg:order-3">
+                    <div className="text-[10px] text-primary uppercase tracking-widest font-medium">Juice</div>
+                    <h3 className="text-sm font-semibold">{item.title}</h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Integrations & Extensibility ── */}
+      <section id="integrations" className="py-24 px-4 sm:px-6 bg-muted/20">
         <div className="max-w-6xl mx-auto space-y-12">
           <div className="text-center space-y-4">
-            <h2 className="text-3xl sm:text-4xl font-serif font-bold" data-testid="text-method-heading">
-              A system that compounds learning at every step
+            <h2
+              className="text-3xl sm:text-4xl font-serif font-bold"
+              data-testid="text-integrations-heading"
+            >
+              Connects to everything you already use
             </h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              The playbook method takes you from product definition through market analysis, execution,
-              and continuous refinement — with a feedback loop that makes every iteration smarter.
+              Webhooks in and out, a full REST API, CSV bulk ops, and event-driven automation.
+              Juice fits into your stack — it doesn't replace it.
             </p>
           </div>
 
-          <div className="relative">
-            <div className="flex items-start justify-center gap-2 sm:gap-3 flex-wrap">
-              {FLOW_STEPS.map((step, i) => (
-                <div key={step.label} className="flex items-center gap-2 sm:gap-3">
-                  <div className="flex flex-col items-center gap-2 w-16 sm:w-20">
-                    <div
-                      className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl flex items-center justify-center border border-border/30"
-                      style={{ backgroundColor: step.color + "15", color: step.color }}
-                    >
-                      <step.icon className="h-5 w-5 sm:h-6 sm:w-6" />
-                    </div>
-                    <div className="text-center">
-                      <div className="text-xs font-semibold">{step.label}</div>
-                      <div className="text-[10px] text-muted-foreground leading-tight mt-0.5">{step.desc}</div>
-                    </div>
-                  </div>
-                  {i < FLOW_STEPS.length - 1 && (
-                    <ChevronRight className="h-4 w-4 text-muted-foreground/40 mt-1 shrink-0" />
-                  )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {INTEGRATION_ITEMS.map((item, i) => (
+              <div
+                key={i}
+                className="rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm p-5 space-y-3 hover:border-primary/20 transition-colors"
+                data-testid={`card-integration-${i}`}
+              >
+                <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <item.icon className="h-4 w-4 text-primary" />
                 </div>
-              ))}
-            </div>
-
-            <div className="mt-6 flex justify-center">
-              <div className="flex items-center gap-2 px-4 py-2 rounded-full border border-dashed border-destructive/30 bg-destructive/5 text-xs text-muted-foreground">
-                <RefreshCw className="h-3 w-3 text-destructive" />
-                Refinement feeds back into Product and Market definitions — a closed loop
+                <h3 className="text-sm font-semibold">{item.title}</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">{item.desc}</p>
               </div>
-            </div>
-          </div>
-
-          <div className="text-center pt-4">
-            <Link href="/auth">
-              <Button className="gap-2" data-testid="button-method-cta">
-                Start building your playbook
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+            ))}
           </div>
         </div>
       </section>
 
-      <section id="layers" className="py-24 px-4 sm:px-6 bg-muted/20">
-        <div className="max-w-6xl mx-auto space-y-20">
-          <div className="text-center space-y-4">
-            <h2 className="text-3xl sm:text-4xl font-serif font-bold" data-testid="text-layers-heading">
-              Three layers that make your CRM intelligent
-            </h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto">
-              Juice layers foundational knowledge, execution automation, and a graph-based intelligence backbone
-              to create a system that learns and improves.
-            </p>
-          </div>
-
-          <div className="space-y-6">
-            <div className="rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm p-8 space-y-6">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-lg bg-blue-500/10 flex items-center justify-center">
-                  <Layers className="h-5 w-5 text-blue-500" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold font-serif">Layer 1 — Foundation</h3>
-                  <p className="text-sm text-muted-foreground">Define what you sell and who you sell to</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {[
-                  { icon: Lightbulb, title: "Product Definition", desc: "Scope, modules, features, proof points, pricing models" },
-                  { icon: Crosshair, title: "Market Definition", desc: "ICP, personas, triggers, objections, competitive pricing" },
-                  { icon: LayoutGrid, title: "PMF Matrix", desc: "Brand → product → value claim mapped to ICP → persona" },
-                  { icon: PieChart, title: "Market Sizing", desc: "TAM/SAM/OSAM with assumptions and target models" },
-                ].map((item) => (
-                  <div key={item.title} className="rounded-lg border border-border/30 p-4 space-y-2">
-                    <item.icon className="h-4 w-4 text-blue-500" />
-                    <div className="text-sm font-medium">{item.title}</div>
-                    <div className="text-xs text-muted-foreground">{item.desc}</div>
-                  </div>
-                ))}
-              </div>
-              <p className="text-sm text-muted-foreground">
-                The AI agent takes the 8 strategic questions, applies them to your specific product, references uploaded
-                documents and data points, then validates assumptions against external signals — voice of customer,
-                regulatory pressures, competitive tailwinds.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm p-8 space-y-6">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-lg bg-amber-500/10 flex items-center justify-center">
-                  <Zap className="h-5 w-5 text-amber-500" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold font-serif">Layer 2 — Execution Engine</h3>
-                  <p className="text-sm text-muted-foreground">Convert strategy into targeted action</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                {[
-                  { icon: Database, label: "Databases", desc: "MECE-segmented companies and contacts" },
-                  { icon: Filter, label: "Segmentation", desc: "N-variate clustering with SQL constraints" },
-                  { icon: Pencil, label: "Content", desc: "Customization at cohort, personalization at persona" },
-                  { icon: Megaphone, label: "Campaigns", desc: "Thematic campaigns with MECE enforcement" },
-                  { icon: BarChart3, label: "Analytics", desc: "Regression against content and audience" },
-                  { icon: RefreshCw, label: "Refinement", desc: "Closed-loop feedback into every stage" },
-                ].map((item) => (
-                  <div key={item.label} className="rounded-lg border border-border/30 p-3 space-y-1.5 text-center">
-                    <item.icon className="h-4 w-4 text-amber-500 mx-auto" />
-                    <div className="text-xs font-medium">{item.label}</div>
-                    <div className="text-[10px] text-muted-foreground leading-tight">{item.desc}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="relative rounded-xl border-2 border-primary/30 bg-gradient-to-br from-primary/5 via-card/50 to-accent/5 p-8 space-y-6 overflow-hidden">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-[80px] pointer-events-none" />
-              <div className="absolute bottom-0 left-0 w-48 h-48 bg-accent/5 rounded-full blur-[60px] pointer-events-none" />
-
-              <div className="relative flex items-center gap-3">
-                <div className="h-10 w-10 rounded-lg bg-primary/20 flex items-center justify-center">
-                  <Brain className="h-5 w-5 text-primary" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-lg font-semibold font-serif">Layer 3 — Intelligence Backbone</h3>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium uppercase tracking-wider">
-                      Core Differentiator
-                    </span>
-                  </div>
-                  <p className="text-sm text-muted-foreground">The knowledge graph that makes everything intelligent</p>
-                </div>
-              </div>
-
-              <div className="relative grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Network className="h-4 w-4 text-primary" />
-                    <h4 className="text-sm font-semibold">Deterministic Ontology</h4>
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    An OWL-based ontology developed by comparing HubSpot, Salesforce, and other CRM structures.
-                    It models the complete marketing process — from classification to database ingestion, retrieval,
-                    and multi-database communication.
-                  </p>
-                </div>
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Search className="h-4 w-4 text-primary" />
-                    <h4 className="text-sm font-semibold">Pre-Analyzed Knowledge Layer</h4>
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    All Product, Market, and PMF inputs — plus company enrichment and engagement logs — are ingested
-                    into a graph database. Agents generate credible outreach, reuse proof points consistently, and
-                    improve relevance as learnings compound.
-                  </p>
-                </div>
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Target className="h-4 w-4 text-primary" />
-                    <h4 className="text-sm font-semibold">Explainable Targeting</h4>
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    The PMF matrix produces targeting rules you can trace: brand → product → value claim → ICP → persona.
-                    Debug false positives, iterate quickly, and compound learnings over time.
-                  </p>
-                </div>
-              </div>
-
-              <div className="relative mt-4 p-4 rounded-lg bg-background/50 border border-primary/20">
-                <p className="text-sm text-center text-muted-foreground italic">
-                  "HubSpot, Salesforce, and Zoho manage records. Juice manages{" "}
-                  <span className="text-primary font-medium">truth → intelligence → execution</span>{" "}
-                  across the full funnel, with deliverability protection and explainable targeting."
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="text-center">
-            <Link href="/auth">
-              <Button size="lg" className="gap-2 text-base" data-testid="button-layers-cta">
-                Experience intelligent CRM
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <section id="why" className="py-24 px-4 sm:px-6">
+      {/* ── How You'll Work In It ── */}
+      <section id="workflow" className="py-24 px-4 sm:px-6">
         <div className="max-w-5xl mx-auto space-y-12">
           <div className="text-center space-y-4">
-            <h2 className="text-3xl sm:text-4xl font-serif font-bold" data-testid="text-why-heading">
-              Why existing CRMs fall short
+            <h2
+              className="text-3xl sm:text-4xl font-serif font-bold"
+              data-testid="text-workflow-heading"
+            >
+              Five steps. One closed loop.
             </h2>
-            <p className="text-muted-foreground max-w-xl mx-auto">
-              Traditional CRMs optimize record-keeping. Juice operationalizes the knowledge that makes
-              automation reliable.
+            <p className="text-muted-foreground max-w-2xl mx-auto">
+              Define your product and market, build targeted segments, execute campaigns,
+              measure results, and refine. Every cycle compounds — the system
+              learns from what works and what doesn't.
             </p>
           </div>
 
           <div className="space-y-3">
-            {WHY_JUICE.map((item, i) => (
+            {WORKFLOW_STEPS.map((step, i) => (
               <div
                 key={i}
-                className="rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm p-5 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-center"
-                data-testid={`card-compare-${i}`}
+                className="rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm p-5 flex items-start gap-5"
+                data-testid={`card-workflow-${i}`}
               >
-                <div className="space-y-1">
-                  <div className="text-xs text-muted-foreground uppercase tracking-wider">Traditional CRM</div>
-                  <div className="text-sm text-muted-foreground">{item.traditional}</div>
+                <div
+                  className="h-10 w-10 rounded-lg flex items-center justify-center shrink-0 font-mono text-sm font-bold"
+                  style={{ backgroundColor: step.color + "15", color: step.color }}
+                >
+                  {step.num}
                 </div>
-                <div className="hidden md:flex items-center justify-center">
-                  <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
-                    <ArrowRight className="h-4 w-4 text-primary" />
-                  </div>
+                <div className="space-y-1 min-w-0">
+                  <h3 className="text-sm font-semibold">{step.title}</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
                 </div>
-                <div className="space-y-1">
-                  <div className="text-xs text-primary uppercase tracking-wider font-medium">Juice</div>
-                  <div className="text-sm font-medium">{item.juice}</div>
-                  <div className="text-xs text-muted-foreground">{item.detail}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex justify-center">
+            <div className="flex items-center gap-2 px-4 py-2 rounded-full border border-dashed border-primary/30 bg-primary/5 text-xs text-muted-foreground">
+              <RefreshCw className="h-3 w-3 text-primary" />
+              Step 5 feeds directly back into Step 1 — a closed loop that compounds learning
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Security & Trust ── */}
+      <section id="security" className="py-24 px-4 sm:px-6 bg-muted/20">
+        <div className="max-w-5xl mx-auto space-y-12">
+          <div className="text-center space-y-4">
+            <h2
+              className="text-3xl sm:text-4xl font-serif font-bold"
+              data-testid="text-security-heading"
+            >
+              Your data, properly handled
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { icon: Lock, title: "Workspace Isolation", desc: "Every workspace has its own data boundary. CRM and ontology tables are partitioned by workspace ID." },
+              { icon: Shield, title: "Role-Based Access", desc: "Admin, member, and guest roles per workspace. Invite-only membership with token-based onboarding." },
+              { icon: Database, title: "PostgreSQL-Backed", desc: "All data persisted in PostgreSQL with encrypted sessions. No ephemeral storage, no data surprises." },
+              { icon: Users, title: "Multi-Tenant Architecture", desc: "Designed for teams running multiple brands from a single account. Full data separation between workspaces." },
+            ].map((item, i) => (
+              <div
+                key={i}
+                className="rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm p-5 space-y-3"
+                data-testid={`card-security-${i}`}
+              >
+                <div className="h-9 w-9 rounded-lg bg-muted flex items-center justify-center">
+                  <item.icon className="h-4 w-4 text-muted-foreground" />
                 </div>
+                <h3 className="text-sm font-semibold">{item.title}</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">{item.desc}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section id="outcomes" className="py-24 px-4 sm:px-6 bg-muted/20">
+      {/* ── Measurable Outcomes ── */}
+      <section id="outcomes" className="py-24 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto space-y-12">
           <div className="text-center space-y-4">
-            <h2 className="text-3xl sm:text-4xl font-serif font-bold" data-testid="text-outcomes-heading">
-              What Juice creates for your team
+            <h2
+              className="text-3xl sm:text-4xl font-serif font-bold"
+              data-testid="text-outcomes-heading"
+            >
+              What changes when your CRM actually knows your business
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm p-6 space-y-4" data-testid="card-outcome-gtm">
-              <div className="h-10 w-10 rounded-lg bg-green-500/10 flex items-center justify-center">
-                <TrendingUp className="h-5 w-5 text-green-500" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            {OUTCOMES.map((item, i) => (
+              <div
+                key={i}
+                className="rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm p-6 space-y-3"
+                data-testid={`card-outcome-${i}`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                    <item.icon className="h-5 w-5 text-primary" />
+                  </div>
+                  <h3 className="text-base font-semibold font-serif">{item.metric}</h3>
+                </div>
+                <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
               </div>
-              <h3 className="text-base font-semibold font-serif">GTM Teams</h3>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li className="flex items-start gap-2">
-                  <ChevronRight className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                  Higher relevance at scale — outbound powered by a living source of truth
-                </li>
-                <li className="flex items-start gap-2">
-                  <ChevronRight className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                  Less manual prep — enrichment, vector updates, and first-touch generation automated
-                </li>
-                <li className="flex items-start gap-2">
-                  <ChevronRight className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                  Clear handoffs from first touch → calling → discovery → demo → deal
-                </li>
-              </ul>
-            </div>
-
-            <div className="rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm p-6 space-y-4" data-testid="card-outcome-leaders">
-              <div className="h-10 w-10 rounded-lg bg-purple-500/10 flex items-center justify-center">
-                <Shield className="h-5 w-5 text-purple-500" />
-              </div>
-              <h3 className="text-base font-semibold font-serif">Leaders</h3>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li className="flex items-start gap-2">
-                  <ChevronRight className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                  Scalable knowledge onboarding — load-as-developed updates keep intelligence current
-                </li>
-                <li className="flex items-start gap-2">
-                  <ChevronRight className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                  Explainable targeting you can govern — see why any account was targeted
-                </li>
-                <li className="flex items-start gap-2">
-                  <ChevronRight className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                  Accurate pipeline — deal only after intent, no phantom pipeline
-                </li>
-              </ul>
-            </div>
-
-            <div className="rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm p-6 space-y-4" data-testid="card-outcome-builders">
-              <div className="h-10 w-10 rounded-lg bg-cyan-500/10 flex items-center justify-center">
-                <Globe className="h-5 w-5 text-cyan-500" />
-              </div>
-              <h3 className="text-base font-semibold font-serif">Builders & Ops</h3>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li className="flex items-start gap-2">
-                  <ChevronRight className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                  Maintainable architecture — clear modules and predictable workflows
-                </li>
-                <li className="flex items-start gap-2">
-                  <ChevronRight className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                  Debuggability — structured data flows make failures diagnosable
-                </li>
-                <li className="flex items-start gap-2">
-                  <ChevronRight className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                  Deliverability safety built into infrastructure
-                </li>
-              </ul>
-            </div>
+            ))}
           </div>
         </div>
       </section>
 
-      <section id="cta" className="py-24 px-4 sm:px-6 relative overflow-hidden">
+      {/* ── Get Started ── */}
+      <section className="py-24 px-4 sm:px-6 relative overflow-hidden bg-muted/20">
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[400px] rounded-full bg-primary/5 blur-[150px]" />
         </div>
 
         <div className="relative max-w-3xl mx-auto text-center space-y-8">
-          <h2 className="text-3xl sm:text-4xl font-serif font-bold" data-testid="text-cta-heading">
-            Ready to make your CRM intelligent?
+          <h2
+            className="text-3xl sm:text-4xl font-serif font-bold"
+            data-testid="text-cta-heading"
+          >
+            Try it with your actual data
           </h2>
           <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-            Start with the 8 questions. Define your product and market.
-            Let the intelligence layer learn the rest.
+            Free to start. No credit card. Import your companies and contacts via CSV or API,
+            define your product and market, and see how the intelligence layer works on your real pipeline.
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-lg mx-auto text-left">
+            {[
+              "Guided onboarding checklist",
+              "CSV & API data import",
+              "Full CRM from day one",
+            ].map((item, i) => (
+              <div key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
+                <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+                {item}
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
             <Link href="/auth">
               <Button size="lg" className="text-base px-10 gap-2" data-testid="button-cta-signup">
                 Sign Up Free
@@ -683,6 +665,7 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ── Footer ── */}
       <footer className="py-8 px-4 sm:px-6 border-t border-border/30">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
@@ -690,10 +673,10 @@ export default function LandingPage() {
               <Network className="h-3.5 w-3.5 text-primary-foreground" />
             </div>
             <span className="text-sm font-semibold font-serif">Juice</span>
-            <span className="text-xs text-muted-foreground">— The Intelligent CRM</span>
+            <span className="text-xs text-muted-foreground">— B2B CRM with a knowledge graph backbone</span>
           </div>
           <div className="text-xs text-muted-foreground">
-            Built with ontology-driven intelligence.
+            Workspace isolation. Full API. No phantom pipeline.
           </div>
         </div>
       </footer>

@@ -8,7 +8,7 @@ Juice is an AI-powered B2B GTM platform for Product-Market Fit (PMF) analysis an
 
 -   **File**: `client/src/pages/LandingPage.tsx`
 -   **Route**: `/` (public, shown to all users including unauthenticated)
--   **Sections**: Hero, 5 Problems, 8 Questions (expandable), Playbook Method flow, Three Layers (Foundation/Execution/Intelligence Backbone), Why Juice vs traditional CRMs, Stakeholder Outcomes, Footer CTA
+-   **Sections**: Hero, Who It's For (3 audience cards), Platform Capabilities (feature grid: Database/Outreach/Sales Ops/Intelligence), Differentiator (knowledge graph vs flat CRMs), Integrations (webhooks/API/CSV/RSS), How It Works (5-step closed loop), Security & Trust, Measurable Outcomes, Get Started CTA
 -   **Design**: Dark theme, glass panels, gradient text, sticky nav with scroll detection, responsive
 -   **CTAs**: All link to `/auth` (login/signup page)
 -   **Routing**: Workbench moved from `/` to `/workbench`; landing page shows at `/` for all users
