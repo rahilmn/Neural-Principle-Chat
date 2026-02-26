@@ -44,6 +44,16 @@ Preferred communication style: Simple, everyday language.
 -   **Mailchimp Features**: Campaign enhancements (various types, scheduling, actions), landing pages, customer journeys with multi-step flow builders, tags system, interest groups, signup forms, detailed campaign and audience reports, connected apps integration, email domain authentication, and e-commerce integration (stores, products, orders, abandoned carts).
 -   **Sales Funnel (MQL-to-Deal)**: Structured pipeline from Marketing → Cold Calling → Meetings → Deal creation. Cold calling database with prospect qualification (manual/auto via lead score), call logging with auto-updating stats, telecaller performance tracking. Meetings database with discovery calls/demos, meeting logging, rep performance tracking. Proposal request triggers deal creation in "proposal_requested" stage. 6 dedicated tables: `coldCallProspects`, `coldCallLogs`, `telecallerPerformance`, `meetingProspects`, `meetingLogs`, `repMeetingPerformance`. OWL ontology types and predicates registered under "Sales Funnel" domain group.
 
+### Webhook & HTTP Node Integration (n8n-inspired)
+-   **Incoming Webhooks**: Receive data from external services via unique URLs (`/webhook/:path`), with auth validation (none/basic/header/HMAC), field mapping, and auto-write to linked CRM/ontology tables.
+-   **Outgoing HTTP Nodes**: Send data to external URLs when CRM events happen (created/updated/deleted), with retry policies, custom headers, body templates with variable interpolation, HMAC signing.
+-   **Table Registry**: `webhookTableRegistry` maps 30+ CRM/ontology tables (companies, contacts, deals, leads, etc.) with categories, available events, and sample fields for the UI field mapper.
+-   **Event Dispatcher**: `dispatchCrmEvent()` fires outgoing webhooks when CRM records are created/updated/deleted (wired into companies, contacts, deals routes).
+-   **Delivery Tracking**: Full delivery history with request/response details, duration, retry count, and manual retry capability.
+-   **Tables**: `webhooks` (extended with direction, path, authType, authConfig, fieldMapping, bodyTemplate, retryPolicy, workspaceId), `webhookDeliveries` (extended with direction, requestHeaders, requestBody, duration, retryCount), `webhookTableRegistry`.
+-   **Key Files**: `server/webhook-engine.ts` (engine), `client/src/pages/crm/WebhooksPage.tsx` (frontend).
+-   **Routes**: `/api/webhooks` (CRUD), `/api/webhooks/:id/test`, `/api/webhooks/:id/retry/:deliveryId`, `/api/webhook-tables`, `/api/webhook-tables/:tableName/fields`, `/webhook/:path` (incoming receiver).
+
 ### RSS News Feed System
 -   User-managed RSS feed fetching, auto-ingestion, and deduplication.
 -   Automatic processing via a ReACT ingestion agent and CRM company auto-creation.

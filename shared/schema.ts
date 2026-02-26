@@ -2320,13 +2320,30 @@ export type CreateCustomActivityTypeRequest = z.infer<typeof insertCustomActivit
 // =========================
 export const webhooks = pgTable("webhooks", {
   id: serial("id").primaryKey(),
-  url: text("url").notNull(),
-  events: text("events").array().notNull(),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  name: text("name").notNull(),
+  description: text("description"),
+  direction: text("direction").notNull().default("outgoing"),
+  url: text("url"),
+  path: text("path").unique(),
+  httpMethod: text("http_method").default("POST").notNull(),
+  events: text("events").array(),
   secret: text("secret"),
+  authType: text("auth_type").default("none").notNull(),
+  authConfig: jsonb("auth_config").$type<Record<string, unknown>>(),
+  responseMode: text("response_mode").default("immediately").notNull(),
+  targetTable: text("target_table"),
+  fieldMapping: jsonb("field_mapping").$type<Record<string, string>>(),
+  headers: jsonb("headers").$type<Record<string, string>>(),
+  queryParams: jsonb("query_params").$type<Record<string, string>>(),
+  bodyTemplate: text("body_template"),
+  retryPolicy: jsonb("retry_policy").$type<{ maxRetries: number; retryInterval: number; backoffMultiplier: number }>(),
+  rateLimitPerMinute: integer("rate_limit_per_minute"),
   isActive: boolean("is_active").default(true).notNull(),
   lastTriggeredAt: timestamp("last_triggered_at"),
   failCount: integer("fail_count").default(0).notNull(),
   graphNodeIri: text("graph_node_iri"),
+  createdBy: varchar("created_by").references(() => users.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 export const insertWebhookSchema = createInsertSchema(webhooks).omit({ id: true, createdAt: true });
@@ -2336,16 +2353,33 @@ export type CreateWebhookRequest = z.infer<typeof insertWebhookSchema>;
 export const webhookDeliveries = pgTable("webhook_deliveries", {
   id: serial("id").primaryKey(),
   webhookId: integer("webhook_id").references(() => webhooks.id).notNull(),
+  direction: text("direction").default("outgoing").notNull(),
   event: text("event").notNull(),
   payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+  requestHeaders: jsonb("request_headers").$type<Record<string, string>>(),
+  requestBody: jsonb("request_body").$type<Record<string, unknown>>(),
   responseStatus: integer("response_status"),
   responseBody: text("response_body"),
+  duration: integer("duration"),
+  retryCount: integer("retry_count").default(0),
   deliveredAt: timestamp("delivered_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   success: boolean("success").default(false),
 });
 export const insertWebhookDeliverySchema = createInsertSchema(webhookDeliveries).omit({ id: true });
 export type WebhookDelivery = typeof webhookDeliveries.$inferSelect;
 export type CreateWebhookDeliveryRequest = z.infer<typeof insertWebhookDeliverySchema>;
+
+export const webhookTableRegistry = pgTable("webhook_table_registry", {
+  id: serial("id").primaryKey(),
+  tableName: text("table_name").unique().notNull(),
+  displayName: text("display_name").notNull(),
+  category: text("category").notNull(),
+  availableEvents: text("available_events").array().notNull(),
+  sampleFields: jsonb("sample_fields").$type<Array<{ name: string; type: string }>>().notNull(),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertWebhookTableRegistrySchema = createInsertSchema(webhookTableRegistry).omit({ id: true, createdAt: true });
+export type WebhookTableRegistryEntry = typeof webhookTableRegistry.$inferSelect;
 
 // =========================
 // Pipedrive: Custom Reports & Dashboards

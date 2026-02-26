@@ -74,6 +74,7 @@ import passport from "passport";
 import { hashPassword, requireAuth, requireWorkspaceMember, requireWorkspaceRole } from "./auth";
 import { runIngestionAgent } from "./ingestion-agent";
 import { fetchAllFeeds, embedNewArticles, fetchAndEmbed, getFeedStatus, startPeriodicFetch, seedDefaultFeeds } from "./rss-feed";
+import { handleIncomingWebhook, fireWebhook, dispatchCrmEvent, seedTableRegistry, refreshTableWhitelist } from "./webhook-engine";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -949,6 +950,7 @@ INSTRUCTIONS:
       try {
         await storage.createNode({ iri, label: input.name, type: "Company", description: `${input.industry || ""} company${input.hqCountry ? ` in ${input.hqCountry}` : ""}`.trim(), domainModule: "pw-core", data: { companyId: company.id } });
       } catch { /* graph node may already exist */ }
+      dispatchCrmEvent("companies", "created", company).catch(() => {});
       res.status(201).json(company);
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
@@ -961,11 +963,13 @@ INSTRUCTIONS:
     const existing = await storage.getCompany(id);
     if (!existing) return res.status(404).json({ message: "Company not found" });
     const updated = await storage.updateCompany(id, req.body);
+    dispatchCrmEvent("companies", "updated", updated).catch(() => {});
     res.json(updated);
   });
 
   app.delete("/api/companies/:id", async (req, res) => {
     const id = Number(req.params.id);
+    dispatchCrmEvent("companies", "deleted", { id }).catch(() => {});
     await storage.deleteCompany(id);
     res.status(204).send();
   });
@@ -1010,6 +1014,7 @@ INSTRUCTIONS:
           }
         }
       } catch { /* ignore */ }
+      dispatchCrmEvent("contacts", "created", contact).catch(() => {});
       res.status(201).json(contact);
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
@@ -1059,6 +1064,7 @@ INSTRUCTIONS:
           }
         }
       } catch { /* ignore */ }
+      dispatchCrmEvent("deals", "created", deal).catch(() => {});
       res.status(201).json(deal);
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
@@ -1456,6 +1462,7 @@ INSTRUCTIONS:
 
   seedDefaultFeeds().catch(err => console.error("[RSS] Failed to seed default feeds:", err?.message));
   startPeriodicFetch(60);
+  seedTableRegistry().then(() => refreshTableWhitelist()).catch(err => console.error("[WEBHOOK] Failed to seed table registry:", err?.message));
 
   // ==================== CRM: Activities ====================
   app.get("/api/activities", async (req, res) => {
@@ -3832,38 +3839,94 @@ INSTRUCTIONS:
     res.json(updated);
   });
 
-  // ==================== Pipedrive: Webhooks ====================
-  app.get("/api/webhooks", async (req, res) => {
+  // ==================== Webhooks & HTTP Nodes ====================
+  app.all("/webhook/:path", handleIncomingWebhook);
+
+  app.get("/api/webhooks", requireAuth, async (req, res) => {
+    const workspaceId = Number(req.query.workspaceId);
+    if (workspaceId) {
+      const result = await storage.listWebhooksByWorkspace(workspaceId);
+      return res.json(result);
+    }
     const result = await storage.listWebhooks();
     res.json(result);
   });
 
-  app.get("/api/webhooks/:id", async (req, res) => {
+  app.get("/api/webhooks/:id", requireAuth, async (req, res) => {
     const webhook = await storage.getWebhook(Number(req.params.id));
     if (!webhook) return res.status(404).json({ message: "Not found" });
     res.json(webhook);
   });
 
-  app.post("/api/webhooks", async (req, res) => {
-    const iri = `urn:pw:Webhook:${crypto.randomBytes(8).toString("hex")}`;
-    const webhook = await storage.createWebhook({ ...req.body, graphNodeIri: iri });
-    await storage.createNode({ iri, label: `Webhook: ${webhook.url}`, type: "Webhook", description: `Events: ${webhook.events?.join(", ")}`, domainModule: "pw-crm", data: { webhookId: webhook.id } });
-    res.status(201).json(webhook);
+  app.post("/api/webhooks", requireAuth, async (req, res) => {
+    try {
+      const iri = `urn:pw:Webhook:${crypto.randomBytes(8).toString("hex")}`;
+      const data: any = { ...req.body, graphNodeIri: iri, createdBy: (req.user as any)?.id };
+      if (data.direction === "incoming" && !data.path) {
+        data.path = crypto.randomBytes(16).toString("hex");
+      }
+      const webhook = await storage.createWebhook(data);
+      await storage.createNode({ iri, label: `Webhook: ${webhook.name || webhook.url}`, type: "Webhook", description: `${webhook.direction} - Events: ${webhook.events?.join(", ")}`, domainModule: "pw-crm", data: { webhookId: webhook.id } });
+      res.status(201).json(webhook);
+    } catch (err: any) {
+      console.error("[WEBHOOK] Create error:", err.message);
+      res.status(500).json({ message: err.message });
+    }
   });
 
-  app.patch("/api/webhooks/:id", async (req, res) => {
+  app.patch("/api/webhooks/:id", requireAuth, async (req, res) => {
     const webhook = await storage.updateWebhook(Number(req.params.id), req.body);
     res.json(webhook);
   });
 
-  app.delete("/api/webhooks/:id", async (req, res) => {
+  app.delete("/api/webhooks/:id", requireAuth, async (req, res) => {
     await storage.deleteWebhook(Number(req.params.id));
     res.status(204).end();
   });
 
-  app.get("/api/webhooks/:id/deliveries", async (req, res) => {
+  app.get("/api/webhooks/:id/deliveries", requireAuth, async (req, res) => {
     const deliveries = await storage.listWebhookDeliveries(Number(req.params.id));
     res.json(deliveries);
+  });
+
+  app.post("/api/webhooks/:id/test", requireAuth, async (req, res) => {
+    try {
+      const webhook = await storage.getWebhook(Number(req.params.id));
+      if (!webhook) return res.status(404).json({ message: "Not found" });
+      if (webhook.direction === "incoming") {
+        return res.json({ message: "Incoming webhooks are tested by sending data to their URL", url: `/webhook/${webhook.path}` });
+      }
+      const samplePayload = req.body.payload || { test: true, timestamp: new Date().toISOString(), message: "Test webhook from Powerweave" };
+      await fireWebhook(webhook.id, "test", samplePayload);
+      res.json({ message: "Test webhook fired", webhookId: webhook.id });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/webhooks/:id/retry/:deliveryId", requireAuth, async (req, res) => {
+    try {
+      const webhook = await storage.getWebhook(Number(req.params.id));
+      if (!webhook) return res.status(404).json({ message: "Not found" });
+      const deliveries = await storage.listWebhookDeliveries(webhook.id);
+      const delivery = deliveries.find((d: any) => d.id === Number(req.params.deliveryId));
+      if (!delivery) return res.status(404).json({ message: "Delivery not found" });
+      await fireWebhook(webhook.id, delivery.event, delivery.payload || {});
+      res.json({ message: "Retry initiated" });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get("/api/webhook-tables", requireAuth, async (_req, res) => {
+    const tables = await storage.listTableRegistry();
+    res.json(tables);
+  });
+
+  app.get("/api/webhook-tables/:tableName/fields", requireAuth, async (req, res) => {
+    const entry = await storage.getTableRegistry(req.params.tableName);
+    if (!entry) return res.status(404).json({ message: "Table not found in registry" });
+    res.json(entry);
   });
 
   // ==================== Pipedrive: Custom Reports ====================

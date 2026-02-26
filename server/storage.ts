@@ -25,7 +25,7 @@ import {
   dealStageHistory, cacheDedupCandidates, users,
   savedSearches, contactLists, contactListMembers, emailMessages, callRecords,
   leads, activityReminders, fileAttachments, bookings, salesGoals,
-  customActivityTypes, webhooks, webhookDeliveries, customReports, dashboards,
+  customActivityTypes, webhooks, webhookDeliveries, webhookTableRegistry, customReports, dashboards,
   landingPages, customerJourneys, journeySteps, tags, contactTags,
   interestGroups, contactGroups, signupForms, connectedApps,
   ecommerceStores, ecommerceProducts, ecommerceOrders, abandonedCarts,
@@ -384,13 +384,21 @@ export interface IStorage {
   deleteCustomActivityType(id: number): Promise<void>;
 
   listWebhooks(): Promise<any[]>;
+  listWebhooksByWorkspace(workspaceId: number): Promise<any[]>;
   getWebhook(id: number): Promise<any | undefined>;
+  getWebhookByPath(path: string): Promise<any | undefined>;
   createWebhook(input: any): Promise<any>;
   updateWebhook(id: number, updates: any): Promise<any>;
   deleteWebhook(id: number): Promise<void>;
 
   listWebhookDeliveries(webhookId: number): Promise<any[]>;
   createWebhookDelivery(input: any): Promise<any>;
+
+  listTableRegistry(): Promise<any[]>;
+  getTableRegistry(tableName: string): Promise<any | undefined>;
+  upsertTableRegistry(entry: any): Promise<any>;
+
+  getWebhooksByTableAndEvent(tableName: string, event: string): Promise<any[]>;
 
   listCustomReports(): Promise<any[]>;
   getCustomReport(id: number): Promise<any | undefined>;
@@ -1369,8 +1377,15 @@ export class DatabaseStorage implements IStorage {
   async listWebhooks(): Promise<any[]> {
     return await db.select().from(webhooks).orderBy(desc(webhooks.createdAt));
   }
+  async listWebhooksByWorkspace(workspaceId: number): Promise<any[]> {
+    return await db.select().from(webhooks).where(eq(webhooks.workspaceId, workspaceId)).orderBy(desc(webhooks.createdAt));
+  }
   async getWebhook(id: number): Promise<any | undefined> {
     const [row] = await db.select().from(webhooks).where(eq(webhooks.id, id));
+    return row;
+  }
+  async getWebhookByPath(path: string): Promise<any | undefined> {
+    const [row] = await db.select().from(webhooks).where(and(eq(webhooks.path, path), eq(webhooks.isActive, true)));
     return row;
   }
   async createWebhook(input: any): Promise<any> {
@@ -1391,6 +1406,34 @@ export class DatabaseStorage implements IStorage {
   async createWebhookDelivery(input: any): Promise<any> {
     const [row] = await db.insert(webhookDeliveries).values(input).returning();
     return row;
+  }
+
+  async listTableRegistry(): Promise<any[]> {
+    return await db.select().from(webhookTableRegistry).orderBy(webhookTableRegistry.category, webhookTableRegistry.displayName);
+  }
+  async getTableRegistry(tableName: string): Promise<any | undefined> {
+    const [row] = await db.select().from(webhookTableRegistry).where(eq(webhookTableRegistry.tableName, tableName));
+    return row;
+  }
+  async upsertTableRegistry(entry: any): Promise<any> {
+    const existing = await this.getTableRegistry(entry.tableName);
+    if (existing) {
+      const [row] = await db.update(webhookTableRegistry).set(entry).where(eq(webhookTableRegistry.tableName, entry.tableName)).returning();
+      return row;
+    }
+    const [row] = await db.insert(webhookTableRegistry).values(entry).returning();
+    return row;
+  }
+
+  async getWebhooksByTableAndEvent(tableName: string, event: string): Promise<any[]> {
+    const all = await db.select().from(webhooks).where(
+      and(
+        eq(webhooks.isActive, true),
+        eq(webhooks.direction, "outgoing"),
+        eq(webhooks.targetTable, tableName),
+      )
+    );
+    return all.filter(w => w.events && w.events.includes(event));
   }
 
   async listCustomReports(): Promise<any[]> {

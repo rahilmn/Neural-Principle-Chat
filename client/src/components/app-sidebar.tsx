@@ -37,6 +37,7 @@ import {
   Tags,
   Phone,
   Video,
+  Webhook,
 } from "lucide-react";
 import {
   Sidebar,
@@ -97,6 +98,10 @@ const analyticsItems = [
 const serviceItems = [
   { title: "Support Tickets", url: "/crm/support-tickets", icon: LifeBuoy },
   { title: "Customer Health", url: "/crm/customer-health", icon: HeartPulse },
+];
+
+const integrationsItems = [
+  { title: "Webhooks", url: "/crm/webhooks", icon: Webhook },
 ];
 
 const systemItems = [
@@ -182,6 +187,15 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {renderItems(serviceItems)}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Integrations</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {renderItems(integrationsItems)}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

@@ -47,6 +47,7 @@ import JourneysPage from "@/pages/crm/JourneysPage";
 import TagsPage from "@/pages/crm/TagsPage";
 import ColdCallingPage from "@/pages/crm/ColdCallingPage";
 import MeetingsPage from "@/pages/crm/MeetingsPage";
+import WebhooksPage from "@/pages/crm/WebhooksPage";
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType<any> }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -104,6 +105,7 @@ function AppRouter() {
       <Route path="/crm/tags">{() => <ProtectedRoute component={TagsPage} />}</Route>
       <Route path="/crm/cold-calling">{() => <ProtectedRoute component={ColdCallingPage} />}</Route>
       <Route path="/crm/meetings">{() => <ProtectedRoute component={MeetingsPage} />}</Route>
+      <Route path="/crm/webhooks">{() => <ProtectedRoute component={WebhooksPage} />}</Route>
       <Route component={NotFound} />
     </Switch>
   );
