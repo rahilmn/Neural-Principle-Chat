@@ -55,12 +55,15 @@ export function setupAuth(app: Express): void {
       { usernameField: "email", passwordField: "password" },
       async (email, password, done) => {
         try {
-          const user = await storage.getUserByEmail(email);
-          if (!user) return done(null, false, { message: "Invalid email or password" });
+          const isEmail = email.includes("@");
+          const user = isEmail
+            ? await storage.getUserByEmail(email)
+            : await storage.getUserByUsername(email);
+          if (!user) return done(null, false, { message: "Invalid credentials" });
           if (!user.password) return done(null, false, { message: "This account uses Google sign-in" });
           if (!user.isActive) return done(null, false, { message: "Account is deactivated" });
           const valid = await verifyPassword(password, user.password);
-          if (!valid) return done(null, false, { message: "Invalid email or password" });
+          if (!valid) return done(null, false, { message: "Invalid credentials" });
           return done(null, {
             id: user.id,
             email: user.email,

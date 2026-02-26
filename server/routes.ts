@@ -75,6 +75,7 @@ import { hashPassword, requireAuth, getActiveWorkspaceId, requireWorkspaceMember
 import { runIngestionAgent } from "./ingestion-agent";
 import { fetchAllFeeds, embedNewArticles, fetchAndEmbed, getFeedStatus, startPeriodicFetch, seedDefaultFeeds } from "./rss-feed";
 import { handleIncomingWebhook, fireWebhook, dispatchCrmEvent, seedTableRegistry, refreshTableWhitelist } from "./webhook-engine";
+import { seedQAUsers } from "./seed-qa-users";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -304,6 +305,7 @@ async function llmDescribeImage(base64Data: string): Promise<string> {
 
 export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
   await seedIfEmpty();
+  await seedQAUsers();
 
   // ==================== Auth Routes (public) ====================
   app.post("/api/auth/signup", async (req, res) => {

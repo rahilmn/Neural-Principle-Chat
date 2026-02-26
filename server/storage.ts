@@ -493,6 +493,7 @@ export interface IStorage {
 
   getUserById(id: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
+  getUserByUsername(username: string): Promise<User | undefined>;
   getUserByGoogleId(googleId: string): Promise<User | undefined>;
   createAuthUser(data: { email: string; password?: string | null; displayName?: string | null; authProvider?: string; googleId?: string | null; avatarUrl?: string | null }): Promise<User>;
   updateAuthUser(id: string, data: Partial<User>): Promise<User>;
@@ -1974,6 +1975,10 @@ export class DatabaseStorage implements IStorage {
   }
   async getUserByEmail(email: string): Promise<User | undefined> {
     const [row] = await db.select().from(users).where(eq(users.email, email));
+    return row;
+  }
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [row] = await db.select().from(users).where(eq(users.username, username));
     return row;
   }
   async getUserByGoogleId(googleId: string): Promise<User | undefined> {

@@ -166,10 +166,10 @@ export default function AuthPage() {
 
             {(mode === "login" || mode === "signup" || mode === "otp-send") && (
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{mode === "login" ? "Email or username" : "Email"}</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input id="email" type="email" placeholder="user@domain.com" value={email} onChange={(e) => setEmail(e.target.value)} required className="pl-10" data-testid="input-email" />
+                  <Input id="email" type={mode === "login" ? "text" : "email"} placeholder={mode === "login" ? "user@domain.com or username" : "user@domain.com"} value={email} onChange={(e) => setEmail(e.target.value)} required className="pl-10" data-testid="input-email" />
                 </div>
               </div>
             )}

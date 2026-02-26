@@ -39,6 +39,21 @@ The platform utilizes a dark-mode-first design with a consistent aesthetic based
 -   **OWL Ingestion Agent**: A ReACT (Reason + Act) framework agent for ontology ingestion, including entity extraction, relationship building, data property validation, statement versioning, temporal reasoning, SWRL rule evaluation, and database write-back.
 -   **AI Integration**: Utilizes OpenAI API (GPT-4.1) for chat completions, text parsing, ingestion, qualification, and enrichment, including web search capabilities.
 
+## QA / Testing Accounts
+
+Six pre-seeded test accounts with username-based login (no email needed). Each has its own isolated workspace (separate tenant). The seed runs idempotently on every server start via `server/seed-qa-users.ts`.
+
+| Username | Password | Workspace |
+|---|---|---|
+| raphael | yodagoesskinnydipping | Raphael's Workspace |
+| michaelangelo | yodagoesskinnydipping | Michaelangelo's Workspace |
+| donatello | yodagoesskinnydipping | Donatello's Workspace |
+| leonardo | yodagoesskinnydipping | Leonardo's Workspace |
+| powerweave | yodagoesskinnydipping | Powerweave's Workspace |
+| skunkworks | yodagoesskinnydipping | Skunkworks's Workspace |
+
+Login supports both email and username in the same field. The auth page label changes to "Email or username" on the login form.
+
 ## External Dependencies
 
 -   **Database**: PostgreSQL (primary data store), `connect-pg-simple` (session storage), Drizzle Kit (migrations).
