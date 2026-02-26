@@ -218,11 +218,11 @@ export default function CalendarPage() {
   }, [selectedDay, activities]);
 
   return (
-    <div className="flex flex-col h-full" data-testid="page-calendar">
+    <div className="h-full overflow-auto flex flex-col" data-testid="page-calendar">
       <div className="flex items-center justify-between gap-2 p-4 border-b flex-wrap">
         <div className="flex items-center gap-2 flex-wrap">
           <Calendar className="h-5 w-5 text-muted-foreground" />
-          <h1 className="text-lg font-semibold" data-testid="text-calendar-title">
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-calendar-title">
             Calendar
           </h1>
         </div>

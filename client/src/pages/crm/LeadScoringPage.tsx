@@ -112,7 +112,7 @@ export default function LeadScoringPage() {
     <div className="p-6 space-y-6 overflow-auto h-full">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-semibold" data-testid="text-page-title">Lead Scoring</h1>
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-page-title">Lead Scoring</h1>
           <p className="text-sm text-muted-foreground">Configure scoring events and qualification thresholds</p>
         </div>
         <Button

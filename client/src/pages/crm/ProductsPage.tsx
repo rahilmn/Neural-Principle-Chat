@@ -156,7 +156,7 @@ export default function ProductsPage() {
 
   if (productsLoading) {
     return (
-      <div className="p-6 space-y-4">
+      <div className="h-full overflow-auto p-6 space-y-4">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-32 w-full" />
         <Skeleton className="h-32 w-full" />
@@ -165,11 +165,11 @@ export default function ProductsPage() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="h-full overflow-auto p-6 space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
           <Package className="h-6 w-6 text-muted-foreground" />
-          <h1 className="text-2xl font-semibold" data-testid="text-products-title">Products & Pricing</h1>
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-products-title">Products & Pricing</h1>
         </div>
       </div>
 

@@ -41,7 +41,7 @@ export default function RefinementPage() {
   const { activeBrand } = useBrand();
 
   return (
-    <div className="h-full overflow-auto p-6 space-y-6">
+    <div className="h-full overflow-auto p-4 space-y-4">
       <Card data-testid="refinement-header">
         <CardHeader>
           <div className="flex items-center gap-2 flex-wrap">

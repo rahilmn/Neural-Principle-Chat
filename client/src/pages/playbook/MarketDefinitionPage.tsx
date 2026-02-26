@@ -77,9 +77,9 @@ export default function MarketDefinitionPage() {
   };
 
   return (
-    <div className="h-full overflow-auto p-6 space-y-6">
+    <div className="h-full overflow-auto p-4 space-y-4">
       <div data-testid="header-market-definition">
-        <h1 className="text-3xl font-bold" data-testid="text-brand-name">
+        <h1 className="text-2xl font-bold font-heading" data-testid="text-brand-name">
           {activeBrand.name} &mdash; Market Definition
         </h1>
         <p className="text-muted-foreground mt-1">

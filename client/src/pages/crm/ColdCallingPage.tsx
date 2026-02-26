@@ -1017,9 +1017,9 @@ export default function ColdCallingPage() {
   const [activeTab, setActiveTab] = useState("prospects");
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="h-full overflow-auto p-6 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold" data-testid="text-cold-calling-title">Cold Calling</h1>
+        <h1 className="text-2xl font-bold font-heading" data-testid="text-cold-calling-title">Cold Calling</h1>
         <p className="text-muted-foreground text-sm">Manage cold call prospects, log calls, and track telecaller performance</p>
       </div>
 

@@ -997,7 +997,7 @@ function ContactDetailView({ contactId }: { contactId: number }) {
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap">
           <Button variant="ghost" size="sm" onClick={() => navigate("/crm/contacts")} data-testid="button-back-to-contacts"><ArrowLeft className="h-4 w-4 mr-1" />Back</Button>
-          <h1 className="text-lg font-semibold" data-testid="text-contact-detail-name">{contact.name}</h1>
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-contact-detail-name">{contact.name}</h1>
           {contact.lifecycleStage && <Badge className={lifecycleColors[contact.lifecycleStage] || ""} data-testid="badge-lifecycle-stage">{contact.lifecycleStage}</Badge>}
           {contact.leadScore != null && contact.leadScore > 0 && <Badge variant="outline" data-testid="badge-lead-score">Score: {contact.leadScore}</Badge>}
         </div>
@@ -1364,7 +1364,7 @@ export default function ContactsPage() {
     <div className="p-4 space-y-4 h-full overflow-auto">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div>
-          <h1 className="text-lg font-semibold" data-testid="text-page-title">Contacts</h1>
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-page-title">Contacts</h1>
           <p className="text-sm text-muted-foreground" data-testid="text-contact-count">{contacts.length} total{activeFilterCount > 0 ? ` (${filtered.length} filtered)` : ""}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">

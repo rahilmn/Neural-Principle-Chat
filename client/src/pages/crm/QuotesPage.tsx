@@ -172,12 +172,12 @@ export default function QuotesPage() {
     const contactName = contacts?.find((c) => c.id === selectedQuote.contactId)?.name;
 
     return (
-      <div className="p-6 space-y-6">
+      <div className="h-full overflow-auto p-6 space-y-6">
         <div className="flex items-center gap-3 flex-wrap">
           <Button variant="ghost" size="icon" onClick={() => setSelectedQuoteId(null)} data-testid="button-back-quotes">
             <ArrowLeft className="h-4 w-4" />
           </Button>
-          <h1 className="text-2xl font-semibold" data-testid="text-quote-title">{selectedQuote.title}</h1>
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-quote-title">{selectedQuote.title}</h1>
           <Badge className={statusBadgeVariant(selectedQuote.status)} data-testid="badge-quote-status">
             {selectedQuote.status}
           </Badge>
@@ -335,7 +335,7 @@ export default function QuotesPage() {
 
   if (quotesLoading) {
     return (
-      <div className="p-6 space-y-4">
+      <div className="h-full overflow-auto p-6 space-y-4">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-24 w-full" />
         <Skeleton className="h-24 w-full" />
@@ -344,11 +344,11 @@ export default function QuotesPage() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="h-full overflow-auto p-6 space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
           <FileText className="h-6 w-6 text-muted-foreground" />
-          <h1 className="text-2xl font-semibold" data-testid="text-quotes-title">Quotes</h1>
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-quotes-title">Quotes</h1>
         </div>
         <Button onClick={() => setCreateDialogOpen(true)} data-testid="button-create-quote">
           <Plus className="h-4 w-4 mr-1" />

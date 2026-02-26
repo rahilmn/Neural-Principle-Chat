@@ -646,9 +646,9 @@ export default function EcommercePage() {
   const [tab, setTab] = useState("stores");
 
   return (
-    <div className="p-6 space-y-6 overflow-y-auto h-full">
+    <div className="h-full overflow-auto p-6 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold" data-testid="text-ecommerce-title">E-commerce</h1>
+        <h1 className="text-2xl font-bold font-heading" data-testid="text-ecommerce-title">E-commerce</h1>
         <p className="text-muted-foreground text-sm">Manage stores, products, orders, and abandoned carts</p>
       </div>
 

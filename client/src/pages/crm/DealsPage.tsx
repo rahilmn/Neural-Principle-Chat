@@ -656,7 +656,7 @@ function DealDetailView({ dealId }: { dealId: number }) {
         <Button variant="ghost" onClick={() => navigate("/crm/deals")} data-testid="button-back-deals">
           <ArrowLeft className="h-4 w-4 mr-1" /> Back
         </Button>
-        <h1 className="text-lg font-semibold flex-1" data-testid="text-deal-detail-title">{deal.title}</h1>
+        <h1 className="text-2xl font-bold font-heading flex-1" data-testid="text-deal-detail-title">{deal.title}</h1>
         <Badge className={`${STAGE_COLORS[deal.stage] || ""}`}>
           {formatStage(deal.stage)}
         </Badge>
@@ -1455,7 +1455,7 @@ function DealsListPage({
     <div className="p-4 space-y-4 h-full overflow-auto">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div>
-          <h1 className="text-lg font-semibold" data-testid="text-page-title">Deals</h1>
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-page-title">Deals</h1>
           <p className="text-sm text-muted-foreground" data-testid="text-deal-count">{deals.length} total</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">

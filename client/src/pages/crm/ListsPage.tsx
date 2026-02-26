@@ -238,10 +238,10 @@ export default function ListsPage() {
   );
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="h-full overflow-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold" data-testid="text-lists-title">Contact Lists</h1>
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-lists-title">Contact Lists</h1>
           <p className="text-muted-foreground text-sm">{lists.length} lists</p>
         </div>
         <CreateListDialog onCreated={() => {}} />

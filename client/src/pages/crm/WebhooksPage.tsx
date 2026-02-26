@@ -570,10 +570,10 @@ export default function WebhooksPage() {
   };
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
+    <div className="h-full overflow-auto p-6 max-w-6xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold" data-testid="text-page-title">Webhooks & HTTP Nodes</h1>
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-page-title">Webhooks & HTTP Nodes</h1>
           <p className="text-muted-foreground text-sm mt-1">Connect external services with incoming webhooks and outgoing HTTP requests</p>
         </div>
       </div>

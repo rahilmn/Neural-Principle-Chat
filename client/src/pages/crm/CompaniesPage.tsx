@@ -1073,7 +1073,7 @@ function CompanyDetailView({ companyId }: { companyId: number }) {
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-lg font-semibold" data-testid="text-company-detail-name">{company.name}</h1>
+            <h1 className="text-2xl font-bold font-heading" data-testid="text-company-detail-name">{company.name}</h1>
             {company.accountScore != null && (
               <Badge variant="secondary" data-testid="badge-account-score">
                 <Star className="h-3 w-3 mr-0.5" />
@@ -1631,7 +1631,7 @@ function CompanyListView() {
     <div className="p-4 space-y-4 h-full overflow-auto">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div>
-          <h1 className="text-lg font-semibold" data-testid="text-page-title">Companies</h1>
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-page-title">Companies</h1>
           <p className="text-sm text-muted-foreground" data-testid="text-company-count">{companies.length} total</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">

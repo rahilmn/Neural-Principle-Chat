@@ -198,10 +198,10 @@ export default function TagsPage() {
   });
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="h-full overflow-auto p-6 space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold" data-testid="text-tags-title">Tags</h1>
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-tags-title">Tags</h1>
           <p className="text-muted-foreground text-sm">{filtered.length} tag{filtered.length !== 1 ? "s" : ""}</p>
         </div>
         <CreateTagDialog />

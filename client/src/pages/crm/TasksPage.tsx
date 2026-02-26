@@ -77,10 +77,10 @@ export default function TasksPage() {
   const pendingTasks = tasks.filter(t => !t.completedAt);
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="h-full overflow-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold" data-testid="text-tasks-title">Task Inbox</h1>
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-tasks-title">Task Inbox</h1>
           <p className="text-muted-foreground text-sm">{pendingTasks.length} pending tasks</p>
         </div>
         {pendingTasks.length > 0 && (

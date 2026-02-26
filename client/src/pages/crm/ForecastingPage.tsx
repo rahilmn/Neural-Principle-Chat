@@ -117,7 +117,7 @@ export default function ForecastingPage() {
 
   if (isLoading) {
     return (
-      <div className="p-6 space-y-6">
+      <div className="h-full overflow-auto p-6 space-y-6">
         <Skeleton className="h-8 w-64" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
@@ -130,11 +130,11 @@ export default function ForecastingPage() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="h-full overflow-auto p-6 space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-2">
           <BarChart3 className="h-6 w-6 text-muted-foreground" />
-          <h1 className="text-2xl font-bold" data-testid="text-forecasting-title">Sales Forecasting</h1>
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-forecasting-title">Sales Forecasting</h1>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <Calendar className="h-4 w-4 text-muted-foreground" />

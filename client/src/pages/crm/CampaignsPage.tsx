@@ -460,7 +460,7 @@ export default function CampaignsPage() {
     <div className="p-4 space-y-4 h-full overflow-auto">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div>
-          <h1 className="text-lg font-semibold" data-testid="text-page-title">Campaigns</h1>
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-page-title">Campaigns</h1>
           <p className="text-sm text-muted-foreground" data-testid="text-campaign-count">{campaigns.length} total</p>
         </div>
         <CreateCampaignDialog onCreated={() => {}} />

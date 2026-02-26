@@ -245,7 +245,7 @@ export default function SupportTicketsPage() {
     <div className="p-4 space-y-4 h-full overflow-auto">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div>
-          <h1 className="text-lg font-semibold" data-testid="text-page-title">Support Tickets</h1>
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-page-title">Support Tickets</h1>
           <p className="text-sm text-muted-foreground" data-testid="text-ticket-count">{tickets.length} total</p>
         </div>
         <CreateTicketDialog onCreated={() => {}} />

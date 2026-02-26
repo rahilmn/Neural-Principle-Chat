@@ -145,7 +145,7 @@ export default function PipelinesPage() {
     <div className="p-4 space-y-4 h-full overflow-auto">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div>
-          <h1 className="text-lg font-semibold" data-testid="text-page-title">Pipelines</h1>
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-page-title">Pipelines</h1>
           <p className="text-sm text-muted-foreground" data-testid="text-pipeline-count">{pipelines.length} total</p>
         </div>
         <CreatePipelineDialog onCreated={() => {}} />

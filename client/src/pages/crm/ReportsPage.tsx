@@ -241,7 +241,7 @@ export default function ReportsPage() {
   if (viewingId) {
     const report = reports.find((r: any) => r.id === viewingId);
     return (
-      <div className="p-6 space-y-6">
+      <div className="h-full overflow-auto p-6 space-y-6">
         <div className="flex items-center justify-between gap-4 flex-wrap">
           <div>
             <Button
@@ -252,7 +252,7 @@ export default function ReportsPage() {
             >
               <X className="h-4 w-4 mr-1" /> Back to Reports
             </Button>
-            <h1 className="text-2xl font-bold mt-2" data-testid="text-report-title">
+            <h1 className="text-2xl font-bold font-heading mt-2" data-testid="text-report-title">
               {report?.title || "Report Results"}
             </h1>
             {report?.description && (
@@ -400,10 +400,10 @@ export default function ReportsPage() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="h-full overflow-auto p-6 space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold" data-testid="text-reports-title">Custom Reports</h1>
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-reports-title">Custom Reports</h1>
           <p className="text-muted-foreground text-sm">Build and run custom reports</p>
         </div>
         <Button data-testid="button-create-report" onClick={openCreate}>

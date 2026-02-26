@@ -438,7 +438,7 @@ export default function WorkflowsPage() {
 
   if (selectedWorkflow) {
     return (
-      <div className="p-6 space-y-6 max-w-4xl mx-auto">
+      <div className="h-full overflow-auto p-6 space-y-6 max-w-4xl mx-auto">
         <div className="flex items-center gap-3 flex-wrap">
           <Button
             variant="ghost"
@@ -449,7 +449,7 @@ export default function WorkflowsPage() {
             <ChevronLeft />
           </Button>
           <div className="flex-1 min-w-0">
-            <h1 className="text-xl font-semibold truncate" data-testid="text-workflow-name">
+            <h1 className="text-2xl font-bold font-heading truncate" data-testid="text-workflow-name">
               {selectedWorkflow.agentName}
             </h1>
             <p className="text-sm text-muted-foreground" data-testid="text-workflow-type">
@@ -1331,10 +1331,10 @@ export default function WorkflowsPage() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="h-full overflow-auto p-6 space-y-6">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-xl font-semibold" data-testid="text-page-title">Workflows</h1>
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-page-title">Workflows</h1>
           <p className="text-sm text-muted-foreground">Automate actions with agent workflows</p>
         </div>
         <Button onClick={() => setShowCreate(true)} data-testid="button-create-workflow">

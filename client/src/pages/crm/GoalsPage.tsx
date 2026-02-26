@@ -188,10 +188,10 @@ export default function GoalsPage() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="h-full overflow-auto p-6 space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold" data-testid="text-goals-title">Sales Goals</h1>
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-goals-title">Sales Goals</h1>
           <p className="text-muted-foreground text-sm">
             {goals.filter((g) => g.status === "active").length} active goals
           </p>

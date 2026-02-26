@@ -18,6 +18,7 @@ The platform utilizes a dark-mode-first design with a consistent aesthetic based
 -   **Layout**: 8px grid, 4px border radius on all elements, high-density panel-segmented layouts.
 -   **Motion**: Intentional, ease-out animations (80-400ms), respecting `prefers-reduced-motion`.
 -   **Accessibility**: Strict adherence to sequential heading hierarchy, `aria-label` for icon-only buttons, and `role="navigation"` for sidebars.
+-   **Gestalt Compliance**: All landing page sections use uniform `max-w-6xl` for edge continuity. Process section uses vertical timeline connector. Architecture comparison keeps pairs grouped on mobile. Nav has scroll-reactive background (figure-ground). All page titles use `text-2xl font-bold font-heading` (similarity). All page containers use `p-4 space-y-4` (uniform rhythm). All CRM pages have `h-full overflow-auto` for proper scroll containment.
 -   **Anti-Patterns**: Avoidance of glassmorphism, gradient backgrounds, centered text, rounded pills, or decorative animations.
 -   **Brand Logo**: An SVG knowledge graph mark in Valencia Orange, used across the application.
 

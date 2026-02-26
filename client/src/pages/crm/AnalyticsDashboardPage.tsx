@@ -82,9 +82,9 @@ export default function AnalyticsDashboardPage() {
   const ps = pipelineSummary || { totalDeals: 0, byStage: {} };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="h-full overflow-auto p-6 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold" data-testid="text-analytics-title">Analytics Dashboard</h1>
+        <h1 className="text-2xl font-bold font-heading" data-testid="text-analytics-title">Analytics Dashboard</h1>
         <p className="text-muted-foreground text-sm">Sales intelligence and performance metrics</p>
       </div>
 

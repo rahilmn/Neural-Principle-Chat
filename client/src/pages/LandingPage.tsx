@@ -206,9 +206,11 @@ export default function LandingPage() {
   useScrollRevealAll(pageRef);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    const el = pageRef.current;
+    if (!el) return;
+    const onScroll = () => setScrolled(el.scrollTop > 40);
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
   }, []);
 
   const scrollTo = useCallback((id: string) => {
@@ -216,22 +218,28 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div ref={pageRef} className="min-h-screen bg-background text-foreground">
+    <div ref={pageRef} className="h-full overflow-auto bg-background text-foreground">
       <nav
-        className={`fixed top-0 left-0 right-0 z-50 bg-background border-b border-border transition-colors duration-150`}
+        className="fixed top-0 left-0 right-0 z-50 transition-all duration-150 ease-out border-b"
+        style={{
+          backgroundColor: scrolled ? "hsl(0 0% 3% / 0.92)" : "hsl(0 0% 3%)",
+          borderColor: scrolled ? "hsl(0 0% 15%)" : "transparent",
+          backdropFilter: scrolled ? "blur(8px)" : "none",
+          WebkitBackdropFilter: scrolled ? "blur(8px)" : "none",
+        }}
         data-testid="landing-nav"
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
           <button
-            className="flex items-center gap-2 hover:opacity-80 transition-opacity"
-            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            className="flex items-center gap-2 hover:opacity-80 transition-opacity shrink-0"
+            onClick={() => pageRef.current?.scrollTo({ top: 0, behavior: "smooth" })}
             data-testid="link-logo"
           >
             <JuiceLogo size={32} />
             <span className="text-lg font-semibold font-serif tracking-tight">Juice</span>
           </button>
 
-          <div className="hidden md:flex items-center gap-6 flex-wrap">
+          <div className="hidden md:flex items-center gap-4 flex-nowrap overflow-x-auto">
             {NAV_SECTIONS.map((s) => (
               <button
                 key={s.id}
@@ -418,16 +426,16 @@ export default function LandingPage() {
                 data-testid={`card-diff-${i}`}
               >
                 <div className="p-6 grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] gap-6 items-start">
-                  <div className="space-y-2 order-2 lg:order-1">
+                  <div className="space-y-2">
                     <div className="text-[10px] text-muted-foreground uppercase tracking-widest font-mono">Typical CRM</div>
                     <p className="text-sm text-muted-foreground">{item.them}</p>
                   </div>
-                  <div className="hidden lg:flex items-center justify-center pt-4">
+                  <div className="flex items-center lg:justify-center lg:pt-4">
                     <div className="h-8 w-8 rounded-[--radius] bg-secondary flex items-center justify-center">
-                      <ArrowRight className="h-4 w-4 text-primary" />
+                      <ArrowRight className="h-4 w-4 text-primary" aria-hidden="true" />
                     </div>
                   </div>
-                  <div className="space-y-2 order-1 lg:order-3">
+                  <div className="space-y-2">
                     <div className="text-[10px] text-primary uppercase tracking-widest font-mono font-medium">Juice</div>
                     <h3 className="text-sm font-semibold">{item.title}</h3>
                     <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
@@ -475,7 +483,7 @@ export default function LandingPage() {
 
       {/* ── Process ── */}
       <section id="workflow" className="py-24 px-4 sm:px-6" data-scroll-reveal>
-        <div className="max-w-5xl mx-auto space-y-12">
+        <div className="max-w-6xl mx-auto space-y-12">
           <div className="space-y-4">
             <h2
               className="text-3xl sm:text-4xl font-serif font-semibold"
@@ -489,36 +497,40 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="space-y-3">
-            {WORKFLOW_STEPS.map((step, i) => (
-              <div
-                key={i}
-                className="surface-panel p-5 flex items-start gap-5"
-                data-testid={`card-workflow-${i}`}
-              >
+          <div className="relative pl-8">
+            <div className="absolute left-[19px] top-0 bottom-0 w-px bg-border" aria-hidden="true" />
+            <div className="space-y-3">
+              {WORKFLOW_STEPS.map((step, i) => (
                 <div
-                  className="h-10 w-10 rounded-[--radius] flex items-center justify-center shrink-0 font-mono text-sm font-medium bg-secondary text-primary"
+                  key={i}
+                  className="relative surface-panel p-5 flex items-start gap-5"
+                  data-testid={`card-workflow-${i}`}
                 >
-                  {step.num}
+                  <div className="absolute -left-8 top-5 h-10 w-10 rounded-[--radius] flex items-center justify-center shrink-0 font-mono text-sm font-medium bg-secondary text-primary border border-border">
+                    {step.num}
+                  </div>
+                  <div className="space-y-1 min-w-0">
+                    <h3 className="text-sm font-semibold">{step.title}</h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
+                  </div>
                 </div>
-                <div className="space-y-1 min-w-0">
-                  <h3 className="text-sm font-semibold">{step.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
-                </div>
+              ))}
+            </div>
+            <div className="relative mt-4 ml-[-32px] flex items-center gap-3">
+              <div className="h-10 w-10 rounded-[--radius] flex items-center justify-center shrink-0 bg-primary/10 border border-primary/30">
+                <RefreshCw className="h-4 w-4 text-primary" aria-hidden="true" />
               </div>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2 px-4 py-2 rounded-[--radius] border border-dashed border-border bg-card text-xs text-muted-foreground w-fit">
-            <RefreshCw className="h-3 w-3 text-primary" />
-            Step 05 feeds directly back into Step 01 — a closed loop that compounds learning
+              <span className="text-xs text-muted-foreground font-mono">
+                Step 05 feeds back into Step 01 — closed loop
+              </span>
+            </div>
           </div>
         </div>
       </section>
 
       {/* ── Security & Trust ── */}
       <section id="security" className="py-24 px-4 sm:px-6 bg-card" data-scroll-reveal>
-        <div className="max-w-5xl mx-auto space-y-12">
+        <div className="max-w-6xl mx-auto space-y-12">
           <div className="space-y-4">
             <h2
               className="text-3xl sm:text-4xl font-serif font-semibold"

@@ -276,7 +276,7 @@ export default function SequencesPage() {
     const maxFunnel = analytics ? Math.max(analytics.funnel.sent, 1) : 1;
 
     return (
-      <div className="p-6 space-y-6 max-w-4xl mx-auto">
+      <div className="h-full overflow-auto p-6 space-y-6 max-w-4xl mx-auto">
         <div className="flex items-center gap-2 flex-wrap">
           <Button
             variant="ghost"
@@ -286,7 +286,7 @@ export default function SequencesPage() {
           >
             <ArrowLeft />
           </Button>
-          <h1 className="text-xl font-semibold" data-testid="text-sequence-name">
+          <h1 className="text-2xl font-bold font-heading" data-testid="text-sequence-name">
             {selected.name}
           </h1>
           <Badge variant={statusColors[selected.status] as any || "secondary"} data-testid="badge-sequence-status">
@@ -721,9 +721,9 @@ export default function SequencesPage() {
   }
 
   return (
-    <div className="p-6 space-y-6 max-w-4xl mx-auto">
+    <div className="h-full overflow-auto p-6 space-y-6 max-w-4xl mx-auto">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h1 className="text-xl font-semibold" data-testid="text-sequences-title">Sequences</h1>
+        <h1 className="text-2xl font-bold font-heading" data-testid="text-sequences-title">Sequences</h1>
         <Button onClick={() => setCreateOpen(true)} data-testid="button-create-sequence">
           <Plus className="w-4 h-4 mr-1" />
           Create Sequence

@@ -631,9 +631,9 @@ export default function MeetingsPage() {
   const [activeTab, setActiveTab] = useState("prospects");
 
   return (
-    <div className="p-6 space-y-6 flex flex-col h-full">
+    <div className="h-full overflow-auto p-6 space-y-6 flex flex-col">
       <div>
-        <h1 className="text-2xl font-bold" data-testid="text-meetings-title">Meetings</h1>
+        <h1 className="text-2xl font-bold font-heading" data-testid="text-meetings-title">Meetings</h1>
         <p className="text-muted-foreground text-sm">Manage meeting prospects, log meetings, and track performance</p>
       </div>
 

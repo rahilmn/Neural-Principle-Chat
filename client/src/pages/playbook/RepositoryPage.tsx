@@ -41,7 +41,7 @@ export default function RepositoryPage() {
   const { activeBrand } = useBrand();
 
   return (
-    <div className="h-full overflow-auto p-6 space-y-6">
+    <div className="h-full overflow-auto p-4 space-y-4">
       <h1 className="sr-only">Central Repository</h1>
       <Card data-testid="repository-header">
         <CardHeader>
