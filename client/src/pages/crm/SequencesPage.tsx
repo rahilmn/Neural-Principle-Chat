@@ -688,7 +688,7 @@ export default function SequencesPage() {
               {contacts.map((c) => (
                 <div
                   key={c.id}
-                  className="flex items-center gap-3 p-2 rounded-md hover-elevate cursor-pointer"
+                  className="flex items-center gap-3 p-2 rounded-md cursor-pointer"
                   onClick={() => toggleContactSelection(c.id)}
                   data-testid={`batch-contact-${c.id}`}
                 >
@@ -749,7 +749,7 @@ export default function SequencesPage() {
           {sequences.map((seq) => (
             <Card
               key={seq.id}
-              className="p-4 cursor-pointer hover-elevate"
+              className="p-4 cursor-pointer"
               onClick={() => setSelectedId(seq.id)}
               data-testid={`card-sequence-${seq.id}`}
             >

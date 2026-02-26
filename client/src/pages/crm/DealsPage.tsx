@@ -514,7 +514,7 @@ function StageHistoryTimeline({ dealId }: { dealId: number }) {
                   <span className="text-xs text-muted-foreground">{formatStage(entry.fromStage)}</span>
                 )}
                 {entry.fromStage && <span className="text-xs text-muted-foreground">&rarr;</span>}
-                <Badge className={`text-[10px] no-default-hover-elevate no-default-active-elevate ${STAGE_COLORS[entry.toStage] || ""}`}>
+                <Badge className={`text-[10px] ${STAGE_COLORS[entry.toStage] || ""}`}>
                   {formatStage(entry.toStage)}
                 </Badge>
               </div>
@@ -657,7 +657,7 @@ function DealDetailView({ dealId }: { dealId: number }) {
           <ArrowLeft className="h-4 w-4 mr-1" /> Back
         </Button>
         <h1 className="text-lg font-semibold flex-1" data-testid="text-deal-detail-title">{deal.title}</h1>
-        <Badge className={`no-default-hover-elevate no-default-active-elevate ${STAGE_COLORS[deal.stage] || ""}`}>
+        <Badge className={`${STAGE_COLORS[deal.stage] || ""}`}>
           {formatStage(deal.stage)}
         </Badge>
       </div>
@@ -1069,7 +1069,7 @@ function KanbanBoard({
                   key={deal.id}
                   draggable={true}
                   onDragStart={(e) => handleDragStart(e, deal.id)}
-                  className="cursor-grab active:cursor-grabbing hover-elevate"
+                  className="cursor-grab active:cursor-grabbing"
                   onClick={() => onNavigate(deal.id)}
                   data-testid={`kanban-card-${deal.id}`}
                 >
@@ -1124,7 +1124,7 @@ function DealsListView({
         deals.map((deal) => (
           <Card
             key={deal.id}
-            className="hover-elevate cursor-pointer"
+            className="cursor-pointer"
             data-testid={`card-deal-${deal.id}`}
           >
             <CardContent className="p-3">
@@ -1163,7 +1163,7 @@ function DealsListView({
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 flex-shrink-0">
-                  <Badge className={`text-[10px] no-default-hover-elevate no-default-active-elevate ${STAGE_COLORS[deal.stage] || ""}`}>
+                  <Badge className={`text-[10px] ${STAGE_COLORS[deal.stage] || ""}`}>
                     {formatStage(deal.stage)}
                   </Badge>
                   {deal.brand && <Badge variant="outline" className="text-[10px]">{deal.brand}</Badge>}

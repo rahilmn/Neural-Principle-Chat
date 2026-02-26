@@ -444,14 +444,14 @@ function LayerSection({ layer, defaultOpen }: { layer: typeof LAYERS[number]; de
   const Icon = layer.icon;
 
   return (
-    <div className="glass-panel-soft border-card-border/70 overflow-visible" data-testid={`layer-${layer.name.replace(/\s+/g, "-").toLowerCase()}`}>
+    <div className="surface-panel border-border overflow-visible" data-testid={`layer-${layer.name.replace(/\s+/g, "-").toLowerCase()}`}>
       <button
         className="w-full flex items-center gap-3 p-4 text-left"
         onClick={() => setOpen(!open)}
         data-testid={`btn-toggle-layer-${layer.name.replace(/\s+/g, "-").toLowerCase()}`}
       >
         <div
-          className="h-9 w-9 rounded-xl grid place-items-center shrink-0"
+          className="h-9 w-9 rounded-md grid place-items-center shrink-0"
           style={{ backgroundColor: layer.color + "18", border: `1px solid ${layer.color}25` }}
         >
           <Icon className="h-4 w-4" style={{ color: layer.color }} />
@@ -473,7 +473,7 @@ function LayerSection({ layer, defaultOpen }: { layer: typeof LAYERS[number]; de
           <p className="text-xs text-muted-foreground leading-relaxed">{layer.description}</p>
           <div className="space-y-1.5">
             {layer.types.map((t) => (
-              <div key={t.name} className="flex items-start gap-2 py-1.5 px-2 rounded-lg bg-background/30">
+              <div key={t.name} className="flex items-start gap-2 py-1.5 px-2 rounded-lg bg-background">
                 <TypePill name={t.name} color={t.color} />
                 <span className="text-xs text-muted-foreground leading-relaxed pt-0.5">{t.desc}</span>
               </div>
@@ -586,9 +586,9 @@ export default function OntologyPage() {
 
         {/* Phase 3 Serialization Statistics */}
         {statsQuery.data && (
-          <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-turtle-stats">
+          <div className="surface-panel p-5 border-border enter-fade-up" data-testid="section-turtle-stats">
             <div className="flex items-center gap-2 mb-3">
-              <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+              <div className="h-8 w-8 rounded-md bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
                 <BarChart3 className="h-4 w-4 text-primary" />
               </div>
               <h2 className="text-lg font-semibold">OWL/RDF Turtle Serialization</h2>
@@ -604,7 +604,7 @@ export default function OntologyPage() {
                 { label: "Bridge Maps", value: statsQuery.data.snowkapBridgeMappings },
                 { label: "Predicate Aligns", value: statsQuery.data.snowkapPredicateAlignments },
               ].map((stat) => (
-                <div key={stat.label} className="p-3 rounded-xl bg-background/40 border border-border/50 text-center" data-testid={`stat-${stat.label.replace(/\s+/g, "-").toLowerCase()}`}>
+                <div key={stat.label} className="p-3 rounded-md bg-background/40 border border-border/50 text-center" data-testid={`stat-${stat.label.replace(/\s+/g, "-").toLowerCase()}`}>
                   <div className="text-xl font-bold text-foreground">{stat.value}</div>
                   <div className="text-[10px] text-muted-foreground mt-0.5">{stat.label}</div>
                 </div>
@@ -614,9 +614,9 @@ export default function OntologyPage() {
         )}
 
         {/* Phase 0: SQL Constraints & Integrity Rules */}
-        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-phase0-constraints">
+        <div className="surface-panel p-5 border-border enter-fade-up" data-testid="section-phase0-constraints">
           <div className="flex items-center gap-2 mb-1 cursor-pointer" onClick={() => setPhase0Open(!phase0Open)} data-testid="btn-toggle-phase0">
-            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+            <div className="h-8 w-8 rounded-md bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
               <Database className="h-4 w-4 text-primary" />
             </div>
             <h2 className="text-lg font-semibold">Phase 0: Foundational Constraints</h2>
@@ -629,7 +629,7 @@ export default function OntologyPage() {
           {phase0Open && (
             <div className="mt-3 space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-muted-foreground mb-4">
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Scale className="h-3.5 w-3.5" />
                     5-Strategy Contradiction Resolution
@@ -638,7 +638,7 @@ export default function OntologyPage() {
                     Manual Override &gt; Source Priority &gt; Confidence &gt; Recency &gt; Consensus. Automatic resolution on statement creation with full audit logging.
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Timer className="h-3.5 w-3.5" />
                     Temporal Reasoning
@@ -647,7 +647,7 @@ export default function OntologyPage() {
                     Allen's 13 Interval Relations, Event Calculus fluents, 5 decay profiles (contact, market signal, financial, tech stack, regulatory), bi-temporal validity.
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Activity className="h-3.5 w-3.5" />
                     Source System Priority
@@ -675,7 +675,7 @@ export default function OntologyPage() {
                 };
                 const Icon = icons[perspective] ?? Database;
                 return (
-                  <div key={perspective} className="rounded-xl border border-border/50 overflow-hidden" data-testid={`constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
+                  <div key={perspective} className="rounded-md border border-border/50 overflow-hidden" data-testid={`constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
                     <div className="flex items-center gap-2 p-3 bg-background/40">
                       <Icon className="h-4 w-4 text-muted-foreground" />
                       <span className="font-semibold text-sm">{perspective}</span>
@@ -694,7 +694,7 @@ export default function OntologyPage() {
                 );
               })}
 
-              <div className="rounded-xl border border-border/50 overflow-hidden" data-testid="section-cascading-invalidation">
+              <div className="rounded-md border border-border/50 overflow-hidden" data-testid="section-cascading-invalidation">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Link2 className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Cascading Invalidation Chains</span>
@@ -718,9 +718,9 @@ export default function OntologyPage() {
         </div>
 
         {/* Phase 1: Terminology Normalization Constraints */}
-        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-phase1-constraints">
+        <div className="surface-panel p-5 border-border enter-fade-up" data-testid="section-phase1-constraints">
           <div className="flex items-center gap-2 mb-1 cursor-pointer" onClick={() => setPhase1Open(!phase1Open)} data-testid="btn-toggle-phase1">
-            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+            <div className="h-8 w-8 rounded-md bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
               <ShieldCheck className="h-4 w-4 text-primary" />
             </div>
             <h2 className="text-lg font-semibold">Phase 1: Terminology Normalization Constraints</h2>
@@ -733,7 +733,7 @@ export default function OntologyPage() {
           {phase1Open && (
             <div className="mt-3 space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-muted-foreground mb-4">
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Database className="h-3.5 w-3.5" />
                     429 Normalized Terms
@@ -742,7 +742,7 @@ export default function OntologyPage() {
                     Phase 1 constraints enforce all 429 canonical terms from terminology extraction across 9 domain modules (pw-core, pw-market, pw-person, pw-product, pw-sales, pw-pmf, pw-crm, pw-esg).
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <GitBranch className="h-3.5 w-3.5" />
                     4-State Term Lifecycle
@@ -751,7 +751,7 @@ export default function OntologyPage() {
                     Proposed &#8594; Canonical &#8594; Deprecated &#8594; Removed. PascalCase classes, camelCase properties, URI-based enumerations, synonym redirect integrity.
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Scale className="h-3.5 w-3.5" />
                     Extends Phase 0
@@ -782,7 +782,7 @@ export default function OntologyPage() {
                 return Object.entries(grouped).map(([perspective, constraints]) => {
                   const Icon = icons[perspective] ?? Database;
                   return (
-                    <div key={perspective} className="rounded-xl border border-border/50 overflow-hidden" data-testid={`phase1-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
+                    <div key={perspective} className="rounded-md border border-border/50 overflow-hidden" data-testid={`phase1-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
                       <div className="flex items-center gap-2 p-3 bg-background/40">
                         <Icon className="h-4 w-4 text-muted-foreground" />
                         <span className="font-semibold text-sm">{perspective}</span>
@@ -809,9 +809,9 @@ export default function OntologyPage() {
         </div>
 
         {/* Phase 2: Information Layers & Property Axioms Constraints */}
-        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-phase2-constraints">
+        <div className="surface-panel p-5 border-border enter-fade-up" data-testid="section-phase2-constraints">
           <div className="flex items-center gap-2 mb-1 cursor-pointer" onClick={() => setPhase2Open(!phase2Open)} data-testid="btn-toggle-phase2">
-            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+            <div className="h-8 w-8 rounded-md bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
               <Layers className="h-4 w-4 text-primary" />
             </div>
             <h2 className="text-lg font-semibold">Phase 2: Information Layers & Property Axioms</h2>
@@ -824,7 +824,7 @@ export default function OntologyPage() {
           {phase2Open && (
             <div className="mt-3 space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs text-muted-foreground mb-4">
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Layers className="h-3.5 w-3.5" />
                     6-Layer Architecture
@@ -833,7 +833,7 @@ export default function OntologyPage() {
                     L1 Market &#8594; L2A/B/C Company/Product/Sales &#8594; L3 Person &#8594; L4 PMF Convergence &#8594; L5 CRM Action. L6 ESG enriches L2 and L4. Plus Versioning and Temporal cross-cutting layers.
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Link2 className="h-3.5 w-3.5" />
                     {CROSS_LAYER_RELATIONSHIP_MATRIX.length} Cross-Layer Links
@@ -842,7 +842,7 @@ export default function OntologyPage() {
                     {FUNCTIONAL_PROPERTIES_SUMMARY.length} functional properties (max cardinality = 1) and {EXACT_CARDINALITY_CONSTRAINTS.length} exact cardinality rules enforced via UNIQUE indexes and triggers.
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Activity className="h-3.5 w-3.5" />
                     {AGENT_TRAVERSAL_PATHS.length} Agent Traversal Paths
@@ -851,7 +851,7 @@ export default function OntologyPage() {
                     End-to-end graph traversal paths for key operations: company discovery, person profiling, email personalization, deal closure, contradiction resolution.
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Scale className="h-3.5 w-3.5" />
                     Builds on Phase 0 + 1
@@ -863,7 +863,7 @@ export default function OntologyPage() {
               </div>
 
               {/* Layer Statistics Table */}
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase2-layer-statistics">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase2-layer-statistics">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <BarChart3 className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Layer Statistics</span>
@@ -871,7 +871,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Layer</th>
                         <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Classes</th>
                         <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Intra-layer OPs</th>
@@ -923,7 +923,7 @@ export default function OntologyPage() {
                   const Icon = icons[perspective] ?? Database;
                   const summary = PHASE2_CONSTRAINT_SUMMARY[perspective];
                   return (
-                    <div key={perspective} className="rounded-xl border border-border/50 overflow-hidden" data-testid={`phase2-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
+                    <div key={perspective} className="rounded-md border border-border/50 overflow-hidden" data-testid={`phase2-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
                       <div className="flex items-center gap-2 p-3 bg-background/40">
                         <Icon className="h-4 w-4 text-muted-foreground" />
                         <span className="font-semibold text-sm">{perspective}</span>
@@ -955,9 +955,9 @@ export default function OntologyPage() {
         </div>
 
         {/* Phase 3: OWL 2 QL Turtle Serialization Constraints */}
-        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-phase3-constraints">
+        <div className="surface-panel p-5 border-border enter-fade-up" data-testid="section-phase3-constraints">
           <div className="flex items-center gap-2 mb-1 cursor-pointer" onClick={() => setPhase3Open(!phase3Open)} data-testid="btn-toggle-phase3">
-            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+            <div className="h-8 w-8 rounded-md bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
               <FileText className="h-4 w-4 text-primary" />
             </div>
             <h2 className="text-lg font-semibold">Phase 3: OWL 2 QL Turtle Serialization</h2>
@@ -970,7 +970,7 @@ export default function OntologyPage() {
           {phase3Open && (
             <div className="mt-3 space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs text-muted-foreground mb-4">
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <FileText className="h-3.5 w-3.5" />
                     Turtle Serialization
@@ -979,7 +979,7 @@ export default function OntologyPage() {
                     {PHASE3_SERIALIZATION_STATISTICS.totalTurtleStatements} Turtle statements serializing {PHASE3_SERIALIZATION_STATISTICS.classDeclarations} classes, {PHASE3_SERIALIZATION_STATISTICS.objectPropertyDeclarations} object properties, {PHASE3_SERIALIZATION_STATISTICS.dataPropertyDeclarations} data properties, {PHASE3_SERIALIZATION_STATISTICS.namedIndividualDeclarations} named individuals.
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Network className="h-3.5 w-3.5" />
                     {PHASE3_ENUMERATION_COUNTS.length} Enumerated Classes
@@ -988,7 +988,7 @@ export default function OntologyPage() {
                     {PHASE3_ENUMERATION_COUNTS.reduce((s, e) => s + e.expectedCount, 0)} total enum members across {PHASE3_ENUMERATION_COUNTS.length} owl:equivalentClass enumerations with enforced member counts.
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Link2 className="h-3.5 w-3.5" />
                     {PHASE3_FUNCTIONAL_PROPERTIES.length} Functional Properties
@@ -997,7 +997,7 @@ export default function OntologyPage() {
                     {PHASE3_FUNCTIONAL_PROPERTIES.filter(p => p.propertyType === "object").length} object + {PHASE3_FUNCTIONAL_PROPERTIES.filter(p => p.propertyType === "data").length} data properties marked owl:FunctionalProperty (max cardinality = 1).
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Scale className="h-3.5 w-3.5" />
                     Cumulative: {PHASE3_SERIALIZATION_STATISTICS.cumulativeConstraints}
@@ -1009,7 +1009,7 @@ export default function OntologyPage() {
               </div>
 
               {/* Phase 3 Serialization Statistics Table */}
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase3-serialization-stats">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase3-serialization-stats">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <BarChart3 className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Serialization Statistics</span>
@@ -1029,7 +1029,7 @@ export default function OntologyPage() {
                     { label: "ESG Individuals", value: PHASE3_SERIALIZATION_STATISTICS.esgNamedIndividuals },
                     { label: "Turtle Stmts", value: PHASE3_SERIALIZATION_STATISTICS.totalTurtleStatements },
                   ].map((stat) => (
-                    <div key={stat.label} className="p-2 rounded-lg bg-background/30 border border-border/30 text-center" data-testid={`phase3-stat-${stat.label.replace(/\s+/g, "-").toLowerCase()}`}>
+                    <div key={stat.label} className="p-2 rounded-lg bg-background border border-border/30 text-center" data-testid={`phase3-stat-${stat.label.replace(/\s+/g, "-").toLowerCase()}`}>
                       <div className="text-lg font-bold text-foreground">{stat.value}</div>
                       <div className="text-[10px] text-muted-foreground">{stat.label}</div>
                     </div>
@@ -1038,7 +1038,7 @@ export default function OntologyPage() {
               </div>
 
               {/* Enumeration Counts Table */}
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase3-enumeration-counts">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase3-enumeration-counts">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Target className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Enumerated Classes ({PHASE3_ENUMERATION_COUNTS.length})</span>
@@ -1046,7 +1046,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Class</th>
                         <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Count</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Members</th>
@@ -1072,7 +1072,7 @@ export default function OntologyPage() {
               </div>
 
               {/* Subclass Hierarchies */}
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase3-subclass-hierarchies">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase3-subclass-hierarchies">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <GitBranch className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Enforced Subclass Hierarchies ({PHASE3_SUBCLASS_HIERARCHIES.length})</span>
@@ -1098,7 +1098,7 @@ export default function OntologyPage() {
               </div>
 
               {/* Functional Properties Table */}
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase3-functional-properties">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase3-functional-properties">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Link2 className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Functional Properties ({PHASE3_FUNCTIONAL_PROPERTIES.length})</span>
@@ -1106,7 +1106,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Property</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Type</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Domain</th>
@@ -1155,7 +1155,7 @@ export default function OntologyPage() {
                   const Icon = icons[perspective] ?? Database;
                   const summary = PHASE3_CONSTRAINT_SUMMARY[perspective];
                   return (
-                    <div key={perspective} className="rounded-xl border border-border/50 overflow-hidden" data-testid={`phase3-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
+                    <div key={perspective} className="rounded-md border border-border/50 overflow-hidden" data-testid={`phase3-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
                       <div className="flex items-center gap-2 p-3 bg-background/40">
                         <Icon className="h-4 w-4 text-muted-foreground" />
                         <span className="font-semibold text-sm">{perspective}</span>
@@ -1183,9 +1183,9 @@ export default function OntologyPage() {
           )}
         </div>
 
-        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-phase4-constraints">
+        <div className="surface-panel p-5 border-border enter-fade-up" data-testid="section-phase4-constraints">
           <div className="flex items-center gap-2 mb-1 cursor-pointer" onClick={() => setPhase4Open(!phase4Open)} data-testid="btn-toggle-phase4">
-            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+            <div className="h-8 w-8 rounded-md bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
               <Network className="h-4 w-4 text-primary" />
             </div>
             <h2 className="text-lg font-semibold">Phase 4: Class Hierarchy, Disjointness & Restrictions</h2>
@@ -1198,7 +1198,7 @@ export default function OntologyPage() {
           {phase4Open && (
             <div className="mt-3 space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs text-muted-foreground mb-4">
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <GitBranch className="h-3.5 w-3.5" />
                     Class Hierarchy
@@ -1207,7 +1207,7 @@ export default function OntologyPage() {
                     {PHASE4_PHASE_SUMMARY.subClassOfAxioms} subClassOf axioms (46 core + 23 ESG + 7 versioning + 7 temporal)
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <ShieldCheck className="h-3.5 w-3.5" />
                     Disjointness
@@ -1216,7 +1216,7 @@ export default function OntologyPage() {
                     {PHASE4_DISJOINTNESS_GROUPS.length} groups, ~{PHASE4_PHASE_SUMMARY.disjointPairs} disjoint pairs
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Link2 className="h-3.5 w-3.5" />
                     Restrictions
@@ -1225,7 +1225,7 @@ export default function OntologyPage() {
                     {PHASE4_PHASE_SUMMARY.totalRestrictionAxioms} restriction axioms ({PHASE4_PHASE_SUMMARY.existentialRestrictions} existential + {PHASE4_PHASE_SUMMARY.universalRestrictions} universal + {PHASE4_PHASE_SUMMARY.exactCardinality + PHASE4_PHASE_SUMMARY.minMaxCardinality} cardinality + {PHASE4_PHASE_SUMMARY.hasValueRestrictions} hasValue)
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Scale className="h-3.5 w-3.5" />
                     Cumulative
@@ -1236,7 +1236,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase4-axiom-stats">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase4-axiom-stats">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <BarChart3 className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Axiom Statistics</span>
@@ -1256,7 +1256,7 @@ export default function OntologyPage() {
                     { label: "Total New Axioms", value: PHASE4_PHASE_SUMMARY.totalNewAxioms },
                     { label: "Phase 4 Constraints", value: PHASE4_PHASE_SUMMARY.phase4Constraints },
                   ].map((stat) => (
-                    <div key={stat.label} className="p-2 rounded-lg bg-background/30 border border-border/30 text-center" data-testid={`phase4-stat-${stat.label.replace(/\s+/g, "-").toLowerCase()}`}>
+                    <div key={stat.label} className="p-2 rounded-lg bg-background border border-border/30 text-center" data-testid={`phase4-stat-${stat.label.replace(/\s+/g, "-").toLowerCase()}`}>
                       <div className="text-lg font-bold text-foreground">{stat.value}</div>
                       <div className="text-[10px] text-muted-foreground">{stat.label}</div>
                     </div>
@@ -1264,7 +1264,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase4-hierarchy-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase4-hierarchy-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <GitBranch className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Class Hierarchy ({PHASE4_CLASS_HIERARCHY.length})</span>
@@ -1272,7 +1272,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Child</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Parent</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Module</th>
@@ -1310,7 +1310,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase4-disjointness-groups">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase4-disjointness-groups">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <ShieldCheck className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Disjointness Groups ({PHASE4_DISJOINTNESS_GROUPS.length})</span>
@@ -1334,7 +1334,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase4-covering-axioms">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase4-covering-axioms">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Target className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Covering Axioms ({PHASE4_COVERING_AXIOMS.length})</span>
@@ -1357,7 +1357,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase4-restrictions-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase4-restrictions-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Link2 className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">OWL Restriction Axioms ({PHASE4_RESTRICTION_AXIOMS.length})</span>
@@ -1365,7 +1365,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Class</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Property</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Type</th>
@@ -1402,7 +1402,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase4-hasvalue">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase4-hasvalue">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Target className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">HasValue Defined Classes ({PHASE4_HASVALUE_RESTRICTIONS.length})</span>
@@ -1425,7 +1425,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase4-defined-classes">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase4-defined-classes">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Network className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Defined Classes ({PHASE4_DEFINED_CLASSES.length})</span>
@@ -1476,7 +1476,7 @@ export default function OntologyPage() {
                   const Icon = icons[perspective] ?? Database;
                   const summary = PHASE4_CONSTRAINT_SUMMARY[perspective];
                   return (
-                    <div key={perspective} className="rounded-xl border border-border/50 overflow-hidden" data-testid={`phase4-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
+                    <div key={perspective} className="rounded-md border border-border/50 overflow-hidden" data-testid={`phase4-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
                       <div className="flex items-center gap-2 p-3 bg-background/40">
                         <Icon className="h-4 w-4 text-muted-foreground" />
                         <span className="font-semibold text-sm">{perspective}</span>
@@ -1505,9 +1505,9 @@ export default function OntologyPage() {
         </div>
 
         {/* Phase 5: Property Chains, Characteristics & Advanced Axioms */}
-        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-phase5-constraints">
+        <div className="surface-panel p-5 border-border enter-fade-up" data-testid="section-phase5-constraints">
           <div className="flex items-center gap-2 mb-1 cursor-pointer" onClick={() => setPhase5Open(!phase5Open)} data-testid="btn-toggle-phase5">
-            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+            <div className="h-8 w-8 rounded-md bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
               <Link2 className="h-4 w-4 text-primary" />
             </div>
             <h2 className="text-lg font-semibold">Phase 5: Property Chains, Characteristics & Advanced Axioms</h2>
@@ -1520,7 +1520,7 @@ export default function OntologyPage() {
           {phase5Open && (
             <div className="mt-3 space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs text-muted-foreground mb-4">
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Link2 className="h-3.5 w-3.5" />
                     Property Characteristics
@@ -1529,7 +1529,7 @@ export default function OntologyPage() {
                     {PHASE5_PHASE_SUMMARY.totalPropertyCharacteristics} property characteristics ({PHASE5_PHASE_SUMMARY.corePropertyCharacteristics} core + {PHASE5_PHASE_SUMMARY.versioningPropertyCharacteristics} versioning + {PHASE5_PHASE_SUMMARY.temporalPropertyCharacteristics} temporal)
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <GitBranch className="h-3.5 w-3.5" />
                     Inverse Properties
@@ -1538,7 +1538,7 @@ export default function OntologyPage() {
                     {PHASE5_PHASE_SUMMARY.inversePropertyPairs} inverse property pairs
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Network className="h-3.5 w-3.5" />
                     Property Chains
@@ -1547,7 +1547,7 @@ export default function OntologyPage() {
                     {PHASE5_PHASE_SUMMARY.totalPropertyChains} chains ({PHASE5_PHASE_SUMMARY.corePropertyChains} core + {PHASE5_PHASE_SUMMARY.esgPropertyChains} ESG + {PHASE5_PHASE_SUMMARY.versioningPropertyChains} versioning + {PHASE5_PHASE_SUMMARY.temporalPropertyChains} temporal)
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Scale className="h-3.5 w-3.5" />
                     Cumulative
@@ -1558,7 +1558,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase5-axiom-stats">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase5-axiom-stats">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <BarChart3 className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Axiom Statistics</span>
@@ -1574,7 +1574,7 @@ export default function OntologyPage() {
                     { label: "Phase 5 Constraints", value: PHASE5_PHASE_SUMMARY.phase5Constraints },
                     { label: "Cumulative", value: PHASE5_PHASE_SUMMARY.cumulativeConstraints },
                   ].map((stat) => (
-                    <div key={stat.label} className="p-2 rounded-lg bg-background/30 border border-border/30 text-center" data-testid={`phase5-stat-${stat.label.replace(/\s+/g, "-").toLowerCase()}`}>
+                    <div key={stat.label} className="p-2 rounded-lg bg-background border border-border/30 text-center" data-testid={`phase5-stat-${stat.label.replace(/\s+/g, "-").toLowerCase()}`}>
                       <div className="text-lg font-bold text-foreground">{stat.value}</div>
                       <div className="text-[10px] text-muted-foreground">{stat.label}</div>
                     </div>
@@ -1582,7 +1582,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase5-characteristics-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase5-characteristics-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Link2 className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Property Characteristics ({PHASE5_PROPERTY_CHARACTERISTICS.length})</span>
@@ -1590,7 +1590,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Property</th>
                         <th className="text-center px-2 py-2 font-semibold text-muted-foreground">F</th>
                         <th className="text-center px-2 py-2 font-semibold text-muted-foreground">IF</th>
@@ -1631,7 +1631,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase5-inverse-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase5-inverse-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <GitBranch className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Inverse Properties ({PHASE5_INVERSE_PROPERTIES.length})</span>
@@ -1639,7 +1639,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">PropertyA</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">PropertyB</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">NewProperty</th>
@@ -1676,7 +1676,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase5-chains-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase5-chains-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Network className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Property Chains ({PHASE5_PROPERTY_CHAINS.length})</span>
@@ -1684,7 +1684,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-right px-3 py-2 font-semibold text-muted-foreground">#</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Inferred</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Links</th>
@@ -1721,7 +1721,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase5-traversal-examples">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase5-traversal-examples">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Activity className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Agent Traversal Examples ({PHASE5_AGENT_TRAVERSAL_EXAMPLES.length})</span>
@@ -1760,7 +1760,7 @@ export default function OntologyPage() {
                   const Icon = icons[perspective] ?? Database;
                   const summary = PHASE5_CONSTRAINT_SUMMARY[perspective];
                   return (
-                    <div key={perspective} className="rounded-xl border border-border/50 overflow-hidden" data-testid={`phase5-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
+                    <div key={perspective} className="rounded-md border border-border/50 overflow-hidden" data-testid={`phase5-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
                       <div className="flex items-center gap-2 p-3 bg-background/40">
                         <Icon className="h-4 w-4 text-muted-foreground" />
                         <span className="font-semibold text-sm">{perspective}</span>
@@ -1789,9 +1789,9 @@ export default function OntologyPage() {
         </div>
 
         {/* Phase 6: Data Property Definitions, Facets & Validation */}
-        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-phase6-constraints">
+        <div className="surface-panel p-5 border-border enter-fade-up" data-testid="section-phase6-constraints">
           <div className="flex items-center gap-2 mb-1 cursor-pointer" onClick={() => setPhase6Open(!phase6Open)} data-testid="btn-toggle-phase6">
-            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+            <div className="h-8 w-8 rounded-md bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
               <Database className="h-4 w-4 text-primary" />
             </div>
             <h2 className="text-lg font-semibold">Phase 6: Data Property Definitions, Facets & Validation</h2>
@@ -1804,7 +1804,7 @@ export default function OntologyPage() {
           {phase6Open && (
             <div className="mt-3 space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs text-muted-foreground mb-4">
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Database className="h-3.5 w-3.5" />
                     Data Properties
@@ -1813,7 +1813,7 @@ export default function OntologyPage() {
                     {PHASE6_PHASE_SUMMARY.totalDataProperties} properties ({PHASE6_PHASE_SUMMARY.coreDataProperties} core + {PHASE6_PHASE_SUMMARY.versioningDataProperties} versioning + {PHASE6_PHASE_SUMMARY.temporalDataProperties} temporal)
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <ShieldCheck className="h-3.5 w-3.5" />
                     Facet Restrictions
@@ -1822,7 +1822,7 @@ export default function OntologyPage() {
                     {PHASE6_PHASE_SUMMARY.regexPatterns} regex + {PHASE6_PHASE_SUMMARY.numericRanges} numeric + {PHASE6_PHASE_SUMMARY.stringLengths} string length
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Link2 className="h-3.5 w-3.5" />
                     Functional
@@ -1831,7 +1831,7 @@ export default function OntologyPage() {
                     {PHASE6_PHASE_SUMMARY.functionalProperties} functional, {PHASE6_PHASE_SUMMARY.multiValuedProperties} multi-valued
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Scale className="h-3.5 w-3.5" />
                     Cumulative
@@ -1842,7 +1842,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase6-axiom-stats">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase6-axiom-stats">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <BarChart3 className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Axiom Statistics</span>
@@ -1860,7 +1860,7 @@ export default function OntologyPage() {
                     { label: "Cumulative", value: PHASE6_PHASE_SUMMARY.cumulativeConstraints },
                     { label: "Axiom Total", value: PHASE6_PHASE_SUMMARY.runningAxiomTotal },
                   ].map((stat) => (
-                    <div key={stat.label} className="p-2 rounded-lg bg-background/30 border border-border/30 text-center" data-testid={`phase6-stat-${stat.label.replace(/\s+/g, "-").toLowerCase()}`}>
+                    <div key={stat.label} className="p-2 rounded-lg bg-background border border-border/30 text-center" data-testid={`phase6-stat-${stat.label.replace(/\s+/g, "-").toLowerCase()}`}>
                       <div className="text-lg font-bold text-foreground">{stat.value}</div>
                       <div className="text-[10px] text-muted-foreground">{stat.label}</div>
                     </div>
@@ -1868,7 +1868,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase6-data-properties-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase6-data-properties-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Database className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Data Properties ({PHASE6_DATA_PROPERTIES.length})</span>
@@ -1876,7 +1876,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Property</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Domain</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Range</th>
@@ -1920,7 +1920,7 @@ export default function OntologyPage() {
               </div>
 
               {PHASE6_FACET_SUMMARY && PHASE6_FACET_SUMMARY.length > 0 && (
-                <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase6-facet-summary">
+                <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase6-facet-summary">
                   <div className="flex items-center gap-2 p-3 bg-background/40">
                     <ShieldCheck className="h-4 w-4 text-muted-foreground" />
                     <span className="font-semibold text-sm">Facet Summary</span>
@@ -1928,7 +1928,7 @@ export default function OntologyPage() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs">
                       <thead>
-                        <tr className="border-b border-border/30 bg-background/30">
+                        <tr className="border-b border-border/30 bg-background">
                           <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Facet Type</th>
                           <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Count</th>
                           <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Examples</th>
@@ -1969,7 +1969,7 @@ export default function OntologyPage() {
                   const Icon = icons[perspective] ?? Database;
                   const summary = PHASE6_CONSTRAINT_SUMMARY[perspective];
                   return (
-                    <div key={perspective} className="rounded-xl border border-border/50 overflow-hidden" data-testid={`phase6-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
+                    <div key={perspective} className="rounded-md border border-border/50 overflow-hidden" data-testid={`phase6-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
                       <div className="flex items-center gap-2 p-3 bg-background/40">
                         <Icon className="h-4 w-4 text-muted-foreground" />
                         <span className="font-semibold text-sm">{perspective}</span>
@@ -1997,9 +1997,9 @@ export default function OntologyPage() {
           )}
         </div>
 
-        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-phase7-constraints">
+        <div className="surface-panel p-5 border-border enter-fade-up" data-testid="section-phase7-constraints">
           <div className="flex items-center gap-2 mb-1 cursor-pointer" onClick={() => setPhase7Open(!phase7Open)} data-testid="btn-toggle-phase7">
-            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+            <div className="h-8 w-8 rounded-md bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
               <Users className="h-4 w-4 text-primary" />
             </div>
             <h2 className="text-lg font-semibold">Phase 7: Named Individuals & ABox Assertions</h2>
@@ -2012,7 +2012,7 @@ export default function OntologyPage() {
           {phase7Open && (
             <div className="mt-3 space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs text-muted-foreground mb-4">
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Users className="h-3.5 w-3.5" />
                     Named Individuals
@@ -2021,7 +2021,7 @@ export default function OntologyPage() {
                     {PHASE7_PHASE_SUMMARY.totalNamedIndividuals} individuals ({PHASE7_PHASE_SUMMARY.coreNamedIndividuals} core + {PHASE7_PHASE_SUMMARY.versioningNamedIndividuals} versioning + {PHASE7_PHASE_SUMMARY.temporalNamedIndividuals} temporal)
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Link2 className="h-3.5 w-3.5" />
                     ABox Assertions
@@ -2030,7 +2030,7 @@ export default function OntologyPage() {
                     ~{PHASE7_PHASE_SUMMARY.totalABoxAssertions} assertions ({PHASE7_PHASE_SUMMARY.coreABoxAssertions} core + {PHASE7_PHASE_SUMMARY.versioningABoxAssertions} versioning + {PHASE7_PHASE_SUMMARY.temporalABoxAssertions} temporal)
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <GitBranch className="h-3.5 w-3.5" />
                     Reasoner Inferred
@@ -2039,7 +2039,7 @@ export default function OntologyPage() {
                     ~{PHASE7_PHASE_SUMMARY.reasonerInferredTriples} inferred triples ({PHASE7_PHASE_SUMMARY.coreReasonerInferred} core + {PHASE7_PHASE_SUMMARY.versioningReasonerInferred} ver + {PHASE7_PHASE_SUMMARY.temporalReasonerInferred} tmp)
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Scale className="h-3.5 w-3.5" />
                     Cumulative
@@ -2050,7 +2050,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase7-axiom-stats">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase7-axiom-stats">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <BarChart3 className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Phase Summary Statistics</span>
@@ -2068,7 +2068,7 @@ export default function OntologyPage() {
                     { label: "Cumulative", value: PHASE7_PHASE_SUMMARY.cumulativeConstraints },
                     { label: "Axiom Total", value: PHASE7_PHASE_SUMMARY.runningAxiomTotal },
                   ].map((stat) => (
-                    <div key={stat.label} className="p-2 rounded-lg bg-background/30 border border-border/30 text-center" data-testid={`phase7-stat-${stat.label.replace(/\s+/g, "-").toLowerCase()}`}>
+                    <div key={stat.label} className="p-2 rounded-lg bg-background border border-border/30 text-center" data-testid={`phase7-stat-${stat.label.replace(/\s+/g, "-").toLowerCase()}`}>
                       <div className="text-lg font-bold text-foreground">{stat.value}</div>
                       <div className="text-[10px] text-muted-foreground">{stat.label}</div>
                     </div>
@@ -2076,7 +2076,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase7-individuals-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase7-individuals-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Users className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Named Individuals ({PHASE7_NAMED_INDIVIDUALS.length})</span>
@@ -2084,7 +2084,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">IRI</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Class</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Label</th>
@@ -2130,7 +2130,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase7-link-assertions-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase7-link-assertions-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Link2 className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Link Assertions ({PHASE7_LINK_ASSERTIONS.length})</span>
@@ -2138,7 +2138,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Subject</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Predicate</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Object</th>
@@ -2159,7 +2159,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase7-reasoner-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase7-reasoner-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <GitBranch className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Reasoner Inference Verification ({PHASE7_REASONER_INFERENCES.length})</span>
@@ -2167,7 +2167,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Inferred Triple</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Via Chain / Axiom</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Phase</th>
@@ -2186,7 +2186,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase7-abox-stats-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase7-abox-stats-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <BarChart3 className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">ABox Statistics ({PHASE7_ABOX_STATISTICS.length})</span>
@@ -2194,7 +2194,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Category</th>
                         <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Count</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Section</th>
@@ -2244,7 +2244,7 @@ export default function OntologyPage() {
                   const Icon = icons[perspective] ?? Database;
                   const summary = PHASE7_CONSTRAINT_SUMMARY[perspective];
                   return (
-                    <div key={perspective} className="rounded-xl border border-border/50 overflow-hidden" data-testid={`phase7-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
+                    <div key={perspective} className="rounded-md border border-border/50 overflow-hidden" data-testid={`phase7-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
                       <div className="flex items-center gap-2 p-3 bg-background/40">
                         <Icon className="h-4 w-4 text-muted-foreground" />
                         <span className="font-semibold text-sm">{perspective}</span>
@@ -2272,9 +2272,9 @@ export default function OntologyPage() {
           )}
         </div>
 
-        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-phase8-constraints">
+        <div className="surface-panel p-5 border-border enter-fade-up" data-testid="section-phase8-constraints">
           <div className="flex items-center gap-2 mb-1 cursor-pointer" onClick={() => setPhase8Open(!phase8Open)} data-testid="btn-toggle-phase8">
-            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+            <div className="h-8 w-8 rounded-md bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
               <Activity className="h-4 w-4 text-primary" />
             </div>
             <h2 className="text-lg font-semibold">Phase 8: SWRL Rules & Inference Patterns</h2>
@@ -2287,7 +2287,7 @@ export default function OntologyPage() {
           {phase8Open && (
             <div className="mt-3 space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs text-muted-foreground mb-4">
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Activity className="h-3.5 w-3.5" />
                     SWRL Rules
@@ -2296,7 +2296,7 @@ export default function OntologyPage() {
                     {PHASE8_PHASE_SUMMARY.totalSwrlRules} rules ({PHASE8_PHASE_SUMMARY.coreRules} core + {PHASE8_PHASE_SUMMARY.esgRules} ESG + {PHASE8_PHASE_SUMMARY.versioningRules} versioning + {PHASE8_PHASE_SUMMARY.temporalRules} temporal)
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <BarChart3 className="h-3.5 w-3.5" />
                     Inferred Flags
@@ -2305,7 +2305,7 @@ export default function OntologyPage() {
                     {PHASE8_PHASE_SUMMARY.inferredFlagProperties} inferred-flag data properties across {PHASE8_PHASE_SUMMARY.ruleCategories} categories
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Layers className="h-3.5 w-3.5" />
                     Priority Groups
@@ -2314,7 +2314,7 @@ export default function OntologyPage() {
                     {PHASE8_PHASE_SUMMARY.priorityGroups} groups (P0-P4), {PHASE8_PHASE_SUMMARY.newAxioms} new axioms
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+                <div className="p-3 rounded-md bg-background/40 border border-border/50">
                   <div className="font-semibold text-foreground/90 mb-1 flex items-center gap-1.5">
                     <Scale className="h-3.5 w-3.5" />
                     Cumulative
@@ -2325,7 +2325,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase8-axiom-stats">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase8-axiom-stats">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <BarChart3 className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Phase Summary Statistics</span>
@@ -2341,7 +2341,7 @@ export default function OntologyPage() {
                     { label: "Cumulative", value: PHASE8_PHASE_SUMMARY.cumulativeConstraints },
                     { label: "Axiom Total", value: PHASE8_PHASE_SUMMARY.runningAxiomTotal },
                   ].map((stat) => (
-                    <div key={stat.label} className="p-2 rounded-lg bg-background/30 border border-border/30 text-center" data-testid={`phase8-stat-${stat.label.replace(/\s+/g, "-").toLowerCase()}`}>
+                    <div key={stat.label} className="p-2 rounded-lg bg-background border border-border/30 text-center" data-testid={`phase8-stat-${stat.label.replace(/\s+/g, "-").toLowerCase()}`}>
                       <div className="text-lg font-bold text-foreground">{stat.value}</div>
                       <div className="text-[10px] text-muted-foreground">{stat.label}</div>
                     </div>
@@ -2349,7 +2349,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase8-swrl-rules-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase8-swrl-rules-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Activity className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">SWRL Rules (47 rules, 60 with variants)</span>
@@ -2357,7 +2357,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">ID</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Name</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Step</th>
@@ -2397,7 +2397,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase8-priority-groups-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase8-priority-groups-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Layers className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Rule Execution Priority Groups</span>
@@ -2405,7 +2405,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Priority</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Label</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Trigger</th>
@@ -2430,7 +2430,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase8-inferred-flags-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase8-inferred-flags-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Database className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Inferred-Flag Data Properties ({PHASE8_INFERRED_FLAGS.length})</span>
@@ -2438,7 +2438,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Property</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Layer</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Produced By</th>
@@ -2467,7 +2467,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase8-rule-stats-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase8-rule-stats-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <BarChart3 className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Rule Statistics (v1.3)</span>
@@ -2475,7 +2475,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Category</th>
                         <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Count</th>
                       </tr>
@@ -2513,7 +2513,7 @@ export default function OntologyPage() {
                   const Icon = icons[perspective] ?? Database;
                   const summary = PHASE8_CONSTRAINT_SUMMARY[perspective];
                   return (
-                    <div key={perspective} className="rounded-xl border border-border/50 overflow-hidden" data-testid={`phase8-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
+                    <div key={perspective} className="rounded-md border border-border/50 overflow-hidden" data-testid={`phase8-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
                       <div className="flex items-center gap-2 p-3 bg-background/40">
                         <Icon className="h-4 w-4 text-muted-foreground" />
                         <span className="font-semibold text-sm">{perspective}</span>
@@ -2541,9 +2541,9 @@ export default function OntologyPage() {
           )}
         </div>
 
-        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-phase9-constraints">
+        <div className="surface-panel p-5 border-border enter-fade-up" data-testid="section-phase9-constraints">
           <div className="flex items-center gap-2 mb-1 cursor-pointer" onClick={() => setPhase9Open(!phase9Open)} data-testid="btn-toggle-phase9">
-            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+            <div className="h-8 w-8 rounded-md bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
               <ShieldCheck className="h-4 w-4 text-primary" />
             </div>
             <h2 className="text-lg font-semibold">Phase 9: Competency Questions & SPARQL Validation</h2>
@@ -2580,7 +2580,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase9-summary-stats">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase9-summary-stats">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <BarChart3 className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Phase Summary</span>
@@ -2595,7 +2595,7 @@ export default function OntologyPage() {
                     { label: "Cumulative", value: PHASE9_PHASE_SUMMARY.cumulativeConstraints },
                     { label: "Axiom Total", value: PHASE9_PHASE_SUMMARY.runningAxiomTotal },
                   ].map((s) => (
-                    <div key={s.label} className="p-1.5 rounded bg-background/30 text-center">
+                    <div key={s.label} className="p-1.5 rounded bg-background text-center">
                       <div className="text-muted-foreground text-[10px]">{s.label}</div>
                       <div className="font-bold text-foreground">{s.value}</div>
                     </div>
@@ -2603,7 +2603,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase9-validation-summary-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase9-validation-summary-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Target className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Validation Summary ({PHASE9_VALIDATION_SUMMARY.length} categories)</span>
@@ -2611,7 +2611,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Category</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">CQ Range</th>
                         <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Count</th>
@@ -2632,7 +2632,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase9-chain-tests-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase9-chain-tests-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <GitBranch className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Property Chain Coverage ({PHASE9_CHAIN_TESTS.length} chains)</span>
@@ -2640,7 +2640,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Chain ID</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Chain Name</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Tested By CQ</th>
@@ -2674,7 +2674,7 @@ export default function OntologyPage() {
                 return categories.map((cat) => {
                   const cqs = PHASE9_COMPETENCY_QUESTIONS.filter(q => q.category === cat);
                   return (
-                    <div key={cat} className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid={`phase9-cq-group-${cat.replace(/\s+/g, "-").toLowerCase().slice(0, 30)}`}>
+                    <div key={cat} className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid={`phase9-cq-group-${cat.replace(/\s+/g, "-").toLowerCase().slice(0, 30)}`}>
                       <div className="flex items-center gap-2 p-3 bg-background/40">
                         <Search className="h-4 w-4 text-muted-foreground" />
                         <span className="font-semibold text-sm">{cat} ({cqs.length} CQs)</span>
@@ -2686,7 +2686,7 @@ export default function OntologyPage() {
                               <span className="font-mono text-primary/80 whitespace-nowrap text-xs min-w-[50px]">{cq.cqId}</span>
                               <div className="flex-1">
                                 <div className="text-xs text-foreground/90 font-medium">{cq.question}</div>
-                                <div className="mt-1 p-2 rounded bg-background/30 font-mono text-[10px] text-muted-foreground/80 whitespace-pre-wrap max-h-24 overflow-y-auto">{cq.sparql}</div>
+                                <div className="mt-1 p-2 rounded bg-background font-mono text-[10px] text-muted-foreground/80 whitespace-pre-wrap max-h-24 overflow-y-auto">{cq.sparql}</div>
                                 <div className="mt-1 text-[10px] text-muted-foreground">
                                   <span className="text-emerald-400/80">Expected:</span> {cq.expectedResult}
                                 </div>
@@ -2722,7 +2722,7 @@ export default function OntologyPage() {
                   const Icon = icons[perspective] ?? Database;
                   const summary = PHASE9_CONSTRAINT_SUMMARY[perspective];
                   return (
-                    <div key={perspective} className="rounded-xl border border-border/50 overflow-hidden" data-testid={`phase9-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
+                    <div key={perspective} className="rounded-md border border-border/50 overflow-hidden" data-testid={`phase9-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
                       <div className="flex items-center gap-2 p-3 bg-background/40">
                         <Icon className="h-4 w-4 text-muted-foreground" />
                         <span className="font-semibold text-sm">{perspective}</span>
@@ -2750,9 +2750,9 @@ export default function OntologyPage() {
           )}
         </div>
 
-        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-phase10-constraints">
+        <div className="surface-panel p-5 border-border enter-fade-up" data-testid="section-phase10-constraints">
           <div className="flex items-center gap-2 mb-1 cursor-pointer" onClick={() => setPhase10Open(!phase10Open)} data-testid="btn-toggle-phase10">
-            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+            <div className="h-8 w-8 rounded-md bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
               <Rocket className="h-4 w-4 text-primary" />
             </div>
             <h2 className="text-lg font-semibold">Phase 10: Deployment, Governance & Evolution Plan</h2>
@@ -2783,7 +2783,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-summary-stats">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase10-summary-stats">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <BarChart3 className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Phase Summary</span>
@@ -2803,7 +2803,7 @@ export default function OntologyPage() {
                     { label: "Cumulative", value: PHASE10_PHASE_SUMMARY.cumulativeConstraints },
                     { label: "Axiom Total", value: PHASE10_PHASE_SUMMARY.grandTotalAxioms },
                   ].map((s) => (
-                    <div key={s.label} className="p-1.5 rounded bg-background/30 text-center">
+                    <div key={s.label} className="p-1.5 rounded bg-background text-center">
                       <div className="text-muted-foreground text-[10px]">{s.label}</div>
                       <div className="font-bold text-foreground">{s.value}</div>
                     </div>
@@ -2811,7 +2811,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-architecture-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase10-architecture-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Layers className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Deployment Architecture ({PHASE10_ARCHITECTURE_LAYERS.length} layers)</span>
@@ -2819,7 +2819,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Layer</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Components</th>
                         <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Count</th>
@@ -2838,7 +2838,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-versioning-arch-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase10-versioning-arch-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <GitBranch className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Versioning Architecture Extension ({PHASE10_VERSIONING_ARCHITECTURE.length} components)</span>
@@ -2855,7 +2855,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-temporal-arch-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase10-temporal-arch-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Clock className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Temporal Architecture Extension ({PHASE10_TEMPORAL_ARCHITECTURE.length} components)</span>
@@ -2872,7 +2872,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-infra-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase10-infra-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Server className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Infrastructure Stack ({PHASE10_INFRA_STACK.length} components)</span>
@@ -2880,7 +2880,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Component</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Technology</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Purpose</th>
@@ -2901,7 +2901,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-shacl-shapes-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase10-shacl-shapes-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <ShieldCheck className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">SHACL Validation Shapes ({PHASE10_SHACL_SHAPES.length} shapes)</span>
@@ -2909,7 +2909,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Shape</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Target Class</th>
                         <th className="text-right px-3 py-2 font-semibold text-muted-foreground">Properties</th>
@@ -2928,7 +2928,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-raci-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase10-raci-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Users className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">RACI Governance Matrix ({PHASE10_RACI.length} activities)</span>
@@ -2936,7 +2936,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Activity</th>
                         <th className="text-center px-2 py-2 font-semibold text-muted-foreground">Steward</th>
                         <th className="text-center px-2 py-2 font-semibold text-muted-foreground">Dev</th>
@@ -2959,7 +2959,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-governance-principles">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase10-governance-principles">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Scale className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Governance Principles ({PHASE10_GOVERNANCE_PRINCIPLES.length})</span>
@@ -2974,7 +2974,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-monitoring-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase10-monitoring-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Activity className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Monitoring Metrics ({PHASE10_MONITORING_METRICS.length})</span>
@@ -2982,7 +2982,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Metric</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Target</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Alert</th>
@@ -3003,7 +3003,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-migration-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase10-migration-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <ArrowRightLeft className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Migration Plan ({PHASE10_MIGRATION_PHASES.length} phases)</span>
@@ -3011,7 +3011,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Phase</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Name</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Timeline</th>
@@ -3034,7 +3034,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-roadmap-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase10-roadmap-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Milestone className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Evolution Roadmap ({PHASE10_ROADMAP_MILESTONES.length} milestones)</span>
@@ -3052,7 +3052,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-version-history-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase10-version-history-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <History className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Version History ({PHASE10_VERSION_HISTORY.length} releases)</span>
@@ -3060,7 +3060,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Version</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Date</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Description</th>
@@ -3079,7 +3079,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-final-summary-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase10-final-summary-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <FileText className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Final Ontology Summary ({PHASE10_FINAL_SUMMARY.length} phases)</span>
@@ -3087,7 +3087,7 @@ export default function OntologyPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border/30 bg-background/30">
+                      <tr className="border-b border-border/30 bg-background">
                         <th className="text-center px-3 py-2 font-semibold text-muted-foreground">Phase</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Deliverable</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Key Counts</th>
@@ -3106,7 +3106,7 @@ export default function OntologyPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/50 overflow-hidden mb-3" data-testid="phase10-axiom-categories-table">
+              <div className="rounded-md border border-border/50 overflow-hidden mb-3" data-testid="phase10-axiom-categories-table">
                 <div className="flex items-center gap-2 p-3 bg-background/40">
                   <Database className="h-4 w-4 text-muted-foreground" />
                   <span className="font-semibold text-sm">Cumulative Axiom Categories ({PHASE10_AXIOM_CATEGORIES.length})</span>
@@ -3142,7 +3142,7 @@ export default function OntologyPage() {
                   const Icon = icons[perspective] ?? Database;
                   const summary = PHASE10_CONSTRAINT_SUMMARY[perspective];
                   return (
-                    <div key={perspective} className="rounded-xl border border-border/50 overflow-hidden" data-testid={`phase10-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
+                    <div key={perspective} className="rounded-md border border-border/50 overflow-hidden" data-testid={`phase10-constraint-group-${perspective.replace(/\s+/g, "-").toLowerCase()}`}>
                       <div className="flex items-center gap-2 p-3 bg-background/40">
                         <Icon className="h-4 w-4 text-muted-foreground" />
                         <span className="font-semibold text-sm">{perspective}</span>
@@ -3171,28 +3171,28 @@ export default function OntologyPage() {
         </div>
 
         {/* Section 2: How the Ontology Works */}
-        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-how-it-works">
+        <div className="surface-panel p-5 border-border enter-fade-up" data-testid="section-how-it-works">
           <div className="flex items-center gap-2 mb-3">
-            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+            <div className="h-8 w-8 rounded-md bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
               <Layers className="h-4 w-4 text-primary" />
             </div>
             <h2 className="text-lg font-semibold">How the Ontology Works</h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-muted-foreground">
-            <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+            <div className="p-3 rounded-md bg-background/40 border border-border/50">
               <div className="font-semibold text-foreground/90 mb-1">6 Information Layers</div>
               <p className="leading-relaxed">
                 Intelligence flows upward: Market Context (L1) &rarr; Company/Product/Sales Intelligence (L2) &rarr; Person Intelligence (L3) &rarr; Convergence & Targeting (L4) &rarr; CRM Action (L5). ESG (L6) enriches L2 and L4.
               </p>
             </div>
-            <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+            <div className="p-3 rounded-md bg-background/40 border border-border/50">
               <div className="font-semibold text-foreground/90 mb-1">118 OWL Classes</div>
               <p className="leading-relaxed">
                 Classes span market analysis, company firmographics, person profiling, product hierarchy, sales interactions, PMF targeting, CRM execution, and ESG sustainability.
               </p>
             </div>
-            <div className="p-3 rounded-xl bg-background/40 border border-border/50">
+            <div className="p-3 rounded-md bg-background/40 border border-border/50">
               <div className="font-semibold text-foreground/90 mb-1">180 Property Axioms</div>
               <p className="leading-relaxed">
                 113 object properties and 67 data properties with formal domain, range, and XSD type constraints define how nodes connect within and across layers.
@@ -3202,9 +3202,9 @@ export default function OntologyPage() {
         </div>
 
         {/* Section 3: Layer Architecture */}
-        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-layers">
+        <div className="surface-panel p-5 border-border enter-fade-up" data-testid="section-layers">
           <div className="flex items-center gap-2 mb-1">
-            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+            <div className="h-8 w-8 rounded-md bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
               <Network className="h-4 w-4 text-primary" />
             </div>
             <h2 className="text-lg font-semibold">Layer Architecture</h2>
@@ -3220,9 +3220,9 @@ export default function OntologyPage() {
         </div>
 
         {/* Section 4: Cross-Layer Links */}
-        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-cross-layer-links">
+        <div className="surface-panel p-5 border-border enter-fade-up" data-testid="section-cross-layer-links">
           <div className="flex items-center gap-2 mb-3">
-            <div className="h-8 w-8 rounded-xl bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
+            <div className="h-8 w-8 rounded-md bg-primary/12 ring-1 ring-primary/20 grid place-items-center">
               <ArrowRight className="h-4 w-4 text-primary" />
             </div>
             <h2 className="text-lg font-semibold">Cross-Layer Links</h2>
@@ -3234,7 +3234,7 @@ export default function OntologyPage() {
             {CROSS_LAYER_LINKS.map((link, i) => (
               <div
                 key={i}
-                className="flex items-start gap-3 py-2.5 px-3 rounded-lg bg-background/30"
+                className="flex items-start gap-3 py-2.5 px-3 rounded-lg bg-background"
                 data-testid={`link-${link.from}-${link.to}`}
               >
                 <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
@@ -3261,7 +3261,7 @@ export default function OntologyPage() {
         </div>
 
         {/* Section 5: Relationship Predicates */}
-        <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-predicates">
+        <div className="surface-panel p-5 border-border enter-fade-up" data-testid="section-predicates">
           <button
             className="w-full flex items-center justify-between gap-2 text-left"
             onClick={() => setShowPredicates(!showPredicates)}
@@ -3302,7 +3302,7 @@ export default function OntologyPage() {
 
         {/* Section 6: Document Editor (kept as-is) */}
         {showEditor && (
-          <div className="glass-panel p-5 border-card-border/70 enter-fade-up" data-testid="section-editor">
+          <div className="surface-panel p-5 border-border enter-fade-up" data-testid="section-editor">
             <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
               <div>
                 <h2 className="text-lg font-semibold">Ontology Document Editor</h2>
@@ -3315,7 +3315,7 @@ export default function OntologyPage() {
               <div className="flex items-center gap-2">
                 <Button
                   variant="secondary"
-                  className="rounded-xl"
+                  className="rounded-md"
                   onClick={() => ontology.refetch()}
                   data-testid="btn-ontology-refresh"
                 >
@@ -3339,7 +3339,7 @@ export default function OntologyPage() {
                   data-testid="input-ontology-file"
                 />
                 <Button
-                  className="rounded-xl bg-gradient-to-r from-primary/95 to-primary/70 text-primary-foreground shadow-lg shadow-primary/20"
+                  className=""
                   onClick={() => fileRef.current?.click()}
                   data-testid="btn-ontology-upload"
                 >
@@ -3357,7 +3357,7 @@ export default function OntologyPage() {
                 title="Failed to load ontology"
                 description={(ontology.error as Error).message}
                 actions={
-                  <Button className="rounded-xl" onClick={() => ontology.refetch()} data-testid="btn-ontology-retry">
+                  <Button className="rounded-md" onClick={() => ontology.refetch()} data-testid="btn-ontology-retry">
                     Retry
                   </Button>
                 }
@@ -3370,14 +3370,14 @@ export default function OntologyPage() {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="Ontology title"
-                    className="h-11 rounded-xl bg-background/40 border-2 border-border/80 focus:border-primary focus:ring-4 focus:ring-primary/10"
+                    className="h-11 rounded-md bg-background/40 border-2 border-border/80 focus:border-primary focus:ring-4 focus:ring-primary/10"
                     data-testid="input-ontology-title"
                   />
                   <Input
                     value={sourceFilename}
                     onChange={(e) => setSourceFilename(e.target.value)}
                     placeholder="Source filename (optional)"
-                    className="h-11 rounded-xl bg-background/40 border-2 border-border/80 focus:border-accent focus:ring-4 focus:ring-accent/10"
+                    className="h-11 rounded-md bg-background/40 border-2 border-border/80 focus:border-accent focus:ring-4 focus:ring-accent/10"
                     data-testid="input-ontology-filename"
                   />
                 </div>
@@ -3385,7 +3385,7 @@ export default function OntologyPage() {
                   value={rawText}
                   onChange={(e) => setRawText(e.target.value)}
                   placeholder="Paste OWL/TTL ontology raw text here..."
-                  className="min-h-[280px] rounded-xl bg-background/40 border-2 border-border/80 focus-visible:ring-4 focus-visible:ring-primary/10 focus-visible:border-primary/60 font-mono text-xs"
+                  className="min-h-[280px] rounded-md bg-background/40 border-2 border-border/80 focus-visible:ring-4 focus-visible:ring-primary/10 focus-visible:border-primary/60 font-mono text-xs"
                   data-testid="input-ontology-raw"
                 />
                 <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -3411,7 +3411,7 @@ export default function OntologyPage() {
                       }
                     }}
                     disabled={!canSave || upsert.isPending}
-                    className="rounded-xl bg-gradient-to-r from-accent/95 to-accent/65 text-accent-foreground shadow-lg shadow-accent/20"
+                    className=""
                     data-testid="btn-ontology-save"
                   >
                     {upsert.isPending ? (

@@ -274,7 +274,7 @@ export default function SupportTicketsPage() {
       ) : (
         <div className="grid gap-3">
           {filtered.map((ticket) => (
-            <Card key={ticket.id} className="hover-elevate" data-testid={`card-ticket-${ticket.id}`}>
+            <Card key={ticket.id} className="" data-testid={`card-ticket-${ticket.id}`}>
               <CardContent className="p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-2 min-w-0 flex-1">

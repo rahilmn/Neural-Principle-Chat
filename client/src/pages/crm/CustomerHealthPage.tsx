@@ -278,7 +278,7 @@ export default function CustomerHealthPage() {
       ) : (
         <div className="grid gap-3">
           {filtered.map((record) => (
-            <Card key={record.id} className="hover-elevate" data-testid={`card-health-${record.id}`}>
+            <Card key={record.id} className="" data-testid={`card-health-${record.id}`}>
               <CardContent className="p-3">
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div className="min-w-0 flex-1">

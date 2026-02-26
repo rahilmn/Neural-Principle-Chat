@@ -489,7 +489,7 @@ export default function CampaignsPage() {
       ) : (
         <div className="grid gap-3">
           {filtered.map((campaign) => (
-            <Card key={campaign.id} className="hover-elevate" data-testid={`card-campaign-${campaign.id}`}>
+            <Card key={campaign.id} className="" data-testid={`card-campaign-${campaign.id}`}>
               <CardContent className="p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
@@ -519,7 +519,7 @@ export default function CampaignsPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 flex-shrink-0">
-                    <Badge className={`text-[10px] no-default-hover-elevate no-default-active-elevate ${STATUS_COLORS[campaign.status] || ""}`} data-testid={`badge-status-${campaign.id}`}>
+                    <Badge className={`text-[10px] ${STATUS_COLORS[campaign.status] || ""}`} data-testid={`badge-status-${campaign.id}`}>
                       {campaign.status}
                     </Badge>
                     {campaign.brand && <Badge variant="outline" className="text-[10px]">{campaign.brand}</Badge>}

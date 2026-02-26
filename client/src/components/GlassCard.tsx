@@ -10,7 +10,7 @@ export function GlassCard({
   "data-testid"?: string;
 }) {
   return (
-    <div className={cn("glass-panel", className)} data-testid={dataTestId}>
+    <div className={cn("surface-panel", className)} data-testid={dataTestId}>
       {children}
     </div>
   );

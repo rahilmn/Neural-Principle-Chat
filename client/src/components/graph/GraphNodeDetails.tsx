@@ -53,7 +53,7 @@ export default function GraphNodeDetails({
 
   if (!node) {
     return (
-      <div className="glass-panel-soft p-5 border-card-border/70">
+      <div className="surface-panel p-5 border-border">
         <h3 className="text-xl">Node details</h3>
         <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
           Select a node in the canvas to inspect its OWL typing, description, and
@@ -64,7 +64,7 @@ export default function GraphNodeDetails({
   }
 
   return (
-    <div className="glass-panel-soft p-5 border-card-border/70 space-y-4">
+    <div className="surface-panel p-5 border-border space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -80,7 +80,7 @@ export default function GraphNodeDetails({
         <div className="flex items-center gap-2">
           <Button
             variant="secondary"
-            className="rounded-xl"
+            className="rounded-md"
             onClick={() => setEditing((v) => !v)}
             data-testid="btn-edit-node"
           >
@@ -89,7 +89,7 @@ export default function GraphNodeDetails({
           </Button>
           <Button
             variant="secondary"
-            className="rounded-xl hover:bg-destructive/10 hover:text-destructive"
+            className="rounded-md hover:bg-destructive/10 hover:text-destructive"
             onClick={() => setConfirm(true)}
             data-testid="btn-delete-node"
           >
@@ -100,7 +100,7 @@ export default function GraphNodeDetails({
       </div>
 
       {node.description ? (
-        <div className="rounded-2xl border border-card-border/80 bg-white/3 p-4">
+        <div className="rounded-md border border-border bg-card p-4">
           <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Description
           </div>
@@ -111,7 +111,7 @@ export default function GraphNodeDetails({
       ) : null}
 
       {editing ? (
-        <div className="rounded-2xl border border-card-border/80 bg-white/3 p-4 space-y-3">
+        <div className="rounded-md border border-border bg-card p-4 space-y-3">
           <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Edit node
           </div>
@@ -122,7 +122,7 @@ export default function GraphNodeDetails({
               <Input
                 value={draft.label}
                 onChange={(e) => setDraft((d) => ({ ...d, label: e.target.value }))}
-                className="h-11 rounded-xl bg-background/40 border-2 border-border/80 focus:border-primary focus:ring-4 focus:ring-primary/10"
+                className="h-11 rounded-md bg-background/40 border-2 border-border/80 focus:border-primary focus:ring-4 focus:ring-primary/10"
                 data-testid="input-node-label"
               />
             </div>
@@ -131,7 +131,7 @@ export default function GraphNodeDetails({
               <Input
                 value={draft.type}
                 onChange={(e) => setDraft((d) => ({ ...d, type: e.target.value }))}
-                className="h-11 rounded-xl bg-background/40 border-2 border-border/80 focus:border-accent focus:ring-4 focus:ring-accent/10"
+                className="h-11 rounded-md bg-background/40 border-2 border-border/80 focus:border-accent focus:ring-4 focus:ring-accent/10"
                 data-testid="input-node-type"
               />
             </div>
@@ -144,7 +144,7 @@ export default function GraphNodeDetails({
               onChange={(e) =>
                 setDraft((d) => ({ ...d, description: e.target.value }))
               }
-              className="min-h-[90px] rounded-xl bg-background/40 border-2 border-border/80 focus-visible:ring-4 focus-visible:ring-primary/10 focus-visible:border-primary/60"
+              className="min-h-[90px] rounded-md bg-background/40 border-2 border-border/80 focus-visible:ring-4 focus-visible:ring-primary/10 focus-visible:border-primary/60"
               data-testid="input-node-description"
             />
           </div>
@@ -157,7 +157,7 @@ export default function GraphNodeDetails({
                 setDraft((d) => ({ ...d, dataJson: e.target.value }))
               }
               className={cn(
-                "min-h-[140px] rounded-xl bg-background/40 border-2 border-border/80",
+                "min-h-[140px] rounded-md bg-background/40 border-2 border-border/80",
                 "focus-visible:ring-4 focus-visible:ring-accent/10 focus-visible:border-accent/60 font-mono text-xs",
               )}
               data-testid="input-node-data-json"
@@ -166,7 +166,7 @@ export default function GraphNodeDetails({
 
           <div className="flex items-center justify-end gap-2">
             <Button
-              className="rounded-xl bg-gradient-to-r from-primary/95 to-primary/70 text-primary-foreground shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5 active:translate-y-0 transition-all"
+              className=""
               onClick={async () => {
                 let dataObj: Record<string, unknown> = {};
                 try {
@@ -212,7 +212,7 @@ export default function GraphNodeDetails({
         <JsonViewer value={node.data} title="node.data" data-testid="json-node" />
       )}
 
-      <div className="rounded-2xl border border-card-border/80 bg-white/3 p-4">
+      <div className="rounded-md border border-border bg-card p-4">
         <div className="flex items-center justify-between gap-3">
           <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Edges
@@ -235,7 +235,7 @@ export default function GraphNodeDetails({
                 related.incoming.slice(0, 8).map((e) => (
                   <button
                     key={e.id}
-                    className="w-full text-left rounded-xl border border-card-border/70 bg-background/30 hover:bg-white/4 hover:border-white/20 transition px-3 py-2"
+                    className="w-full text-left rounded-md border border-border bg-background hover:bg-secondary hover:border-border transition px-3 py-2"
                     onClick={() => onJumpToIri(e.fromNodeIri)}
                     data-testid={`edge-in-${e.id}`}
                   >
@@ -264,7 +264,7 @@ export default function GraphNodeDetails({
                 related.outgoing.slice(0, 8).map((e) => (
                   <button
                     key={e.id}
-                    className="w-full text-left rounded-xl border border-card-border/70 bg-background/30 hover:bg-white/4 hover:border-white/20 transition px-3 py-2"
+                    className="w-full text-left rounded-md border border-border bg-background hover:bg-secondary hover:border-border transition px-3 py-2"
                     onClick={() => onJumpToIri(e.toNodeIri)}
                     data-testid={`edge-out-${e.id}`}
                   >

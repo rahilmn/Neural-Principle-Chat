@@ -174,7 +174,7 @@ export default function PipelinesPage() {
       ) : (
         <div className="grid gap-3">
           {filtered.map((pipeline) => (
-            <Card key={pipeline.id} className="hover-elevate" data-testid={`card-pipeline-${pipeline.id}`}>
+            <Card key={pipeline.id} className="" data-testid={`card-pipeline-${pipeline.id}`}>
               <CardContent className="p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-2 min-w-0 flex-1">

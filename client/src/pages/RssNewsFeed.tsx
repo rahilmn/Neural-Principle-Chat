@@ -344,7 +344,7 @@ export default function RssNewsFeed() {
               feeds.map((feed) => (
                 <div
                   key={feed.id}
-                  className="flex items-center justify-between gap-2 py-1.5 px-2 rounded-md hover-elevate"
+                  className="flex items-center justify-between gap-2 py-1.5 px-2 rounded-md"
                   data-testid={`feed-item-${feed.id}`}
                 >
                   <div className="flex items-center gap-2 min-w-0 flex-1">

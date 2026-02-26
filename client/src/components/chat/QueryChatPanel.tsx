@@ -131,8 +131,8 @@ export default function QueryChatPanel({
   };
 
   return (
-    <div className="h-full flex flex-col overflow-hidden rounded-xl border border-card-border/70 bg-card/50">
-      <div className="flex items-center justify-between gap-1 px-1.5 py-1 border-b border-border/50 bg-gradient-to-b from-white/5 to-transparent shrink-0">
+    <div className="h-full flex flex-col overflow-hidden rounded-md border border-border bg-card">
+      <div className="flex items-center justify-between gap-1 px-1.5 py-1 border-b border-border shrink-0">
         <div className="flex items-center gap-1.5 min-w-0">
           <MessageSquareText className="h-3 w-3 text-primary shrink-0" />
           <span className="text-xs font-medium truncate">Query</span>
@@ -177,7 +177,7 @@ export default function QueryChatPanel({
               key={c.id}
               className={cn(
                 "flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] cursor-pointer whitespace-nowrap",
-                c.id === selectedId ? "bg-primary/20 text-primary" : "hover:bg-white/5 text-muted-foreground"
+                c.id === selectedId ? "bg-primary/20 text-primary" : "hover:bg-secondary text-muted-foreground"
               )}
               onClick={() => onSelectId(c.id)}
               data-testid={`query-conv-${c.id}`}

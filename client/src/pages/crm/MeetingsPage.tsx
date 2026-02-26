@@ -414,7 +414,7 @@ function ProspectsTab() {
             {filtered.map((p) => (
               <Card
                 key={p.id}
-                className={`hover-elevate cursor-pointer ${selectedId === p.id ? "ring-2 ring-primary" : ""}`}
+                className={`cursor-pointer ${selectedId === p.id ? "ring-2 ring-primary" : ""}`}
                 onClick={() => setSelectedId(p.id)}
                 data-testid={`card-meeting-prospect-${p.id}`}
               >

@@ -371,7 +371,7 @@ export default function QuotesPage() {
             return (
               <Card
                 key={quote.id}
-                className="cursor-pointer hover-elevate"
+                className="cursor-pointer"
                 onClick={() => setSelectedQuoteId(quote.id)}
                 data-testid={`card-quote-${quote.id}`}
               >

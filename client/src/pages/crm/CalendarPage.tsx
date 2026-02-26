@@ -404,7 +404,7 @@ function MonthView({
             key={day.toISOString()}
             className={`
               relative bg-background p-1.5 min-h-[80px] text-left transition-colors
-              hover-elevate active-elevate-2 cursor-pointer
+              cursor-pointer
               ${!inMonth ? "opacity-40" : ""}
               ${selected ? "ring-2 ring-primary ring-inset" : ""}
             `}
@@ -478,7 +478,7 @@ function WeekView({
             <button
               key={day.toISOString()}
               className={`
-                bg-muted/50 p-2 text-center cursor-pointer hover-elevate
+                bg-muted/50 p-2 text-center cursor-pointer
                 ${selected ? "ring-2 ring-primary ring-inset" : ""}
               `}
               onClick={() => onSelectDay(day)}

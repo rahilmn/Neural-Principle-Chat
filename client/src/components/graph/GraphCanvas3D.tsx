@@ -574,24 +574,24 @@ export default function GraphCanvas3D({
   return (
     <div
       className={cn(
-        "relative h-full w-full overflow-hidden rounded-2xl border border-card-border/70",
-        "bg-gradient-to-b from-slate-900 to-black shadow-[0_26px_90px_-54px] shadow-black/90",
+        "relative h-full w-full overflow-hidden rounded-md border border-border",
+        "bg-background border border-border",
         className
       )}
       data-testid={dataTestId}
     >
       <div className="absolute inset-0 pointer-events-none z-0">
-        <div className="grain" />
+        
       </div>
 
       <div className="absolute left-3 top-3 z-10">
-        <div className="glass-panel-soft p-2 border-card-border/70 flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="surface-panel p-2 border-border flex items-center gap-2 text-xs text-muted-foreground">
           <span>🖱️ Drag to rotate · Scroll to zoom · Right-click to pan</span>
         </div>
       </div>
 
       <div className="absolute right-3 top-3 z-10 flex items-center gap-2">
-        <div className="glass-panel-soft px-3 py-1.5 border-card-border/70 text-xs text-muted-foreground">
+        <div className="surface-panel px-3 py-1.5 border-border text-xs text-muted-foreground">
           {nodes.length} nodes · {edges.length} edges
         </div>
       </div>
@@ -683,10 +683,10 @@ export default function GraphCanvas3D({
       {modalNode && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm" style={{ zIndex: 9999 }}>
           <div
-            className="w-full max-w-lg mx-4 bg-card border border-card-border rounded-2xl shadow-2xl overflow-hidden"
+            className="w-full max-w-lg mx-4 bg-card border border-border rounded-md shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between p-4 border-b border-card-border">
+            <div className="flex items-center justify-between p-4 border-b border-border">
               <div>
                 <h2 className="text-lg font-semibold">{modalNode.label || modalNode.iri}</h2>
                 <p className="text-sm text-muted-foreground">{modalNode.type}</p>
@@ -813,7 +813,7 @@ export default function GraphCanvas3D({
               </div>
             </div>
 
-            <div className="p-4 border-t border-card-border flex justify-end gap-2">
+            <div className="p-4 border-t border-border flex justify-end gap-2">
               <Button variant="outline" onClick={closeModal}>
                 Close
               </Button>

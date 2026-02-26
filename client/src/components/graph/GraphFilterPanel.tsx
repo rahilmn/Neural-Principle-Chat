@@ -219,7 +219,7 @@ function CollapsibleSection({
     <div>
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center justify-between w-full text-left py-1.5 px-1 rounded hover-elevate"
+        className="flex items-center justify-between w-full text-left py-1.5 px-1 rounded"
         data-testid={`section-toggle-${title.toLowerCase().replace(/\s+/g, "-")}`}
       >
         <span className="text-[11px] font-medium text-foreground/80">{title}</span>

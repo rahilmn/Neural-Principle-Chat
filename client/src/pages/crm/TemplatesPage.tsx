@@ -285,7 +285,7 @@ function TemplatesList() {
           {templates.map((template) => (
             <Card
               key={template.id}
-              className="cursor-pointer hover-elevate"
+              className="cursor-pointer"
               onClick={() => setSelectedId(template.id)}
               data-testid={`card-template-${template.id}`}
             >

@@ -9,8 +9,10 @@ function NavItem({ href, icon: Icon, label }: { href: string; icon: React.Elemen
     <Link
       href={href}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium transition-all",
-        active ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+        "relative inline-flex items-center gap-1.5 px-2 py-1 text-xs font-medium transition-colors duration-100 ease-out",
+        active
+          ? "text-foreground before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:h-4 before:w-0.5 before:bg-primary before:rounded-full"
+          : "text-muted-foreground hover:text-foreground"
       )}
       data-testid={`nav-${label.toLowerCase()}`}
     >
@@ -22,15 +24,15 @@ function NavItem({ href, icon: Icon, label }: { href: string; icon: React.Elemen
 
 export default function AppTopBar() {
   return (
-    <div className="sticky top-0 z-30 border-b border-border/50 bg-background/60 backdrop-blur-lg h-10 w-full">
+    <div className="sticky top-0 z-30 border-b border-border bg-background h-10 w-full">
       <div className="h-full w-full px-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <div className="h-6 w-6 rounded-md bg-gradient-to-br from-primary/25 via-accent/20 to-white/5 ring-1 ring-white/10 grid place-items-center">
-            <Network className="h-3.5 w-3.5 text-primary" />
+          <div className="h-6 w-6 rounded-md bg-primary grid place-items-center">
+            <Network className="h-3.5 w-3.5 text-primary-foreground" />
           </div>
           <div className="min-w-0 hidden sm:block">
-            <div className="text-[10px] text-muted-foreground leading-none">PMF Ontology</div>
-            <div className="text-xs leading-none text-grad">OWL Workbench</div>
+            <div className="text-xs leading-none font-semibold text-foreground font-[var(--font-serif)]">Juice</div>
+            <div className="text-[10px] text-muted-foreground leading-none mt-0.5">Intelligent GTM</div>
           </div>
         </div>
 

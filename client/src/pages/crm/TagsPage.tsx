@@ -229,7 +229,7 @@ export default function TagsPage() {
           {filtered.map((tag: any) => (
             <Card
               key={tag.id}
-              className={`cursor-pointer hover-elevate ${selectedTag?.id === tag.id ? "ring-2 ring-primary" : ""}`}
+              className={`cursor-pointer ${selectedTag?.id === tag.id ? "ring-2 ring-primary" : ""}`}
               onClick={() => setSelectedTag(selectedTag?.id === tag.id ? null : tag)}
               data-testid={`card-tag-${tag.id}`}
             >

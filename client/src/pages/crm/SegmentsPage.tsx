@@ -174,7 +174,7 @@ export default function SegmentsPage() {
       ) : (
         <div className="grid gap-3">
           {filtered.map((segment) => (
-            <Card key={segment.id} className="hover-elevate" data-testid={`card-segment-${segment.id}`}>
+            <Card key={segment.id} className="" data-testid={`card-segment-${segment.id}`}>
               <CardContent className="p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">

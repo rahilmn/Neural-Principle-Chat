@@ -61,7 +61,7 @@ export function OwlTypePill({
     <span
       className={cn(
         "inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-wide",
-        typeToClass[type] ?? "bg-white/6 text-muted-foreground ring-1 ring-white/10",
+        typeToClass[type] ?? "bg-secondary text-muted-foreground ring-1 ring-border",
         className,
       )}
       data-testid={dataTestId}

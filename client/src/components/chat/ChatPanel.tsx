@@ -78,11 +78,11 @@ export default function ChatPanel({
 
   return (
     <div className="h-full flex flex-col gap-3 enter-fade-up">
-      <div className="glass-panel p-4 border-card-border/70">
+      <div className="surface-panel p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-2xl leading-none">
-              <span className="text-grad">Chat + Ingest</span>
+              <span className="text-foreground">Chat + Ingest</span>
             </h2>
             <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
               Chat with the agent while feeding documents. The graph refreshes
@@ -92,7 +92,7 @@ export default function ChatPanel({
           <div className="hidden sm:flex items-center gap-2">
             <Button
               variant="secondary"
-              className="rounded-xl"
+              className="rounded-md"
               onClick={async () => {
                 const title = newTitle.trim() || "New Conversation";
                 try {
@@ -129,21 +129,21 @@ export default function ChatPanel({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search conversations…"
-            className="h-11 rounded-xl bg-background/40 border-2 border-border/80 focus:border-primary focus:ring-4 focus:ring-primary/10"
+            className="h-11 rounded-md bg-background/40 border-2 border-border/80 focus:border-primary focus:ring-4 focus:ring-primary/10"
             data-testid="input-conversation-search"
           />
           <Input
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             placeholder="New conversation title…"
-            className="h-11 rounded-xl bg-background/40 border-2 border-border/80 focus:border-accent focus:ring-4 focus:ring-accent/10"
+            className="h-11 rounded-md bg-background/40 border-2 border-border/80 focus:border-accent focus:ring-4 focus:ring-accent/10"
             data-testid="input-new-conversation-title"
           />
         </div>
 
         <div className="mt-3 sm:hidden">
           <Button
-            className="w-full rounded-xl bg-gradient-to-r from-primary/95 to-primary/70 text-primary-foreground shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5 active:translate-y-0 transition-all"
+            className="w-full"
             onClick={async () => {
               const title = newTitle.trim() || "New Conversation";
               try {
@@ -169,8 +169,8 @@ export default function ChatPanel({
         <Separator className="my-4 bg-border/60" />
 
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-3">
-          <div className="rounded-2xl border border-card-border/70 bg-white/3 overflow-hidden">
-            <div className="px-3 py-2 flex items-center justify-between bg-gradient-to-b from-white/6 to-transparent">
+          <div className="rounded-md border border-border bg-card overflow-hidden">
+            <div className="px-3 py-2 flex items-center justify-between border-b border-border">
               <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                 Conversations
               </div>
@@ -201,10 +201,10 @@ export default function ChatPanel({
                       <button
                         key={c.id}
                         className={cn(
-                          "w-full text-left rounded-xl px-3 py-2 transition-all duration-200 border",
+                          "w-full text-left rounded-md px-3 py-2 transition-all duration-200 border",
                           active
                             ? "bg-primary/12 border-primary/20 shadow-sm shadow-primary/15"
-                            : "bg-transparent border-transparent hover:border-border/70 hover:bg-white/4",
+                            : "bg-transparent border-transparent hover:border-border hover:bg-secondary",
                         )}
                         onClick={() => onSelectId(c.id)}
                         data-testid={`conversation-${c.id}`}
@@ -224,7 +224,7 @@ export default function ChatPanel({
                           <Button
                             size="icon"
                             variant="ghost"
-                            className="h-9 w-9 rounded-xl hover:bg-destructive/10 hover:text-destructive"
+                            className="h-9 w-9 rounded-md hover:bg-destructive/10 hover:text-destructive"
                             onClick={(e) => {
                               e.stopPropagation();
                               setConfirmDelete(c);
@@ -242,8 +242,8 @@ export default function ChatPanel({
             </ScrollArea>
           </div>
 
-          <div className="rounded-2xl border border-card-border/70 bg-white/3 overflow-hidden flex flex-col">
-            <div className="px-3 py-2 flex items-center justify-between bg-gradient-to-b from-white/6 to-transparent">
+          <div className="rounded-md border border-border bg-card overflow-hidden flex flex-col">
+            <div className="px-3 py-2 flex items-center justify-between border-b border-border">
               <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                 Messages
               </div>
@@ -257,7 +257,7 @@ export default function ChatPanel({
                 <Button
                   variant="secondary"
                   size="sm"
-                  className="rounded-xl"
+                  className="rounded-md"
                   onClick={() => {
                     abortRef.current?.abort();
                     abortRef.current = null;
@@ -308,7 +308,7 @@ export default function ChatPanel({
               </div>
             </ScrollArea>
 
-            <div className="p-3 border-t border-border/60 bg-gradient-to-b from-transparent to-black/20">
+            <div className="p-3 border-t border-border">
               <ChatComposer
                 onSend={async (content) => {
                   if (!selectedId) {

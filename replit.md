@@ -8,10 +8,22 @@ Juice is an AI-powered B2B GTM platform for Product-Market Fit (PMF) analysis an
 
 -   **File**: `client/src/pages/LandingPage.tsx`
 -   **Route**: `/` (public, shown to all users including unauthenticated)
--   **Sections**: Hero, Who It's For (3 audience cards), Platform Capabilities (feature grid: Database/Outreach/Sales Ops/Intelligence), Differentiator (knowledge graph vs flat CRMs), Integrations (webhooks/API/CSV/RSS), How It Works (5-step closed loop), Security & Trust, Measurable Outcomes, Get Started CTA
--   **Design**: Dark theme, glass panels, gradient text, sticky nav with scroll detection, responsive
+-   **Sections**: Hero (tagline: "Infrastructure for Intelligent GTM"), Operators (3 audience cards), Platform Capabilities (feature grid: Database/Outreach/Sales Ops/Intelligence), Architecture (knowledge graph vs flat CRMs), Integrations (webhooks/API/CSV/RSS), Process (5-step closed loop), Security & Trust, Measurable Outcomes, Initialize CTA
+-   **Design**: Dark theme (Absolute Black #070707), panel-segmented layout, 4px border radius, Valencia Orange (#FF5A1F) accent for signal only, left-aligned text throughout
+-   **Typography**: Inter (body), Space Grotesk (headings), JetBrains Mono (code/signals)
+-   **Brand Voice**: Diagnostic, structured, analytical — never marketing hype. Functional button labels ("Initialize workspace", "Authenticate")
 -   **CTAs**: All link to `/auth` (login/signup page)
 -   **Routing**: Workbench moved from `/` to `/workbench`; landing page shows at `/` for all users
+
+## Design System (2026 Edition)
+
+-   **Color Palette**: Background #070707, Surface #111111, Elevated #181818, Border #262626, Accent #FF5A1F (Valencia Orange)
+-   **Typography**: Inter (primary UI, 14px min), Space Grotesk (headings, line-height 1.3), JetBrains Mono (code/queries)
+-   **Layout**: 8px grid, 4px border radius everywhere, high-density panel-segmented layouts
+-   **Components**: Functional buttons (no pills, no shadows, orange border on hover), surface/elevated panels (no glassmorphism, no backdrop-blur)
+-   **Motion**: Intentional only, ease-out, 80-400ms max, prefers-reduced-motion respected
+-   **Brand Voice**: Precise, structured, analytical. "Segment updated." not "Your segment is ready!" — system explaining reality, not company promoting itself
+-   **Anti-Patterns**: No glassmorphism, no gradient backgrounds, no centered text, no rounded pills, no decorative animations, no marketing hype
 
 ## User Preferences
 

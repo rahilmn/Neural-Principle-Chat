@@ -326,7 +326,7 @@ export default function LandingPagesPage() {
           {filtered.map((page) => (
             <Card
               key={page.id}
-              className="hover-elevate"
+              className=""
               data-testid={`card-lp-${page.id}`}
             >
               <CardContent className="p-3">
@@ -340,7 +340,7 @@ export default function LandingPagesPage() {
                         {page.title}
                       </p>
                       <Badge
-                        className={`text-[10px] no-default-hover-elevate no-default-active-elevate ${STATUS_COLORS[page.status] || ""}`}
+                        className={`text-[10px] ${STATUS_COLORS[page.status] || ""}`}
                         data-testid={`badge-status-${page.id}`}
                       >
                         {page.status}

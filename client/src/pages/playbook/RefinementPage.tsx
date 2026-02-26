@@ -76,7 +76,7 @@ export default function RefinementPage() {
               </div>
             ))}
             <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0" />
-            <Badge variant="secondary" className="no-default-hover-elevate">
+            <Badge variant="secondary" >
               <RefreshCw className="h-3 w-3 mr-1" /> Loop
             </Badge>
           </div>
@@ -149,7 +149,7 @@ export default function RefinementPage() {
             <ul className="space-y-3">
               {feedbackDestinations.map((dest, i) => (
                 <li key={i} className="flex items-center gap-3" data-testid={`item-destination-${i}`}>
-                  <Badge variant="secondary" className="no-default-hover-elevate">{dest.label}</Badge>
+                  <Badge variant="secondary" >{dest.label}</Badge>
                   <span className="text-sm text-muted-foreground">{dest.description}</span>
                 </li>
               ))}

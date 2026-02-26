@@ -33,7 +33,7 @@ export function ConfirmDialog({
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="glass-panel border-card-border/80">
+      <AlertDialogContent className="surface-panel border-border">
         <AlertDialogHeader>
           <AlertDialogTitle className="text-xl">{title}</AlertDialogTitle>
           {description ? (

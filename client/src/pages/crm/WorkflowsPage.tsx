@@ -1360,7 +1360,7 @@ export default function WorkflowsPage() {
           {workflows.map((wf) => (
             <Card
               key={wf.id}
-              className="cursor-pointer hover-elevate"
+              className="cursor-pointer"
               onClick={() => setSelectedWorkflowId(wf.id)}
               data-testid={`card-workflow-${wf.id}`}
             >

@@ -538,7 +538,7 @@ function ActivityCard({ activity, contacts, companies }: { activity: Activity; c
     : null;
 
   return (
-    <Card className="hover-elevate" data-testid={`card-activity-${activity.id}`}>
+    <Card className="" data-testid={`card-activity-${activity.id}`}>
       <CardContent className="p-3">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-start gap-2 min-w-0 flex-1">

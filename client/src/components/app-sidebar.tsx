@@ -219,6 +219,7 @@ function SubGroupCollapsible({
                 <SidebarMenuSubButton
                   asChild
                   data-active={isActive(item.url)}
+                  className={isActive(item.url) ? "sidebar-active-accent" : ""}
                   data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, "-")}`}
                 >
                   <Link href={item.url}>
@@ -245,21 +246,25 @@ export function AppSidebar() {
   };
 
   const renderItems = (items: NavItem[]) =>
-    items.map((item) => (
-      <SidebarMenuItem key={item.title}>
-        <SidebarMenuButton
-          asChild
-          tooltip={item.title}
-          data-active={isActive(item.url)}
-          data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, "-")}`}
-        >
-          <Link href={item.url}>
-            <item.icon className="h-4 w-4" />
-            <span>{item.title}</span>
-          </Link>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    ));
+    items.map((item) => {
+      const active = isActive(item.url);
+      return (
+        <SidebarMenuItem key={item.title}>
+          <SidebarMenuButton
+            asChild
+            tooltip={item.title}
+            data-active={active}
+            className={active ? "sidebar-active-accent" : ""}
+            data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, "-")}`}
+          >
+            <Link href={item.url}>
+              <item.icon className="h-4 w-4" />
+              <span>{item.title}</span>
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      );
+    });
 
   return (
     <Sidebar collapsible="icon">
@@ -305,7 +310,7 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup data-tour-step="part-foundation">
-          <SidebarGroupLabel className="text-[10px] uppercase tracking-wider text-muted-foreground/60">
+          <SidebarGroupLabel className="text-[10px] uppercase tracking-wider text-muted-foreground/60 font-[var(--font-serif)]">
             I — Foundation
           </SidebarGroupLabel>
           <SidebarGroupContent>
@@ -316,7 +321,7 @@ export function AppSidebar() {
         </SidebarGroup>
 
         <SidebarGroup data-tour-step="part-execution">
-          <SidebarGroupLabel className="text-[10px] uppercase tracking-wider text-muted-foreground/60">
+          <SidebarGroupLabel className="text-[10px] uppercase tracking-wider text-muted-foreground/60 font-[var(--font-serif)]">
             II — Execution
           </SidebarGroupLabel>
           <SidebarGroupContent>
@@ -333,7 +338,7 @@ export function AppSidebar() {
         </SidebarGroup>
 
         <SidebarGroup data-tour-step="part-intelligence">
-          <SidebarGroupLabel className="text-[10px] uppercase tracking-wider text-muted-foreground/60">
+          <SidebarGroupLabel className="text-[10px] uppercase tracking-wider text-muted-foreground/60 font-[var(--font-serif)]">
             III — Intelligence
           </SidebarGroupLabel>
           <SidebarGroupContent>
@@ -344,7 +349,7 @@ export function AppSidebar() {
         </SidebarGroup>
 
         <SidebarGroup data-tour-step="part-governance">
-          <SidebarGroupLabel className="text-[10px] uppercase tracking-wider text-muted-foreground/60">
+          <SidebarGroupLabel className="text-[10px] uppercase tracking-wider text-muted-foreground/60 font-[var(--font-serif)]">
             IV — Governance
           </SidebarGroupLabel>
           <SidebarGroupContent>

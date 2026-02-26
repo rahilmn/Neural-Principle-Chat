@@ -764,7 +764,7 @@ function ProspectsTab() {
                 return (
                   <Card
                     key={prospect.id}
-                    className={`cursor-pointer hover-elevate ${isSelected ? "ring-2 ring-primary" : ""}`}
+                    className={`cursor-pointer ${isSelected ? "ring-2 ring-primary" : ""}`}
                     onClick={() => setSelectedProspectId(isSelected ? null : prospect.id)}
                     data-testid={`card-prospect-${prospect.id}`}
                   >

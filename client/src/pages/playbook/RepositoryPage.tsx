@@ -61,7 +61,7 @@ export default function RepositoryPage() {
         <h2 className="text-lg font-semibold mb-4">Document Categories</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {documentCategories.map((cat, i) => (
-            <Card key={i} className="hover-elevate" data-testid={`card-category-${i}`}>
+            <Card key={i} className="" data-testid={`card-category-${i}`}>
               <CardContent className="p-4 flex items-center gap-3">
                 <div className="p-2 rounded-md bg-muted">
                   <cat.icon className="h-5 w-5 text-muted-foreground" />
@@ -104,7 +104,7 @@ export default function RepositoryPage() {
         </CardHeader>
         <CardContent>
           <div className="flex flex-col items-center gap-4">
-            <Badge variant="secondary" className="no-default-hover-elevate text-sm px-4 py-1" data-testid="badge-input">
+            <Badge variant="secondary" className="text-sm px-4 py-1" data-testid="badge-input">
               Input (Repository)
             </Badge>
 

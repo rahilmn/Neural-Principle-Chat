@@ -140,10 +140,10 @@ export default function RaciPage() {
                   <tr key={i} className="border-b last:border-0" data-testid={`row-raci-${i}`}>
                     <td className="py-2 pr-4 font-medium">{row.stage}</td>
                     <td className="py-2 pr-4">
-                      <Badge variant="secondary" className="no-default-hover-elevate">{row.responsible}</Badge>
+                      <Badge variant="secondary" >{row.responsible}</Badge>
                     </td>
                     <td className="py-2 pr-4">
-                      <Badge variant="outline" className="no-default-hover-elevate">{row.accountable}</Badge>
+                      <Badge variant="outline" >{row.accountable}</Badge>
                     </td>
                     <td className="py-2 pr-4 text-muted-foreground">{row.consulted}</td>
                     <td className="py-2 pr-4 text-muted-foreground">{row.informed}</td>

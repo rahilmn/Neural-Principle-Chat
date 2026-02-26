@@ -144,7 +144,7 @@ export default function GraphCanvas({
     <div
       ref={containerRef}
       className={cn(
-        "relative h-full w-full overflow-hidden rounded-2xl border border-card-border/70 bg-gradient-to-b from-white/4 to-black/20 shadow-[0_26px_90px_-54px] shadow-black/90",
+        "relative h-full w-full overflow-hidden rounded-md border border-border bg-card",
         className,
       )}
       data-testid={dataTestId}
@@ -175,7 +175,7 @@ export default function GraphCanvas({
       }}
     >
       <div className="absolute inset-0 pointer-events-none">
-        <div className="grain" />
+        
         <div
           className="absolute inset-0 opacity-[0.35]"
           style={{
@@ -187,11 +187,11 @@ export default function GraphCanvas({
 
       {/* controls */}
       <div className="absolute left-3 top-3 z-10 flex items-center gap-2">
-        <div className="glass-panel-soft p-1.5 border-card-border/70 flex items-center gap-1.5">
+        <div className="surface-panel p-1.5 border-border flex items-center gap-1.5">
           <Button
             size="icon"
             variant="secondary"
-            className="h-9 w-9 rounded-xl"
+            className="h-9 w-9 rounded-md"
             onClick={() => setScale((s) => clamp(s + 0.12, 0.25, 1.8))}
             data-testid="btn-zoom-in"
           >
@@ -200,7 +200,7 @@ export default function GraphCanvas({
           <Button
             size="icon"
             variant="secondary"
-            className="h-9 w-9 rounded-xl"
+            className="h-9 w-9 rounded-md"
             onClick={() => setScale((s) => clamp(s - 0.12, 0.25, 1.8))}
             data-testid="btn-zoom-out"
           >
@@ -209,7 +209,7 @@ export default function GraphCanvas({
           <Button
             size="icon"
             variant="secondary"
-            className="h-9 w-9 rounded-xl"
+            className="h-9 w-9 rounded-md"
             onClick={fit}
             data-testid="btn-fit"
           >
@@ -226,7 +226,7 @@ export default function GraphCanvas({
       <div className="absolute right-3 top-3 z-10">
         <Button
           variant="secondary"
-          className="rounded-xl"
+          className="rounded-md"
           onClick={() => {
             fit();
           }}
@@ -286,12 +286,12 @@ export default function GraphCanvas({
               <button
                 key={n.iri}
                 className={cn(
-                  "absolute rounded-2xl border px-3 py-2 text-left",
+                  "absolute rounded-md border px-3 py-2 text-left",
                   "transition-all duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/15",
-                  "shadow-sm shadow-black/60",
+                  "",
                   isSelected
                     ? "bg-primary/14 border-primary/30 shadow-[0_18px_60px_-35px] shadow-primary/35"
-                    : "bg-white/4 border-card-border/80 hover:bg-white/6 hover:border-white/20",
+                    : "bg-secondary border-border hover:bg-secondary hover:border-border",
                   isHot && !isSelected && "ring-1 ring-primary/25",
                 )}
                 style={{
@@ -320,7 +320,7 @@ export default function GraphCanvas({
                     <span
                       className={cn(
                         "h-2.5 w-2.5 rounded-full",
-                        isSelected ? "bg-primary" : "bg-white/20",
+                        isSelected ? "bg-primary" : "bg-foreground/20",
                       )}
                     />
                     {degree > 0 && (

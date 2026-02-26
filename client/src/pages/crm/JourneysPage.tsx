@@ -415,7 +415,7 @@ export default function JourneysPage() {
           {filtered.map((journey: any) => (
             <Card
               key={journey.id}
-              className="cursor-pointer hover-elevate"
+              className="cursor-pointer"
               onClick={() => setSelectedJourney(selectedJourney?.id === journey.id ? null : journey)}
               data-testid={`card-journey-${journey.id}`}
             >

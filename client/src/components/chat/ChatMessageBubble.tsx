@@ -23,17 +23,17 @@ export default function ChatMessageBubble({
       data-testid={dataTestId}
     >
       {!isUser ? (
-        <div className="mt-0.5 h-6 w-6 rounded-xl bg-gradient-to-br from-primary/25 to-white/5 ring-1 ring-white/10 grid place-items-center shadow-sm shadow-black/50 shrink-0">
+        <div className="mt-0.5 h-6 w-6 rounded-md bg-secondary border border-border grid place-items-center shrink-0">
           <Bot className="h-3 w-3 text-primary" />
         </div>
       ) : null}
 
       <div
         className={cn(
-          "max-w-[85%] rounded-xl border px-3 py-2 shadow-sm shadow-black/50 overflow-hidden",
+          "max-w-[85%] rounded-md border px-3 py-2 overflow-hidden",
           isUser
-            ? "bg-gradient-to-br from-primary/16 to-primary/6 border-primary/20"
-            : "bg-white/4 border-card-border/80",
+            ? "bg-primary/10 border-primary/20"
+            : "bg-secondary border-border",
         )}
       >
         <div className="flex items-center justify-between gap-2">
@@ -61,7 +61,7 @@ export default function ChatMessageBubble({
       </div>
 
       {isUser ? (
-        <div className="mt-0.5 h-6 w-6 rounded-xl bg-white/5 ring-1 ring-white/10 grid place-items-center shadow-sm shadow-black/50 shrink-0">
+        <div className="mt-0.5 h-6 w-6 rounded-md bg-secondary border border-border grid place-items-center shrink-0">
           <User className="h-3 w-3 text-foreground/80" />
         </div>
       ) : null}

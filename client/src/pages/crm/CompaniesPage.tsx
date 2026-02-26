@@ -350,7 +350,7 @@ function EnhancedMergeDialog({ companyId, company }: { companyId: number; compan
               {mergeableCompanies.slice(0, 20).map((c) => (
                 <div
                   key={c.id}
-                  className="p-2 rounded-md hover-elevate cursor-pointer flex items-center justify-between gap-2"
+                  className="p-2 rounded-md cursor-pointer flex items-center justify-between gap-2"
                   onClick={() => setSelectedCompany(c)}
                   data-testid={`merge-pick-company-${c.id}`}
                 >
@@ -741,7 +741,7 @@ function AddContactDialog({ companyId }: { companyId: number }) {
               {unlinkedContacts.slice(0, 15).map((c) => (
                 <div
                   key={c.id}
-                  className="p-2 rounded-md hover-elevate cursor-pointer flex items-center justify-between gap-2"
+                  className="p-2 rounded-md cursor-pointer flex items-center justify-between gap-2"
                   onClick={() => associateMutation.mutate(c.id)}
                   data-testid={`link-contact-${c.id}`}
                 >
@@ -1349,7 +1349,7 @@ function CompanyDetailView({ companyId }: { companyId: number }) {
                 {associatedContacts.map((contact) => (
                   <div
                     key={contact.id}
-                    className="flex items-center justify-between gap-2 p-2 rounded-md hover-elevate cursor-pointer"
+                    className="flex items-center justify-between gap-2 p-2 rounded-md cursor-pointer"
                     onClick={() => navigate(`/crm/contacts/${contact.id}`)}
                     data-testid={`card-contact-${contact.id}`}
                   >
@@ -1386,7 +1386,7 @@ function CompanyDetailView({ companyId }: { companyId: number }) {
                 {associatedDeals.map((deal) => (
                   <div
                     key={deal.id}
-                    className="flex items-center justify-between gap-2 p-2 rounded-md hover-elevate cursor-pointer"
+                    className="flex items-center justify-between gap-2 p-2 rounded-md cursor-pointer"
                     onClick={() => navigate(`/crm/deals/${deal.id}`)}
                     data-testid={`card-deal-${deal.id}`}
                   >
@@ -1945,7 +1945,7 @@ function CompanyListView() {
           {filtered.map((company) => (
             <Card
               key={company.id}
-              className="hover-elevate cursor-pointer"
+              className="cursor-pointer"
               data-testid={`card-company-${company.id}`}
             >
               <CardContent className="p-3">

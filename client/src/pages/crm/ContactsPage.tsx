@@ -1413,7 +1413,7 @@ export default function ContactsPage() {
             <span className="text-xs text-muted-foreground">Select All</span>
           </div>
           {filtered.map((contact) => (
-            <Card key={contact.id} className="hover-elevate" data-testid={`card-contact-${contact.id}`}>
+            <Card key={contact.id} className="" data-testid={`card-contact-${contact.id}`}>
               <CardContent className="p-3">
                 <div className="flex items-start gap-2">
                   <Checkbox checked={selectedIds.has(contact.id)} onCheckedChange={() => toggleSelection(contact.id)} onClick={(e) => e.stopPropagation()} className="mt-1" data-testid={`checkbox-contact-${contact.id}`} />
