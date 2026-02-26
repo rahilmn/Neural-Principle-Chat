@@ -103,6 +103,23 @@ export const requireAuth: RequestHandler = (req, res, next) => {
   res.status(401).json({ message: "Authentication required" });
 };
 
+export async function getActiveWorkspaceId(req: any): Promise<number | null> {
+  if (!req.user?.id) return null;
+  let requestedId: number | null = null;
+  if (req.query?.workspaceId) requestedId = Number(req.query.workspaceId);
+  else if (req.headers?.["x-workspace-id"]) requestedId = Number(req.headers["x-workspace-id"]);
+
+  try {
+    const memberships = await storage.getWorkspaceMemberships(req.user.id);
+    if (requestedId != null && !isNaN(requestedId)) {
+      const isMember = memberships.some((m: any) => m.workspaceId === requestedId);
+      if (isMember) return requestedId;
+    }
+    if (memberships.length > 0) return memberships[0].workspaceId;
+  } catch {}
+  return null;
+}
+
 export const requireWorkspaceMember: RequestHandler = async (req, res, next) => {
   if (!req.isAuthenticated()) {
     return res.status(401).json({ message: "Authentication required" });

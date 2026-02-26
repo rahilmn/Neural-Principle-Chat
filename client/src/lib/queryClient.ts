@@ -1,5 +1,22 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
 
+let _activeWorkspaceId: number | null = null;
+
+export function setActiveWorkspaceId(id: number | null) {
+  _activeWorkspaceId = id;
+}
+
+export function getActiveWorkspaceId(): number | null {
+  return _activeWorkspaceId;
+}
+
+function workspaceHeaders(): Record<string, string> {
+  if (_activeWorkspaceId != null) {
+    return { "x-workspace-id": String(_activeWorkspaceId) };
+  }
+  return {};
+}
+
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
     const text = (await res.text()) || res.statusText;
@@ -12,9 +29,13 @@ export async function apiRequest(
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
+  const headers: Record<string, string> = {
+    ...workspaceHeaders(),
+    ...(data ? { "Content-Type": "application/json" } : {}),
+  };
   const res = await fetch(url, {
     method,
-    headers: data ? { "Content-Type": "application/json" } : {},
+    headers,
     body: data ? JSON.stringify(data) : undefined,
     credentials: "include",
   });
@@ -31,6 +52,7 @@ export const getQueryFn: <T>(options: {
   async ({ queryKey }) => {
     const res = await fetch(queryKey.join("/") as string, {
       credentials: "include",
+      headers: workspaceHeaders(),
     });
 
     if (unauthorizedBehavior === "returnNull" && res.status === 401) {

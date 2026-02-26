@@ -156,10 +156,13 @@ export const ontologyDocuments = pgTable(
     title: text("title").notNull(),
     sourceFilename: text("source_filename"),
     rawText: text("raw_text").notNull(),
+    workspaceId: integer("workspace_id").references(() => workspaces.id),
+    createdBy: varchar("created_by"),
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   },
   (t) => ({
     createdAtIdx: index("ontology_documents_created_at_idx").on(t.createdAt),
+    workspaceIdx: index("ontology_documents_workspace_id_idx").on(t.workspaceId),
   })
 );
 
@@ -173,12 +176,15 @@ export const graphNodes = pgTable(
     description: text("description"),
     domainModule: text("domain_module"),
     data: jsonb("data").$type<Record<string, unknown>>().default({}).notNull(),
+    workspaceId: integer("workspace_id").references(() => workspaces.id),
+    createdBy: varchar("created_by"),
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   },
   (t) => ({
     typeIdx: index("graph_nodes_type_idx").on(t.type),
     labelIdx: index("graph_nodes_label_idx").on(t.label),
     domainIdx: index("graph_nodes_domain_module_idx").on(t.domainModule),
+    workspaceIdx: index("graph_nodes_workspace_id_idx").on(t.workspaceId),
   })
 );
 
@@ -191,12 +197,14 @@ export const graphEdges = pgTable(
     toNodeIri: text("to_node_iri").notNull(),
     confidence: integer("confidence"),
     evidence: text("evidence"),
+    workspaceId: integer("workspace_id").references(() => workspaces.id),
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   },
   (t) => ({
     fromIdx: index("graph_edges_from_idx").on(t.fromNodeIri),
     toIdx: index("graph_edges_to_idx").on(t.toNodeIri),
     predIdx: index("graph_edges_predicate_idx").on(t.predicate),
+    workspaceIdx: index("graph_edges_workspace_id_idx").on(t.workspaceId),
   })
 );
 
@@ -274,6 +282,7 @@ export const companies = pgTable(
     accountScore: integer("account_score"),
     accountScoreFactors: jsonb("account_score_factors").$type<Record<string, unknown>>(),
     qualificationStatus: text("qualification_status"),
+    workspaceId: integer("workspace_id").references(() => workspaces.id),
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   },
@@ -281,6 +290,7 @@ export const companies = pgTable(
     nameIdx: index("companies_name_idx").on(t.name),
     industryIdx: index("companies_industry_idx").on(t.industry),
     dedupHashIdx: index("companies_dedup_hash_idx").on(t.dedupHash),
+    workspaceIdx: index("companies_workspace_id_idx").on(t.workspaceId),
   })
 );
 
@@ -324,6 +334,7 @@ export const contacts = pgTable(
     recycleCount: integer("recycle_count").default(0),
     coolingUntil: timestamp("cooling_until"),
     dedupHash: text("dedup_hash"),
+    workspaceId: integer("workspace_id").references(() => workspaces.id),
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   },
@@ -332,6 +343,7 @@ export const contacts = pgTable(
     companyIdx: index("contacts_company_id_idx").on(t.companyId),
     lifecycleIdx: index("contacts_lifecycle_stage_idx").on(t.lifecycleStage),
     dedupHashIdx: index("contacts_dedup_hash_idx").on(t.dedupHash),
+    workspaceIdx: index("contacts_workspace_id_idx").on(t.workspaceId),
   })
 );
 
@@ -372,6 +384,7 @@ export const deals = pgTable(
     lossReason: text("loss_reason"),
     competitorAccountId: integer("competitor_account_id"),
     lastActivityAt: timestamp("last_activity_at"),
+    workspaceId: integer("workspace_id").references(() => workspaces.id),
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   },
@@ -379,6 +392,7 @@ export const deals = pgTable(
     stageIdx: index("deals_stage_idx").on(t.stage),
     companyIdx: index("deals_company_id_idx").on(t.companyId),
     pipelineIdx: index("deals_pipeline_id_idx").on(t.pipelineId),
+    workspaceIdx: index("deals_workspace_id_idx").on(t.workspaceId),
   })
 );
 
@@ -421,12 +435,14 @@ export const campaigns = pgTable(
     testSendPct: integer("test_send_pct"),
     replyToEmail: text("reply_to_email"),
     previewText: text("preview_text"),
+    workspaceId: integer("workspace_id").references(() => workspaces.id),
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   },
   (t) => ({
     statusIdx: index("campaigns_status_idx").on(t.status),
     brandIdx: index("campaigns_brand_idx").on(t.brand),
+    workspaceIdx: index("campaigns_workspace_id_idx").on(t.workspaceId),
   })
 );
 
@@ -489,12 +505,15 @@ export const statements = pgTable(
     supersededById: integer("superseded_by_id"),
     supersededAt: timestamp("superseded_at"),
     domainModule: text("domain_module"),
+    workspaceId: integer("workspace_id").references(() => workspaces.id),
+    createdBy: varchar("created_by"),
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   },
   (t) => ({
     entityIdx: index("statements_entity_idx").on(t.entityId, t.entityType),
     statusIdx: index("statements_status_idx").on(t.status),
     propertyIdx: index("statements_property_idx").on(t.propertyName),
+    workspaceIdx: index("statements_workspace_id_idx").on(t.workspaceId),
   })
 );
 
@@ -521,12 +540,14 @@ export const contradictionLogs = pgTable(
     winnerStatementId: integer("winner_statement_id"),
     domainModule: text("domain_module"),
     resolvedBy: text("resolved_by"),
+    workspaceId: integer("workspace_id").references(() => workspaces.id),
     detectedAt: timestamp("detected_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
     resolvedAt: timestamp("resolved_at"),
   },
   (t) => ({
     entityIdx: index("contradiction_logs_entity_idx").on(t.entityId),
     statusIdx: index("contradiction_logs_status_idx").on(t.resolutionStatus),
+    workspaceIdx: index("contradiction_logs_workspace_id_idx").on(t.workspaceId),
   })
 );
 
@@ -548,10 +569,12 @@ export const stateTransitionRules = pgTable(
     initiatesFluent: text("initiates_fluent").notNull(),
     terminatesFluent: text("terminates_fluent"),
     domainModule: text("domain_module"),
+    workspaceId: integer("workspace_id").references(() => workspaces.id),
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   },
   (t) => ({
     eventTypeIdx: index("state_transition_rules_event_type_idx").on(t.eventType),
+    workspaceIdx: index("state_transition_rules_workspace_id_idx").on(t.workspaceId),
   })
 );
 
@@ -577,11 +600,13 @@ export const stateLogs = pgTable(
     initiatedByEvent: text("initiated_by_event"),
     terminatedByEvent: text("terminated_by_event"),
     domainModule: text("domain_module"),
+    workspaceId: integer("workspace_id").references(() => workspaces.id),
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   },
   (t) => ({
     entityIdx: index("state_logs_entity_idx").on(t.entityId, t.entityType),
     fluentIdx: index("state_logs_fluent_idx").on(t.fluent),
+    workspaceIdx: index("state_logs_workspace_id_idx").on(t.workspaceId),
   })
 );
 
@@ -604,10 +629,12 @@ export const decayProfiles = pgTable(
     halfLifeDays: integer("half_life_days").notNull(),
     description: text("description"),
     appliedTo: text("applied_to"),
+    workspaceId: integer("workspace_id").references(() => workspaces.id),
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   },
   (t) => ({
     nameIdx: index("decay_profiles_name_idx").on(t.name),
+    workspaceIdx: index("decay_profiles_workspace_id_idx").on(t.workspaceId),
   })
 );
 
@@ -657,6 +684,7 @@ export const rssFeeds = pgTable("rss_feeds", {
   topic: text("topic").notNull().default("general"),
   isActive: boolean("is_active").notNull().default(true),
   lastFetchedAt: timestamp("last_fetched_at"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 
@@ -687,6 +715,7 @@ export const rssArticles = pgTable(
     status: text("status").default("new").notNull(),
     embedConversationId: integer("embed_conversation_id"),
     rawXml: text("raw_xml"),
+    workspaceId: integer("workspace_id").references(() => workspaces.id),
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   },
   (t) => ({
@@ -694,6 +723,7 @@ export const rssArticles = pgTable(
     linkHashIdx: index("rss_articles_link_hash_idx").on(t.linkHash),
     statusIdx: index("rss_articles_status_idx").on(t.status),
     topicIdx: index("rss_articles_topic_idx").on(t.topic),
+    workspaceIdx: index("rss_articles_workspace_id_idx").on(t.workspaceId),
   })
 );
 
@@ -808,12 +838,14 @@ export const activities = pgTable("activities", {
   priority: text("priority"),
   assigneeId: integer("assignee_id"),
   reminderMinutesBefore: integer("reminder_minutes_before"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 }, (t) => ({
   contactIdx: index("activities_contact_id_idx").on(t.contactId),
   accountIdx: index("activities_account_id_idx").on(t.accountId),
   dealIdx: index("activities_deal_id_idx").on(t.dealId),
   typeIdx: index("activities_type_idx").on(t.activityType),
+  workspaceIdx: index("activities_workspace_id_idx").on(t.workspaceId),
 }));
 export const insertActivitySchema = createInsertSchema(activities).omit({ id: true, createdAt: true, updatedAt: true });
 export type Activity = typeof activities.$inferSelect;
@@ -900,6 +932,7 @@ export const segments = pgTable("segments", {
   brandId: integer("brand_id"),
   isDynamic: boolean("is_dynamic").default(false),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 export const insertSegmentSchema = createInsertSchema(segments).omit({ id: true, createdAt: true, updatedAt: true });
@@ -940,6 +973,7 @@ export const pipelines = pgTable("pipelines", {
   brandId: integer("brand_id"),
   isDefault: boolean("is_default").default(false),
   rottingDays: integer("rotting_days"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 export const insertPipelineSchema = createInsertSchema(pipelines).omit({ id: true, createdAt: true });
@@ -953,6 +987,7 @@ export const territories = pgTable("territories", {
   countriesJson: jsonb("countries_json").$type<string[]>(),
   assignedRepId: integer("assigned_rep_id"),
   quota: doublePrecision("quota"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 export const insertTerritorySchema = createInsertSchema(territories).omit({ id: true, createdAt: true });
@@ -1000,6 +1035,7 @@ export const contracts = pgTable("contracts", {
   expiresAt: timestamp("expires_at"),
   documentUrl: text("document_url"),
   version: integer("version").default(1),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 }, (t) => ({
   dealIdx: index("contracts_deal_id_idx").on(t.dealId),
@@ -1017,6 +1053,7 @@ export const customerHealth = pgTable("customer_health", {
   lastNpsScore: integer("last_nps_score"),
   lastCsatScore: doublePrecision("last_csat_score"),
   computedAt: timestamp("computed_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 }, (t) => ({
   accountIdx: index("customer_health_account_id_idx").on(t.accountId),
@@ -1032,6 +1069,7 @@ export const renewals = pgTable("renewals", {
   renewalDate: timestamp("renewal_date"),
   contractValue: doublePrecision("contract_value"),
   status: text("status").default("upcoming").notNull(),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 }, (t) => ({
   accountIdx: index("renewals_account_id_idx").on(t.accountId),
@@ -1050,6 +1088,7 @@ export const supportTickets = pgTable("support_tickets", {
   priority: text("priority").default("medium"),
   assignedTo: integer("assigned_to"),
   sourceChannel: text("source_channel"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 }, (t) => ({
@@ -1206,6 +1245,7 @@ export const vectorStores = pgTable("vector_stores", {
   indexName: text("index_name"),
   dimensions: integer("dimensions"),
   distanceMetric: text("distance_metric").default("cosine"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 export const insertVectorStoreSchema = createInsertSchema(vectorStores).omit({ id: true, createdAt: true });
@@ -1236,6 +1276,8 @@ export const agentWorkflows = pgTable("agent_workflows", {
   triggerConfigJson: jsonb("trigger_config_json").$type<Record<string, unknown>>(),
   llmModel: text("llm_model"),
   isActive: boolean("is_active").default(true).notNull(),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
+  createdBy: varchar("created_by"),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
@@ -1832,11 +1874,13 @@ export const auditLog = pgTable("audit_log", {
   newValue: jsonb("new_value").$type<Record<string, unknown>>(),
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 }, (t) => ({
   userIdx: index("audit_log_user_id_idx").on(t.userId),
   entityIdx: index("audit_log_entity_idx").on(t.entityType, t.entityId),
   actionIdx: index("audit_log_action_idx").on(t.action),
+  workspaceIdx: index("audit_log_workspace_id_idx").on(t.workspaceId),
 }));
 export const insertAuditLogSchema = createInsertSchema(auditLog).omit({ id: true, createdAt: true });
 export type AuditLogEntry = typeof auditLog.$inferSelect;
@@ -2015,6 +2059,7 @@ export const quotes = pgTable("quotes", {
   paymentStatus: text("payment_status"),
   notes: text("notes"),
   graphNodeIri: text("graph_node_iri"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 }, (t) => ({
@@ -2091,6 +2136,7 @@ export const savedSearches = pgTable("saved_searches", {
   lastRunAt: timestamp("last_run_at"),
   resultCount: integer("result_count").default(0),
   graphNodeIri: text("graph_node_iri"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 export const insertSavedSearchSchema = createInsertSchema(savedSearches).omit({ id: true, createdAt: true });
@@ -2108,6 +2154,7 @@ export const contactLists = pgTable("contact_lists", {
   filterCriteria: jsonb("filter_criteria").$type<Record<string, unknown>>(),
   contactCount: integer("contact_count").default(0),
   graphNodeIri: text("graph_node_iri"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 export const insertContactListSchema = createInsertSchema(contactLists).omit({ id: true, createdAt: true });
@@ -2146,6 +2193,7 @@ export const emailMessages = pgTable("email_messages", {
   templateId: integer("template_id"),
   sequenceStepId: integer("sequence_step_id"),
   graphNodeIri: text("graph_node_iri"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 }, (t) => ({
   contactIdx: index("email_messages_contact_idx").on(t.contactId),
@@ -2174,6 +2222,7 @@ export const callRecords = pgTable("call_records", {
   startedAt: timestamp("started_at"),
   endedAt: timestamp("ended_at"),
   graphNodeIri: text("graph_node_iri"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 }, (t) => ({
   contactIdx: index("call_records_contact_idx").on(t.contactId),
@@ -2205,10 +2254,12 @@ export const leads = pgTable("leads", {
   convertedDealId: integer("converted_deal_id").references(() => deals.id),
   convertedAt: timestamp("converted_at"),
   graphNodeIri: text("graph_node_iri"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 }, (t) => ({
   statusIdx: index("leads_status_idx").on(t.status),
+  workspaceIdx: index("leads_workspace_id_idx").on(t.workspaceId),
 }));
 export const insertLeadSchema = createInsertSchema(leads).omit({ id: true, createdAt: true, updatedAt: true });
 export type Lead = typeof leads.$inferSelect;
@@ -2293,6 +2344,7 @@ export const salesGoals = pgTable("sales_goals", {
   status: text("status").default("active").notNull(),
   graphNodeIri: text("graph_node_iri"),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 export const insertSalesGoalSchema = createInsertSchema(salesGoals).omit({ id: true, createdAt: true, updatedAt: true });
@@ -2309,6 +2361,7 @@ export const customActivityTypes = pgTable("custom_activity_types", {
   color: text("color"),
   isDefault: boolean("is_default").default(false),
   isActive: boolean("is_active").default(true).notNull(),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 export const insertCustomActivityTypeSchema = createInsertSchema(customActivityTypes).omit({ id: true, createdAt: true });
@@ -2394,6 +2447,7 @@ export const customReports = pgTable("custom_reports", {
   groupBy: text("group_by"),
   metrics: text("metrics").array(),
   isDefault: boolean("is_default").default(false),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
@@ -2407,6 +2461,7 @@ export const dashboards = pgTable("dashboards", {
   description: text("description"),
   layout: jsonb("layout").$type<Array<{reportId: number; position: number; size: string}>>().default([]).notNull(),
   isDefault: boolean("is_default").default(false),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 export const insertDashboardSchema = createInsertSchema(dashboards).omit({ id: true, createdAt: true });
@@ -2429,6 +2484,7 @@ export const landingPages = pgTable("landing_pages", {
   viewCount: integer("view_count").default(0).notNull(),
   conversionCount: integer("conversion_count").default(0).notNull(),
   graphNodeIri: text("graph_node_iri"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
@@ -2447,6 +2503,7 @@ export const customerJourneys = pgTable("customer_journeys", {
   status: text("status").default("draft").notNull(),
   triggerConfig: jsonb("trigger_config").$type<Record<string, unknown>>().default({}).notNull(),
   graphNodeIri: text("graph_node_iri"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
@@ -2477,6 +2534,7 @@ export const tags = pgTable("tags", {
   color: text("color"),
   description: text("description"),
   contactCount: integer("contact_count").default(0).notNull(),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 export const insertTagSchema = createInsertSchema(tags).omit({ id: true, createdAt: true });
@@ -2501,6 +2559,7 @@ export const interestGroups = pgTable("interest_groups", {
   groupName: text("group_name").notNull(),
   description: text("description"),
   displayOrder: integer("display_order").default(0).notNull(),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 export const insertInterestGroupSchema = createInsertSchema(interestGroups).omit({ id: true, createdAt: true });
@@ -2532,6 +2591,7 @@ export const signupForms = pgTable("signup_forms", {
   submitCount: integer("submit_count").default(0).notNull(),
   isActive: boolean("is_active").default(true).notNull(),
   graphNodeIri: text("graph_node_iri"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 export const insertSignupFormSchema = createInsertSchema(signupForms).omit({ id: true, createdAt: true });
@@ -2550,6 +2610,7 @@ export const connectedApps = pgTable("connected_apps", {
   apiKeyRef: text("api_key_ref"),
   lastSyncAt: timestamp("last_sync_at"),
   graphNodeIri: text("graph_node_iri"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 export const insertConnectedAppSchema = createInsertSchema(connectedApps).omit({ id: true, createdAt: true });
@@ -2568,6 +2629,7 @@ export const ecommerceStores = pgTable("ecommerce_stores", {
   syncStatus: text("sync_status").default("active").notNull(),
   lastSyncAt: timestamp("last_sync_at"),
   graphNodeIri: text("graph_node_iri"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 export const insertEcommerceStoreSchema = createInsertSchema(ecommerceStores).omit({ id: true, createdAt: true });
@@ -2644,6 +2706,7 @@ export const coldCallProspects = pgTable("cold_call_prospects", {
   lastOutcome: text("last_outcome"),
   nextFollowUpAt: timestamp("next_follow_up_at"),
   graphNodeIri: text("graph_node_iri"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
@@ -2707,6 +2770,7 @@ export const meetingProspects = pgTable("meeting_prospects", {
   proposalRequestedAt: timestamp("proposal_requested_at"),
   convertedDealId: integer("converted_deal_id"),
   graphNodeIri: text("graph_node_iri"),
+  workspaceId: integer("workspace_id").references(() => workspaces.id),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });

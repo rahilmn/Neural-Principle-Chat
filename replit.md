@@ -14,12 +14,13 @@ Preferred communication style: Simple, everyday language.
 -   **Auth Methods**: Email/password (bcryptjs), OTP (6-digit email code), Google Sign-In (google-auth-library).
 -   **Session**: express-session with connect-pg-simple (PostgreSQL), Passport.js Local strategy.
 -   **Workspace Model (Notion-style)**: Workspace → Members with roles (admin/member/guest).
+-   **Multi-Tenant Workspace Isolation**: All CRM (31 tables) and ontology (13 tables) have `workspaceId` column (nullable FK to `workspaces.id`). Every list/create route resolves workspace via `getActiveWorkspaceId(req)` — reads from `x-workspace-id` header, `?workspaceId` query param, or user's first workspace. Storage methods filter by workspaceId when provided.
 -   **Tables**: `users` (extended with auth fields), `workspaces`, `workspaceMembers`, `workspaceInvites`.
--   **Key Files**: `server/auth.ts` (setup, middleware), `client/src/lib/auth.tsx` (AuthProvider context), `client/src/pages/AuthPage.tsx`, `client/src/pages/WorkspaceSettingsPage.tsx`.
+-   **Key Files**: `server/auth.ts` (setup, middleware, `getActiveWorkspaceId`), `client/src/lib/auth.tsx` (AuthProvider context), `client/src/lib/queryClient.ts` (auto-attaches `x-workspace-id` header), `client/src/pages/AuthPage.tsx`, `client/src/pages/WorkspaceSettingsPage.tsx`.
 -   **Routes**: `/api/auth/signup`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`, `/api/auth/otp/send`, `/api/auth/otp/verify`, `/api/auth/google`.
 -   **Workspace Routes**: `/api/workspaces`, `/api/workspaces/:id`, `/api/workspaces/:id/members`, `/api/workspaces/:id/invite`, `/api/invite/accept/:token`.
 -   **Middleware**: `requireAuth` (all /api/* except /api/auth/*), `requireWorkspaceMember` (workspace read routes), `requireWorkspaceRole("admin")` (workspace admin routes).
--   **Frontend**: AuthProvider wraps app, ProtectedRoute redirects to /auth, user avatar/name in header, logout button.
+-   **Frontend**: AuthProvider wraps app, ProtectedRoute redirects to /auth, user avatar/name in header, logout button. `setActiveWorkspaceId()` syncs workspace to query client for auto-header injection.
 
 ### Frontend
 -   **Technology**: React 18, TypeScript, Vite, Wouter for routing.

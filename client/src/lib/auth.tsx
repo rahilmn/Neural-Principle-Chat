@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
-import { queryClient } from "./queryClient";
+import { queryClient, setActiveWorkspaceId } from "./queryClient";
 
 interface AuthUser {
   id: string;
@@ -69,6 +69,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const currentWorkspace = workspaces.length > 0 ? workspaces[0] : null;
+
+  useEffect(() => {
+    setActiveWorkspaceId(currentWorkspace?.workspace?.id ?? null);
+  }, [currentWorkspace]);
 
   return (
     <AuthContext.Provider value={{ user, isLoading, isAuthenticated: !!user, workspaces, currentWorkspace, logout, refetch: fetchMe }}>

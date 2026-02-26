@@ -71,7 +71,7 @@ import { storage } from "./storage";
 import OpenAI from "openai";
 import crypto from "node:crypto";
 import passport from "passport";
-import { hashPassword, requireAuth, requireWorkspaceMember, requireWorkspaceRole } from "./auth";
+import { hashPassword, requireAuth, getActiveWorkspaceId, requireWorkspaceMember, requireWorkspaceRole } from "./auth";
 import { runIngestionAgent } from "./ingestion-agent";
 import { fetchAllFeeds, embedNewArticles, fetchAndEmbed, getFeedStatus, startPeriodicFetch, seedDefaultFeeds } from "./rss-feed";
 import { handleIncomingWebhook, fireWebhook, dispatchCrmEvent, seedTableRegistry, refreshTableWhitelist } from "./webhook-engine";
@@ -857,8 +857,9 @@ INSTRUCTIONS:
   });
 
   // ==================== Graph ====================
-  app.get(api.graph.snapshot.path, async (_req, res) => {
-    const snap = await storage.getGraphSnapshot();
+  app.get(api.graph.snapshot.path, async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const snap = await storage.getGraphSnapshot(workspaceId);
     res.json(snap);
   });
 
@@ -930,8 +931,9 @@ INSTRUCTIONS:
   });
 
   // ==================== CRM: Companies ====================
-  app.get("/api/companies", async (_req, res) => {
-    const rows = await storage.listCompanies();
+  app.get("/api/companies", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const rows = await storage.listCompanies(workspaceId);
     res.json(rows);
   });
 
@@ -946,7 +948,8 @@ INSTRUCTIONS:
     try {
       const input = insertCompanySchema.parse(req.body);
       const iri = stableIri("Company", input.name);
-      const company = await storage.createCompany({ ...input, graphNodeIri: iri });
+      const workspaceId = await getActiveWorkspaceId(req);
+      const company = await storage.createCompany({ ...input, workspaceId, graphNodeIri: iri });
       try {
         await storage.createNode({ iri, label: input.name, type: "Company", description: `${input.industry || ""} company${input.hqCountry ? ` in ${input.hqCountry}` : ""}`.trim(), domainModule: "pw-core", data: { companyId: company.id } });
       } catch { /* graph node may already exist */ }
@@ -977,7 +980,8 @@ INSTRUCTIONS:
   // ==================== CRM: Contacts ====================
   app.get("/api/contacts", async (req, res) => {
     const companyId = req.query.companyId ? Number(req.query.companyId) : undefined;
-    const rows = await storage.listContacts(companyId);
+    const workspaceId = await getActiveWorkspaceId(req);
+    const rows = await storage.listContacts(companyId, workspaceId);
     res.json(rows);
   });
 
@@ -1000,7 +1004,8 @@ INSTRUCTIONS:
           if (matchedCompany) autoCompanyId = matchedCompany.id;
         }
       }
-      const contact = await storage.createContact({ ...input, companyId: autoCompanyId, graphNodeIri: iri, lifecycleStage: input.lifecycleStage || "lead" });
+      const workspaceId = await getActiveWorkspaceId(req);
+      const contact = await storage.createContact({ ...input, companyId: autoCompanyId, workspaceId, graphNodeIri: iri, lifecycleStage: input.lifecycleStage || "lead" });
       try {
         await storage.createNode({ iri, label: input.name, type: "Contact", description: `${input.designation || ""} ${input.department ? `(${input.department})` : ""}`.trim(), domainModule: "pw-crm", data: { contactId: contact.id } });
         if (autoCompanyId) {
@@ -1039,7 +1044,8 @@ INSTRUCTIONS:
   // ==================== CRM: Deals ====================
   app.get("/api/deals", async (req, res) => {
     const companyId = req.query.companyId ? Number(req.query.companyId) : undefined;
-    const rows = await storage.listDeals(companyId);
+    const workspaceId = await getActiveWorkspaceId(req);
+    const rows = await storage.listDeals(companyId, workspaceId);
     res.json(rows);
   });
 
@@ -1054,7 +1060,8 @@ INSTRUCTIONS:
     try {
       const input = insertDealSchema.parse(req.body);
       const iri = stableIri("Deal", input.title);
-      const deal = await storage.createDeal({ ...input, graphNodeIri: iri });
+      const workspaceId = await getActiveWorkspaceId(req);
+      const deal = await storage.createDeal({ ...input, workspaceId, graphNodeIri: iri });
       try {
         await storage.createNode({ iri, label: input.title, type: "Deal", description: `${input.stage} deal${input.brand ? ` for ${input.brand}` : ""}`, domainModule: "pw-crm", data: { dealId: deal.id } });
         if (input.companyId) {
@@ -1121,8 +1128,9 @@ INSTRUCTIONS:
   });
 
   // ==================== CRM: Campaigns ====================
-  app.get("/api/campaigns", async (_req, res) => {
-    const rows = await storage.listCampaigns();
+  app.get("/api/campaigns", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const rows = await storage.listCampaigns(workspaceId);
     res.json(rows);
   });
 
@@ -1137,7 +1145,8 @@ INSTRUCTIONS:
     try {
       const input = insertCampaignSchema.parse(req.body);
       const iri = stableIri("Campaign", input.name);
-      const campaign = await storage.createCampaign({ ...input, graphNodeIri: iri });
+      const workspaceId = await getActiveWorkspaceId(req);
+      const campaign = await storage.createCampaign({ ...input, workspaceId, graphNodeIri: iri });
       try {
         await storage.createNode({ iri, label: input.name, type: "Campaign", description: `${input.channel || ""} campaign${input.brand ? ` for ${input.brand}` : ""}`.trim(), domainModule: "pw-crm", data: { campaignId: campaign.id } });
       } catch { /* ignore */ }
@@ -1185,7 +1194,8 @@ INSTRUCTIONS:
     const entityId = typeof req.query.entityId === "string" ? req.query.entityId : "";
     const entityType = typeof req.query.entityType === "string" ? req.query.entityType : "";
     if (!entityId) return res.status(400).json({ message: "entityId required" });
-    const rows = await storage.listStatements(entityId, entityType);
+    const workspaceId = await getActiveWorkspaceId(req);
+    const rows = await storage.listStatements(entityId, entityType, workspaceId);
     res.json(rows);
   });
 
@@ -1387,7 +1397,8 @@ INSTRUCTIONS:
   app.get(api.rss.list.path, async (req, res) => {
     const status = (req.query.status as string) || undefined;
     const topic = (req.query.topic as string) || undefined;
-    const articles = await storage.listRssArticles({ status, topic });
+    const workspaceId = await getActiveWorkspaceId(req);
+    const articles = await storage.listRssArticles({ status, topic, workspaceId });
     res.json(articles);
   });
 
@@ -1426,14 +1437,16 @@ INSTRUCTIONS:
     }
   });
 
-  app.get(api.rss.feeds.path, async (_req, res) => {
-    const feeds = await storage.listRssFeeds();
+  app.get(api.rss.feeds.path, async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const feeds = await storage.listRssFeeds(workspaceId);
     res.json(feeds);
   });
 
   app.post(api.rss.feeds.path, async (req, res) => {
     try {
-      const feed = await storage.createRssFeed(req.body);
+      const workspaceId = await getActiveWorkspaceId(req);
+      const feed = await storage.createRssFeed({ ...req.body, workspaceId });
       res.json(feed);
     } catch (err: any) {
       res.status(400).json({ message: err?.message || "Failed to create feed" });
@@ -1469,7 +1482,8 @@ INSTRUCTIONS:
     const contactId = req.query.contactId ? Number(req.query.contactId) : undefined;
     const accountId = req.query.accountId ? Number(req.query.accountId) : undefined;
     const dealId = req.query.dealId ? Number(req.query.dealId) : undefined;
-    const rows = await storage.listActivities({ contactId, accountId, dealId });
+    const workspaceId = await getActiveWorkspaceId(req);
+    const rows = await storage.listActivities({ contactId, accountId, dealId, workspaceId });
     res.json(rows);
   });
 
@@ -1483,7 +1497,8 @@ INSTRUCTIONS:
   app.post("/api/activities", async (req, res) => {
     try {
       const input = insertActivitySchema.parse(req.body);
-      const activity = await storage.createActivity(input);
+      const workspaceId = await getActiveWorkspaceId(req);
+      const activity = await storage.createActivity({ ...input, workspaceId });
       res.status(201).json(activity);
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
@@ -1524,8 +1539,9 @@ INSTRUCTIONS:
   });
 
   // ==================== CRM: Segments ====================
-  app.get("/api/segments", async (_req, res) => {
-    const rows = await storage.listSegments();
+  app.get("/api/segments", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const rows = await storage.listSegments(workspaceId);
     res.json(rows);
   });
 
@@ -1539,7 +1555,8 @@ INSTRUCTIONS:
   app.post("/api/segments", async (req, res) => {
     try {
       const input = insertSegmentSchema.parse(req.body);
-      const segment = await storage.createSegment(input);
+      const workspaceId = await getActiveWorkspaceId(req);
+      const segment = await storage.createSegment({ ...input, workspaceId });
       res.status(201).json(segment);
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
@@ -1600,8 +1617,9 @@ INSTRUCTIONS:
   });
 
   // ==================== CRM: Pipelines ====================
-  app.get("/api/pipelines", async (_req, res) => {
-    const rows = await storage.listPipelines();
+  app.get("/api/pipelines", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const rows = await storage.listPipelines(workspaceId);
     res.json(rows);
   });
 
@@ -1615,7 +1633,8 @@ INSTRUCTIONS:
   app.post("/api/pipelines", async (req, res) => {
     try {
       const input = insertPipelineSchema.parse(req.body);
-      const pipeline = await storage.createPipeline(input);
+      const workspaceId = await getActiveWorkspaceId(req);
+      const pipeline = await storage.createPipeline({ ...input, workspaceId });
       res.status(201).json(pipeline);
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
@@ -1756,7 +1775,8 @@ INSTRUCTIONS:
   app.get("/api/support-tickets", async (req, res) => {
     const accountId = req.query.accountId ? Number(req.query.accountId) : undefined;
     const status = typeof req.query.status === "string" ? req.query.status : undefined;
-    const rows = await storage.listSupportTickets({ accountId, status });
+    const workspaceId = await getActiveWorkspaceId(req);
+    const rows = await storage.listSupportTickets({ accountId, status, workspaceId });
     res.json(rows);
   });
 
@@ -1770,7 +1790,8 @@ INSTRUCTIONS:
   app.post("/api/support-tickets", async (req, res) => {
     try {
       const input = insertSupportTicketSchema.parse(req.body);
-      const ticket = await storage.createSupportTicket(input);
+      const workspaceId = await getActiveWorkspaceId(req);
+      const ticket = await storage.createSupportTicket({ ...input, workspaceId });
       res.status(201).json(ticket);
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
@@ -2959,7 +2980,8 @@ INSTRUCTIONS:
   // ==================== Saved Searches ====================
   app.get("/api/saved-searches", async (req, res) => {
     const entityType = req.query.entityType as string | undefined;
-    const results = await storage.listSavedSearches(entityType);
+    const workspaceId = await getActiveWorkspaceId(req);
+    const results = await storage.listSavedSearches(entityType, workspaceId);
     res.json(results);
   });
 
@@ -2972,8 +2994,9 @@ INSTRUCTIONS:
   app.post("/api/saved-searches", async (req, res) => {
     const parsed = insertSavedSearchSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json(zodErrorTo400(parsed.error));
+    const workspaceId = await getActiveWorkspaceId(req);
     const iri = `urn:pw:SavedSearch:${crypto.randomBytes(8).toString("hex")}`;
-    const search = await storage.createSavedSearch({ ...parsed.data, graphNodeIri: iri });
+    const search = await storage.createSavedSearch({ ...parsed.data, workspaceId, graphNodeIri: iri });
     await storage.createNode({ iri, label: search.name, type: "SavedSearch" as OwlType, description: `Saved search for ${search.entityType}`, domainModule: "pw-crm", data: { savedSearchId: search.id } });
     res.status(201).json(search);
   });
@@ -3003,8 +3026,9 @@ INSTRUCTIONS:
   });
 
   // ==================== Contact Lists ====================
-  app.get("/api/contact-lists", async (_req, res) => {
-    const lists = await storage.listContactLists();
+  app.get("/api/contact-lists", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const lists = await storage.listContactLists(workspaceId);
     res.json(lists);
   });
 
@@ -3018,7 +3042,8 @@ INSTRUCTIONS:
     const parsed = insertContactListSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json(zodErrorTo400(parsed.error));
     const iri = `urn:pw:ContactList:${crypto.randomBytes(8).toString("hex")}`;
-    const list = await storage.createContactList({ ...parsed.data, graphNodeIri: iri });
+    const workspaceId = await getActiveWorkspaceId(req);
+    const list = await storage.createContactList({ ...parsed.data, workspaceId, graphNodeIri: iri });
     await storage.createNode({ iri, label: list.name, type: "ContactList" as OwlType, description: list.description || "", domainModule: "pw-crm", data: { contactListId: list.id } });
     res.status(201).json(list);
   });
@@ -3466,7 +3491,8 @@ INSTRUCTIONS:
   // ==================== Pipedrive: Leads Inbox ====================
   app.get("/api/leads", async (req, res) => {
     const status = req.query.status as string | undefined;
-    const result = await storage.listLeads(status);
+    const workspaceId = await getActiveWorkspaceId(req);
+    const result = await storage.listLeads(status, workspaceId);
     res.json(result);
   });
 
@@ -3477,8 +3503,9 @@ INSTRUCTIONS:
   });
 
   app.post("/api/leads", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
     const iri = `urn:pw:Lead:${crypto.randomBytes(8).toString("hex")}`;
-    const lead = await storage.createLead({ ...req.body, graphNodeIri: iri });
+    const lead = await storage.createLead({ ...req.body, workspaceId, graphNodeIri: iri });
     await storage.createNode({ iri, label: lead.title, type: "Lead", description: `Lead: ${lead.personName || lead.organizationName || ""}`, domainModule: "pw-crm", data: { leadId: lead.id } });
     res.status(201).json(lead);
   });
@@ -3745,7 +3772,8 @@ INSTRUCTIONS:
   // ==================== Pipedrive: Sales Goals ====================
   app.get("/api/goals", async (req, res) => {
     const status = req.query.status as string | undefined;
-    const result = await storage.listSalesGoals(status);
+    const workspaceId = await getActiveWorkspaceId(req);
+    const result = await storage.listSalesGoals(status, workspaceId);
     res.json(result);
   });
 
@@ -3760,7 +3788,8 @@ INSTRUCTIONS:
     const body = { ...req.body };
     if (body.periodStart) body.periodStart = new Date(body.periodStart);
     if (body.periodEnd) body.periodEnd = new Date(body.periodEnd);
-    const goal = await storage.createSalesGoal({ ...body, graphNodeIri: iri });
+    const workspaceId = await getActiveWorkspaceId(req);
+    const goal = await storage.createSalesGoal({ ...body, workspaceId, graphNodeIri: iri });
     await storage.createNode({ iri, label: goal.title, type: "SalesGoal", description: `${goal.type} goal: ${goal.targetValue}`, domainModule: "pw-crm", data: { salesGoalId: goal.id } });
     res.status(201).json(goal);
   });
@@ -3805,12 +3834,14 @@ INSTRUCTIONS:
 
   // ==================== Pipedrive: Custom Activity Types ====================
   app.get("/api/custom-activity-types", async (req, res) => {
-    const types = await storage.listCustomActivityTypes();
+    const workspaceId = await getActiveWorkspaceId(req);
+    const types = await storage.listCustomActivityTypes(workspaceId);
     res.json(types);
   });
 
   app.post("/api/custom-activity-types", async (req, res) => {
-    const actType = await storage.createCustomActivityType(req.body);
+    const workspaceId = await getActiveWorkspaceId(req);
+    const actType = await storage.createCustomActivityType({ ...req.body, workspaceId });
     res.status(201).json(actType);
   });
 
@@ -3931,7 +3962,8 @@ INSTRUCTIONS:
 
   // ==================== Pipedrive: Custom Reports ====================
   app.get("/api/custom-reports", async (req, res) => {
-    const result = await storage.listCustomReports();
+    const workspaceId = await getActiveWorkspaceId(req);
+    const result = await storage.listCustomReports(workspaceId);
     res.json(result);
   });
 
@@ -3943,7 +3975,8 @@ INSTRUCTIONS:
 
   app.post("/api/custom-reports", async (req, res) => {
     const iri = `urn:pw:CustomReport:${crypto.randomBytes(8).toString("hex")}`;
-    const report = await storage.createCustomReport(req.body);
+    const workspaceId = await getActiveWorkspaceId(req);
+    const report = await storage.createCustomReport({ ...req.body, workspaceId });
     await storage.createNode({ iri, label: report.title, type: "CustomReport", description: `${report.reportType} report: ${report.chartType}`, domainModule: "pw-crm", data: { customReportId: report.id } });
     res.status(201).json(report);
   });
@@ -4006,7 +4039,8 @@ INSTRUCTIONS:
 
   // ==================== Pipedrive: Dashboards ====================
   app.get("/api/dashboards", async (req, res) => {
-    const result = await storage.listDashboards();
+    const workspaceId = await getActiveWorkspaceId(req);
+    const result = await storage.listDashboards(workspaceId);
     res.json(result);
   });
 
@@ -4018,7 +4052,8 @@ INSTRUCTIONS:
 
   app.post("/api/dashboards", async (req, res) => {
     const iri = `urn:pw:PipedriveDashboard:${crypto.randomBytes(8).toString("hex")}`;
-    const dashboard = await storage.createDashboard(req.body);
+    const workspaceId = await getActiveWorkspaceId(req);
+    const dashboard = await storage.createDashboard({ ...req.body, workspaceId });
     await storage.createNode({ iri, label: dashboard.name, type: "PipedriveDashboard", description: dashboard.description || "", domainModule: "pw-crm", data: { dashboardId: dashboard.id } });
     res.status(201).json(dashboard);
   });
@@ -4214,8 +4249,9 @@ INSTRUCTIONS:
   });
 
   // ==================== Mailchimp: Landing Pages ====================
-  app.get("/api/landing-pages", async (_req, res) => {
-    const result = await storage.listLandingPages();
+  app.get("/api/landing-pages", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const result = await storage.listLandingPages(workspaceId);
     res.json(result);
   });
 
@@ -4227,7 +4263,8 @@ INSTRUCTIONS:
 
   app.post("/api/landing-pages", async (req, res) => {
     const iri = `urn:pw:LandingPage:${crypto.randomBytes(8).toString("hex")}`;
-    const page = await storage.createLandingPage({ ...req.body, graphNodeIri: iri });
+    const workspaceId = await getActiveWorkspaceId(req);
+    const page = await storage.createLandingPage({ ...req.body, workspaceId, graphNodeIri: iri });
     await storage.createNode({ iri, label: page.title, type: "LandingPage", description: page.description || "", domainModule: "pw-crm", data: { landingPageId: page.id } });
     res.status(201).json(page);
   });
@@ -4274,8 +4311,9 @@ INSTRUCTIONS:
   });
 
   // ==================== Mailchimp: Customer Journeys ====================
-  app.get("/api/customer-journeys", async (_req, res) => {
-    const result = await storage.listCustomerJourneys();
+  app.get("/api/customer-journeys", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const result = await storage.listCustomerJourneys(workspaceId);
     res.json(result);
   });
 
@@ -4288,7 +4326,8 @@ INSTRUCTIONS:
 
   app.post("/api/customer-journeys", async (req, res) => {
     const iri = `urn:pw:CustomerJourney:${crypto.randomBytes(8).toString("hex")}`;
-    const journey = await storage.createCustomerJourney({ ...req.body, graphNodeIri: iri });
+    const workspaceId = await getActiveWorkspaceId(req);
+    const journey = await storage.createCustomerJourney({ ...req.body, workspaceId, graphNodeIri: iri });
     await storage.createNode({ iri, label: journey.name, type: "CustomerJourney", description: journey.description || "", domainModule: "pw-crm", data: { journeyId: journey.id } });
     res.status(201).json(journey);
   });
@@ -4357,8 +4396,9 @@ INSTRUCTIONS:
   });
 
   // ==================== Mailchimp: Tags ====================
-  app.get("/api/tags", async (_req, res) => {
-    const result = await storage.listTags();
+  app.get("/api/tags", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const result = await storage.listTags(workspaceId);
     res.json(result);
   });
 
@@ -4369,7 +4409,8 @@ INSTRUCTIONS:
   });
 
   app.post("/api/tags", async (req, res) => {
-    const tag = await storage.createTag(req.body);
+    const workspaceId = await getActiveWorkspaceId(req);
+    const tag = await storage.createTag({ ...req.body, workspaceId });
     res.status(201).json(tag);
   });
 
@@ -4412,8 +4453,9 @@ INSTRUCTIONS:
   });
 
   // ==================== Mailchimp: Interest Groups ====================
-  app.get("/api/interest-groups", async (_req, res) => {
-    const result = await storage.listInterestGroups();
+  app.get("/api/interest-groups", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const result = await storage.listInterestGroups(workspaceId);
     res.json(result);
   });
 
@@ -4424,7 +4466,8 @@ INSTRUCTIONS:
   });
 
   app.post("/api/interest-groups", async (req, res) => {
-    const group = await storage.createInterestGroup(req.body);
+    const workspaceId = await getActiveWorkspaceId(req);
+    const group = await storage.createInterestGroup({ ...req.body, workspaceId });
     res.status(201).json(group);
   });
 
@@ -4460,8 +4503,9 @@ INSTRUCTIONS:
   });
 
   // ==================== Mailchimp: Signup Forms ====================
-  app.get("/api/signup-forms", async (_req, res) => {
-    const result = await storage.listSignupForms();
+  app.get("/api/signup-forms", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const result = await storage.listSignupForms(workspaceId);
     res.json(result);
   });
 
@@ -4473,7 +4517,8 @@ INSTRUCTIONS:
 
   app.post("/api/signup-forms", async (req, res) => {
     const iri = `urn:pw:SignupForm:${crypto.randomBytes(8).toString("hex")}`;
-    const form = await storage.createSignupForm({ ...req.body, graphNodeIri: iri });
+    const workspaceId = await getActiveWorkspaceId(req);
+    const form = await storage.createSignupForm({ ...req.body, workspaceId, graphNodeIri: iri });
     await storage.createNode({ iri, label: form.title, type: "SignupForm", description: `${form.formType} form`, domainModule: "pw-crm", data: { formId: form.id } });
     res.status(201).json(form);
   });
@@ -4519,8 +4564,9 @@ INSTRUCTIONS:
   });
 
   // ==================== Mailchimp: Connected Apps ====================
-  app.get("/api/connected-apps", async (_req, res) => {
-    const result = await storage.listConnectedApps();
+  app.get("/api/connected-apps", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const result = await storage.listConnectedApps(workspaceId);
     res.json(result);
   });
 
@@ -4532,7 +4578,8 @@ INSTRUCTIONS:
 
   app.post("/api/connected-apps", async (req, res) => {
     const iri = `urn:pw:ConnectedApp:${crypto.randomBytes(8).toString("hex")}`;
-    const app_ = await storage.createConnectedApp({ ...req.body, graphNodeIri: iri });
+    const workspaceId = await getActiveWorkspaceId(req);
+    const app_ = await storage.createConnectedApp({ ...req.body, workspaceId, graphNodeIri: iri });
     await storage.createNode({ iri, label: app_.appName, type: "ConnectedApp", description: `${app_.appType} integration`, domainModule: "pw-crm", data: { connectedAppId: app_.id } });
     res.status(201).json(app_);
   });
@@ -4584,8 +4631,9 @@ INSTRUCTIONS:
   });
 
   // ==================== Mailchimp: E-commerce Stores ====================
-  app.get("/api/ecommerce/stores", async (_req, res) => {
-    const result = await storage.listEcommerceStores();
+  app.get("/api/ecommerce/stores", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const result = await storage.listEcommerceStores(workspaceId);
     res.json(result);
   });
 
@@ -4597,7 +4645,8 @@ INSTRUCTIONS:
 
   app.post("/api/ecommerce/stores", async (req, res) => {
     const iri = `urn:pw:EcommerceStore:${crypto.randomBytes(8).toString("hex")}`;
-    const store = await storage.createEcommerceStore({ ...req.body, graphNodeIri: iri });
+    const workspaceId = await getActiveWorkspaceId(req);
+    const store = await storage.createEcommerceStore({ ...req.body, workspaceId, graphNodeIri: iri });
     await storage.createNode({ iri, label: store.storeName, type: "EcommerceStore", description: `${store.platform} store`, domainModule: "pw-crm", data: { storeId: store.id } });
     res.status(201).json(store);
   });

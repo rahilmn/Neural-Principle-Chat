@@ -81,36 +81,36 @@ export interface IStorage {
   getOntology(): Promise<OntologyDocument | undefined>;
   upsertOntology(input: CreateOntologyDocumentRequest): Promise<OntologyDocument>;
 
-  getGraphSnapshot(): Promise<{ nodes: GraphNode[]; edges: GraphEdge[] }>;
-  listNodes(filter?: { type?: string; q?: string }): Promise<GraphNode[]>;
+  getGraphSnapshot(workspaceId?: number | null): Promise<{ nodes: GraphNode[]; edges: GraphEdge[] }>;
+  listNodes(filter?: { type?: string; q?: string; workspaceId?: number | null }): Promise<GraphNode[]>;
   createNode(input: CreateGraphNodeRequest): Promise<GraphNode>;
   updateNode(id: number, updates: UpdateGraphNodeRequest): Promise<GraphNode>;
   deleteNode(id: number): Promise<void>;
 
-  listEdges(filter?: { from?: string; to?: string; predicate?: string }): Promise<GraphEdge[]>;
+  listEdges(filter?: { from?: string; to?: string; predicate?: string; workspaceId?: number | null }): Promise<GraphEdge[]>;
   createEdge(input: CreateGraphEdgeRequest): Promise<GraphEdge>;
   deleteEdge(id: number): Promise<void>;
 
-  listCompanies(): Promise<Company[]>;
+  listCompanies(workspaceId?: number | null): Promise<Company[]>;
   getCompany(id: number): Promise<Company | undefined>;
   getCompanyByName(name: string): Promise<Company | undefined>;
   createCompany(input: CreateCompanyRequest): Promise<Company>;
   updateCompany(id: number, updates: Partial<CreateCompanyRequest>): Promise<Company>;
   deleteCompany(id: number): Promise<void>;
 
-  listContacts(companyId?: number): Promise<Contact[]>;
+  listContacts(companyId?: number, workspaceId?: number | null): Promise<Contact[]>;
   getContact(id: number): Promise<Contact | undefined>;
   createContact(input: CreateContactRequest): Promise<Contact>;
   updateContact(id: number, updates: Partial<CreateContactRequest>): Promise<Contact>;
   deleteContact(id: number): Promise<void>;
 
-  listDeals(companyId?: number): Promise<Deal[]>;
+  listDeals(companyId?: number, workspaceId?: number | null): Promise<Deal[]>;
   getDeal(id: number): Promise<Deal | undefined>;
   createDeal(input: CreateDealRequest): Promise<Deal>;
   updateDeal(id: number, updates: Partial<CreateDealRequest>): Promise<Deal>;
   deleteDeal(id: number): Promise<void>;
 
-  listCampaigns(): Promise<Campaign[]>;
+  listCampaigns(workspaceId?: number | null): Promise<Campaign[]>;
   getCampaign(id: number): Promise<Campaign | undefined>;
   createCampaign(input: CreateCampaignRequest): Promise<Campaign>;
   updateCampaign(id: number, updates: Partial<CreateCampaignRequest>): Promise<Campaign>;
@@ -119,7 +119,7 @@ export interface IStorage {
   listEngagementEvents(contactId?: number): Promise<EngagementEvent[]>;
   createEngagementEvent(input: CreateEngagementEventRequest): Promise<EngagementEvent>;
 
-  listStatements(entityId: string, entityType: string): Promise<Statement[]>;
+  listStatements(entityId: string, entityType: string, workspaceId?: number | null): Promise<Statement[]>;
   getStatement(id: number): Promise<Statement | undefined>;
   createStatement(input: CreateStatementRequest): Promise<Statement>;
   updateStatement(id: number, updates: Partial<CreateStatementRequest>): Promise<Statement>;
@@ -140,13 +140,13 @@ export interface IStorage {
   listDecayProfiles(): Promise<DecayProfile[]>;
   createDecayProfile(input: CreateDecayProfileRequest): Promise<DecayProfile>;
 
-  listRssArticles(filter?: { status?: string; topic?: string }): Promise<RssArticle[]>;
+  listRssArticles(filter?: { status?: string; topic?: string; workspaceId?: number | null }): Promise<RssArticle[]>;
   getRssArticleByGuid(guid: string): Promise<RssArticle | undefined>;
   getRssArticleByLinkHash(linkHash: string): Promise<RssArticle | undefined>;
   createRssArticle(input: CreateRssArticleRequest): Promise<RssArticle>;
   updateRssArticleStatus(id: number, status: string, embedConversationId?: number): Promise<RssArticle>;
 
-  listRssFeeds(): Promise<RssFeed[]>;
+  listRssFeeds(workspaceId?: number | null): Promise<RssFeed[]>;
   getRssFeed(id: number): Promise<RssFeed | undefined>;
   createRssFeed(input: CreateRssFeedRequest): Promise<RssFeed>;
   updateRssFeed(id: number, updates: Partial<CreateRssFeedRequest & { lastFetchedAt: Date }>): Promise<RssFeed>;
@@ -166,7 +166,7 @@ export interface IStorage {
   listSysProducts(): Promise<SysProduct[]>;
   listSysComplianceJurisdictions(): Promise<SysComplianceJurisdiction[]>;
 
-  listActivities(filter?: { contactId?: number; accountId?: number; dealId?: number }): Promise<Activity[]>;
+  listActivities(filter?: { contactId?: number; accountId?: number; dealId?: number; workspaceId?: number | null }): Promise<Activity[]>;
   getActivity(id: number): Promise<Activity | undefined>;
   createActivity(input: CreateActivityRequest): Promise<Activity>;
   updateActivity(id: number, updates: Partial<CreateActivityRequest>): Promise<Activity>;
@@ -175,7 +175,7 @@ export interface IStorage {
   listConsentRecords(contactId?: number): Promise<ConsentRecord[]>;
   createConsentRecord(input: CreateConsentRecordRequest): Promise<ConsentRecord>;
 
-  listSegments(): Promise<Segment[]>;
+  listSegments(workspaceId?: number | null): Promise<Segment[]>;
   getSegment(id: number): Promise<Segment | undefined>;
   createSegment(input: CreateSegmentRequest): Promise<Segment>;
   updateSegment(id: number, updates: Partial<CreateSegmentRequest>): Promise<Segment>;
@@ -187,7 +187,7 @@ export interface IStorage {
   updatePersona(id: number, updates: Partial<CreatePersonaRequest>): Promise<PersonaRecord>;
   deletePersona(id: number): Promise<void>;
 
-  listPipelines(): Promise<Pipeline[]>;
+  listPipelines(workspaceId?: number | null): Promise<Pipeline[]>;
   getPipeline(id: number): Promise<Pipeline | undefined>;
   createPipeline(input: CreatePipelineRequest): Promise<Pipeline>;
   updatePipeline(id: number, updates: Partial<CreatePipelineRequest>): Promise<Pipeline>;
@@ -211,7 +211,7 @@ export interface IStorage {
   updateContract(id: number, updates: Partial<CreateContractRequest>): Promise<Contract>;
   deleteContract(id: number): Promise<void>;
 
-  listSupportTickets(filter?: { accountId?: number; status?: string }): Promise<SupportTicket[]>;
+  listSupportTickets(filter?: { accountId?: number; status?: string; workspaceId?: number | null }): Promise<SupportTicket[]>;
   getSupportTicket(id: number): Promise<SupportTicket | undefined>;
   createSupportTicket(input: CreateSupportTicketRequest): Promise<SupportTicket>;
   updateSupportTicket(id: number, updates: Partial<CreateSupportTicketRequest>): Promise<SupportTicket>;
@@ -319,13 +319,13 @@ export interface IStorage {
   createDedupCandidate(input: any): Promise<CacheDedupCandidate>;
   updateDedupCandidate(id: number, updates: any): Promise<CacheDedupCandidate>;
 
-  listSavedSearches(entityType?: string): Promise<any[]>;
+  listSavedSearches(entityType?: string, workspaceId?: number | null): Promise<any[]>;
   getSavedSearch(id: number): Promise<any | undefined>;
   createSavedSearch(input: any): Promise<any>;
   updateSavedSearch(id: number, updates: any): Promise<any>;
   deleteSavedSearch(id: number): Promise<void>;
 
-  listContactLists(): Promise<any[]>;
+  listContactLists(workspaceId?: number | null): Promise<any[]>;
   getContactList(id: number): Promise<any | undefined>;
   createContactList(input: any): Promise<any>;
   updateContactList(id: number, updates: any): Promise<any>;
@@ -347,7 +347,7 @@ export interface IStorage {
   updateAgentAction(id: number, updates: any): Promise<any>;
   updateAgentTrigger(id: number, updates: any): Promise<any>;
 
-  listLeads(status?: string): Promise<any[]>;
+  listLeads(status?: string, workspaceId?: number | null): Promise<any[]>;
   getLead(id: number): Promise<any | undefined>;
   createLead(input: any): Promise<any>;
   updateLead(id: number, updates: any): Promise<any>;
@@ -372,13 +372,13 @@ export interface IStorage {
   createBooking(input: any): Promise<any>;
   updateBooking(id: number, updates: any): Promise<any>;
 
-  listSalesGoals(status?: string): Promise<any[]>;
+  listSalesGoals(status?: string, workspaceId?: number | null): Promise<any[]>;
   getSalesGoal(id: number): Promise<any | undefined>;
   createSalesGoal(input: any): Promise<any>;
   updateSalesGoal(id: number, updates: any): Promise<any>;
   deleteSalesGoal(id: number): Promise<void>;
 
-  listCustomActivityTypes(): Promise<any[]>;
+  listCustomActivityTypes(workspaceId?: number | null): Promise<any[]>;
   createCustomActivityType(input: any): Promise<any>;
   updateCustomActivityType(id: number, updates: any): Promise<any>;
   deleteCustomActivityType(id: number): Promise<void>;
@@ -400,25 +400,25 @@ export interface IStorage {
 
   getWebhooksByTableAndEvent(tableName: string, event: string): Promise<any[]>;
 
-  listCustomReports(): Promise<any[]>;
+  listCustomReports(workspaceId?: number | null): Promise<any[]>;
   getCustomReport(id: number): Promise<any | undefined>;
   createCustomReport(input: any): Promise<any>;
   updateCustomReport(id: number, updates: any): Promise<any>;
   deleteCustomReport(id: number): Promise<void>;
 
-  listDashboards(): Promise<any[]>;
+  listDashboards(workspaceId?: number | null): Promise<any[]>;
   getDashboard(id: number): Promise<any | undefined>;
   createDashboard(input: any): Promise<any>;
   updateDashboard(id: number, updates: any): Promise<any>;
   deleteDashboard(id: number): Promise<void>;
 
-  listLandingPages(): Promise<any[]>;
+  listLandingPages(workspaceId?: number | null): Promise<any[]>;
   getLandingPage(id: number): Promise<any | undefined>;
   createLandingPage(input: any): Promise<any>;
   updateLandingPage(id: number, updates: any): Promise<any>;
   deleteLandingPage(id: number): Promise<void>;
 
-  listCustomerJourneys(): Promise<any[]>;
+  listCustomerJourneys(workspaceId?: number | null): Promise<any[]>;
   getCustomerJourney(id: number): Promise<any | undefined>;
   createCustomerJourney(input: any): Promise<any>;
   updateCustomerJourney(id: number, updates: any): Promise<any>;
@@ -429,7 +429,7 @@ export interface IStorage {
   updateJourneyStep(id: number, updates: any): Promise<any>;
   deleteJourneyStep(id: number): Promise<void>;
 
-  listTags(): Promise<any[]>;
+  listTags(workspaceId?: number | null): Promise<any[]>;
   getTag(id: number): Promise<any | undefined>;
   createTag(input: any): Promise<any>;
   updateTag(id: number, updates: any): Promise<any>;
@@ -439,7 +439,7 @@ export interface IStorage {
   addContactTag(input: any): Promise<any>;
   removeContactTag(contactId: number, tagId: number): Promise<void>;
 
-  listInterestGroups(): Promise<any[]>;
+  listInterestGroups(workspaceId?: number | null): Promise<any[]>;
   getInterestGroup(id: number): Promise<any | undefined>;
   createInterestGroup(input: any): Promise<any>;
   updateInterestGroup(id: number, updates: any): Promise<any>;
@@ -449,19 +449,19 @@ export interface IStorage {
   addContactGroup(input: any): Promise<any>;
   removeContactGroup(contactId: number, groupId: number): Promise<void>;
 
-  listSignupForms(): Promise<any[]>;
+  listSignupForms(workspaceId?: number | null): Promise<any[]>;
   getSignupForm(id: number): Promise<any | undefined>;
   createSignupForm(input: any): Promise<any>;
   updateSignupForm(id: number, updates: any): Promise<any>;
   deleteSignupForm(id: number): Promise<void>;
 
-  listConnectedApps(): Promise<any[]>;
+  listConnectedApps(workspaceId?: number | null): Promise<any[]>;
   getConnectedApp(id: number): Promise<any | undefined>;
   createConnectedApp(input: any): Promise<any>;
   updateConnectedApp(id: number, updates: any): Promise<any>;
   deleteConnectedApp(id: number): Promise<void>;
 
-  listEcommerceStores(): Promise<any[]>;
+  listEcommerceStores(workspaceId?: number | null): Promise<any[]>;
   getEcommerceStore(id: number): Promise<any | undefined>;
   createEcommerceStore(input: any): Promise<any>;
   updateEcommerceStore(id: number, updates: any): Promise<any>;
@@ -508,6 +508,7 @@ export interface IStorage {
   addWorkspaceMember(data: { workspaceId: number; userId: string; role: string; invitedBy?: string }): Promise<WorkspaceMember>;
   getWorkspaceMembers(workspaceId: number): Promise<WorkspaceMember[]>;
   getWorkspaceMember(workspaceId: number, userId: string): Promise<WorkspaceMember | undefined>;
+  getWorkspaceMemberships(userId: string): Promise<WorkspaceMember[]>;
   updateMemberRole(workspaceId: number, userId: string, role: string): Promise<WorkspaceMember>;
   removeWorkspaceMember(workspaceId: number, userId: string): Promise<void>;
 
@@ -560,21 +561,26 @@ export class DatabaseStorage implements IStorage {
     return row;
   }
 
-  async getGraphSnapshot(): Promise<{ nodes: GraphNode[]; edges: GraphEdge[] }> {
-    const [nodes, edges] = await Promise.all([db.select().from(graphNodes), db.select().from(graphEdges)]);
+  async getGraphSnapshot(workspaceId?: number | null): Promise<{ nodes: GraphNode[]; edges: GraphEdge[] }> {
+    const wsFilter = workspaceId != null ? eq(graphNodes.workspaceId, workspaceId) : undefined;
+    const wsFilterEdges = workspaceId != null ? eq(graphEdges.workspaceId, workspaceId) : undefined;
+    const [nodes, edges] = await Promise.all([
+      db.select().from(graphNodes).where(wsFilter),
+      db.select().from(graphEdges).where(wsFilterEdges),
+    ]);
     return { nodes, edges };
   }
 
-  async listNodes(filter?: { type?: string; q?: string }): Promise<GraphNode[]> {
-    if (!filter?.type && !filter?.q) return await db.select().from(graphNodes);
+  async listNodes(filter?: { type?: string; q?: string; workspaceId?: number | null }): Promise<GraphNode[]> {
     const conditions: any[] = [];
     if (filter?.type) conditions.push(eq(graphNodes.type, filter.type));
     if (filter?.q) {
       const q = `%${filter.q}%`;
       conditions.push(or(ilike(graphNodes.label, q), ilike(graphNodes.iri, q)));
     }
-    const where = conditions.length === 1 ? conditions[0] : (or as any)(...conditions);
-    return await db.select().from(graphNodes).where(where);
+    if (filter?.workspaceId != null) conditions.push(eq(graphNodes.workspaceId, filter.workspaceId));
+    if (conditions.length === 0) return await db.select().from(graphNodes);
+    return await db.select().from(graphNodes).where(and(...conditions));
   }
 
   async createNode(input: CreateGraphNodeRequest): Promise<GraphNode> {
@@ -591,14 +597,14 @@ export class DatabaseStorage implements IStorage {
     await db.delete(graphNodes).where(eq(graphNodes.id, id));
   }
 
-  async listEdges(filter?: { from?: string; to?: string; predicate?: string }): Promise<GraphEdge[]> {
-    if (!filter?.from && !filter?.to && !filter?.predicate) return await db.select().from(graphEdges);
+  async listEdges(filter?: { from?: string; to?: string; predicate?: string; workspaceId?: number | null }): Promise<GraphEdge[]> {
     const conditions: any[] = [];
     if (filter?.from) conditions.push(eq(graphEdges.fromNodeIri, filter.from));
     if (filter?.to) conditions.push(eq(graphEdges.toNodeIri, filter.to));
     if (filter?.predicate) conditions.push(eq(graphEdges.predicate, filter.predicate));
-    const where = conditions.length === 1 ? conditions[0] : (or as any)(...conditions);
-    return await db.select().from(graphEdges).where(where);
+    if (filter?.workspaceId != null) conditions.push(eq(graphEdges.workspaceId, filter.workspaceId));
+    if (conditions.length === 0) return await db.select().from(graphEdges);
+    return await db.select().from(graphEdges).where(and(...conditions));
   }
 
   async createEdge(input: CreateGraphEdgeRequest): Promise<GraphEdge> {
@@ -611,8 +617,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   // === CRM: Companies ===
-  async listCompanies(): Promise<Company[]> {
-    return await db.select().from(companies).orderBy(desc(companies.createdAt));
+  async listCompanies(workspaceId?: number | null): Promise<Company[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(companies.workspaceId, workspaceId));
+    return await db.select().from(companies).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(companies.createdAt));
   }
 
   async getCompany(id: number): Promise<Company | undefined> {
@@ -640,9 +648,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   // === CRM: Contacts ===
-  async listContacts(companyId?: number): Promise<Contact[]> {
-    if (companyId) return await db.select().from(contacts).where(eq(contacts.companyId, companyId)).orderBy(desc(contacts.createdAt));
-    return await db.select().from(contacts).orderBy(desc(contacts.createdAt));
+  async listContacts(companyId?: number, workspaceId?: number | null): Promise<Contact[]> {
+    const conditions: any[] = [];
+    if (companyId) conditions.push(eq(contacts.companyId, companyId));
+    if (workspaceId != null) conditions.push(eq(contacts.workspaceId, workspaceId));
+    return await db.select().from(contacts).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(contacts.createdAt));
   }
 
   async getContact(id: number): Promise<Contact | undefined> {
@@ -665,9 +675,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   // === CRM: Deals ===
-  async listDeals(companyId?: number): Promise<Deal[]> {
-    if (companyId) return await db.select().from(deals).where(eq(deals.companyId, companyId)).orderBy(desc(deals.createdAt));
-    return await db.select().from(deals).orderBy(desc(deals.createdAt));
+  async listDeals(companyId?: number, workspaceId?: number | null): Promise<Deal[]> {
+    const conditions: any[] = [];
+    if (companyId) conditions.push(eq(deals.companyId, companyId));
+    if (workspaceId != null) conditions.push(eq(deals.workspaceId, workspaceId));
+    return await db.select().from(deals).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(deals.createdAt));
   }
 
   async getDeal(id: number): Promise<Deal | undefined> {
@@ -690,8 +702,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   // === CRM: Campaigns ===
-  async listCampaigns(): Promise<Campaign[]> {
-    return await db.select().from(campaigns).orderBy(desc(campaigns.createdAt));
+  async listCampaigns(workspaceId?: number | null): Promise<Campaign[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(campaigns.workspaceId, workspaceId));
+    return await db.select().from(campaigns).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(campaigns.createdAt));
   }
 
   async getCampaign(id: number): Promise<Campaign | undefined> {
@@ -725,8 +739,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   // === Statements ===
-  async listStatements(entityId: string, entityType: string): Promise<Statement[]> {
-    return await db.select().from(statements).where(eq(statements.entityId, entityId)).orderBy(desc(statements.createdAt));
+  async listStatements(entityId: string, entityType: string, workspaceId?: number | null): Promise<Statement[]> {
+    const conditions: any[] = [eq(statements.entityId, entityId)];
+    if (workspaceId != null) conditions.push(eq(statements.workspaceId, workspaceId));
+    return await db.select().from(statements).where(and(...conditions)).orderBy(desc(statements.createdAt));
   }
 
   async getStatement(id: number): Promise<Statement | undefined> {
@@ -818,14 +834,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   // === RSS Articles ===
-  async listRssArticles(filter?: { status?: string; topic?: string }): Promise<RssArticle[]> {
-    const conditions = [];
+  async listRssArticles(filter?: { status?: string; topic?: string; workspaceId?: number | null }): Promise<RssArticle[]> {
+    const conditions: any[] = [];
     if (filter?.status) conditions.push(eq(rssArticles.status, filter.status));
     if (filter?.topic) conditions.push(eq(rssArticles.topic, filter.topic));
-    if (conditions.length > 0) {
-      return await db.select().from(rssArticles).where(and(...conditions)).orderBy(desc(rssArticles.createdAt));
-    }
-    return await db.select().from(rssArticles).orderBy(desc(rssArticles.createdAt));
+    if (filter?.workspaceId != null) conditions.push(eq(rssArticles.workspaceId, filter.workspaceId));
+    return await db.select().from(rssArticles).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(rssArticles.createdAt));
   }
 
   async getRssArticleByGuid(guid: string): Promise<RssArticle | undefined> {
@@ -850,8 +864,10 @@ export class DatabaseStorage implements IStorage {
     return row;
   }
 
-  async listRssFeeds(): Promise<RssFeed[]> {
-    return await db.select().from(rssFeeds).orderBy(desc(rssFeeds.createdAt));
+  async listRssFeeds(workspaceId?: number | null): Promise<RssFeed[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(rssFeeds.workspaceId, workspaceId));
+    return await db.select().from(rssFeeds).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(rssFeeds.createdAt));
   }
 
   async getRssFeed(id: number): Promise<RssFeed | undefined> {
@@ -887,13 +903,13 @@ export class DatabaseStorage implements IStorage {
   async listSysProducts(): Promise<SysProduct[]> { return await db.select().from(sysProducts); }
   async listSysComplianceJurisdictions(): Promise<SysComplianceJurisdiction[]> { return await db.select().from(sysComplianceJurisdictions); }
 
-  async listActivities(filter?: { contactId?: number; accountId?: number; dealId?: number }): Promise<Activity[]> {
+  async listActivities(filter?: { contactId?: number; accountId?: number; dealId?: number; workspaceId?: number | null }): Promise<Activity[]> {
     const conditions: any[] = [];
     if (filter?.contactId) conditions.push(eq(activities.contactId, filter.contactId));
     if (filter?.accountId) conditions.push(eq(activities.accountId, filter.accountId));
     if (filter?.dealId) conditions.push(eq(activities.dealId, filter.dealId));
-    if (conditions.length > 0) return await db.select().from(activities).where(and(...conditions)).orderBy(desc(activities.createdAt));
-    return await db.select().from(activities).orderBy(desc(activities.createdAt));
+    if (filter?.workspaceId != null) conditions.push(eq(activities.workspaceId, filter.workspaceId));
+    return await db.select().from(activities).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(activities.createdAt));
   }
   async getActivity(id: number): Promise<Activity | undefined> { const [row] = await db.select().from(activities).where(eq(activities.id, id)); return row; }
   async createActivity(input: CreateActivityRequest): Promise<Activity> { const [row] = await db.insert(activities).values(input).returning(); return row; }
@@ -906,7 +922,11 @@ export class DatabaseStorage implements IStorage {
   }
   async createConsentRecord(input: CreateConsentRecordRequest): Promise<ConsentRecord> { const [row] = await db.insert(consentRecords).values(input).returning(); return row; }
 
-  async listSegments(): Promise<Segment[]> { return await db.select().from(segments).orderBy(desc(segments.createdAt)); }
+  async listSegments(workspaceId?: number | null): Promise<Segment[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(segments.workspaceId, workspaceId));
+    return await db.select().from(segments).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(segments.createdAt));
+  }
   async getSegment(id: number): Promise<Segment | undefined> { const [row] = await db.select().from(segments).where(eq(segments.id, id)); return row; }
   async createSegment(input: CreateSegmentRequest): Promise<Segment> { const [row] = await db.insert(segments).values(input).returning(); return row; }
   async updateSegment(id: number, updates: Partial<CreateSegmentRequest>): Promise<Segment> { const [row] = await db.update(segments).set({ ...updates, updatedAt: new Date() }).where(eq(segments.id, id)).returning(); return row; }
@@ -918,7 +938,11 @@ export class DatabaseStorage implements IStorage {
   async updatePersona(id: number, updates: Partial<CreatePersonaRequest>): Promise<PersonaRecord> { const [row] = await db.update(personas).set({ ...updates, updatedAt: new Date() }).where(eq(personas.id, id)).returning(); return row; }
   async deletePersona(id: number): Promise<void> { await db.delete(personas).where(eq(personas.id, id)); }
 
-  async listPipelines(): Promise<Pipeline[]> { return await db.select().from(pipelines).orderBy(desc(pipelines.createdAt)); }
+  async listPipelines(workspaceId?: number | null): Promise<Pipeline[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(pipelines.workspaceId, workspaceId));
+    return await db.select().from(pipelines).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(pipelines.createdAt));
+  }
   async getPipeline(id: number): Promise<Pipeline | undefined> { const [row] = await db.select().from(pipelines).where(eq(pipelines.id, id)); return row; }
   async createPipeline(input: CreatePipelineRequest): Promise<Pipeline> { const [row] = await db.insert(pipelines).values(input).returning(); return row; }
   async updatePipeline(id: number, updates: Partial<CreatePipelineRequest>): Promise<Pipeline> { const [row] = await db.update(pipelines).set(updates).where(eq(pipelines.id, id)).returning(); return row; }
@@ -945,12 +969,12 @@ export class DatabaseStorage implements IStorage {
   async updateContract(id: number, updates: Partial<CreateContractRequest>): Promise<Contract> { const [row] = await db.update(contracts).set(updates).where(eq(contracts.id, id)).returning(); return row; }
   async deleteContract(id: number): Promise<void> { await db.delete(contracts).where(eq(contracts.id, id)); }
 
-  async listSupportTickets(filter?: { accountId?: number; status?: string }): Promise<SupportTicket[]> {
+  async listSupportTickets(filter?: { accountId?: number; status?: string; workspaceId?: number | null }): Promise<SupportTicket[]> {
     const conditions: any[] = [];
     if (filter?.accountId) conditions.push(eq(supportTickets.accountId, filter.accountId));
     if (filter?.status) conditions.push(eq(supportTickets.status, filter.status));
-    if (conditions.length > 0) return await db.select().from(supportTickets).where(and(...conditions)).orderBy(desc(supportTickets.createdAt));
-    return await db.select().from(supportTickets).orderBy(desc(supportTickets.createdAt));
+    if (filter?.workspaceId != null) conditions.push(eq(supportTickets.workspaceId, filter.workspaceId));
+    return await db.select().from(supportTickets).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(supportTickets.createdAt));
   }
   async getSupportTicket(id: number): Promise<SupportTicket | undefined> { const [row] = await db.select().from(supportTickets).where(eq(supportTickets.id, id)); return row; }
   async createSupportTicket(input: CreateSupportTicketRequest): Promise<SupportTicket> { const [row] = await db.insert(supportTickets).values(input).returning(); return row; }
@@ -1159,9 +1183,11 @@ export class DatabaseStorage implements IStorage {
     return row;
   }
 
-  async listSavedSearches(entityType?: string): Promise<any[]> {
-    if (entityType) return await db.select().from(savedSearches).where(eq(savedSearches.entityType, entityType)).orderBy(desc(savedSearches.createdAt));
-    return await db.select().from(savedSearches).orderBy(desc(savedSearches.createdAt));
+  async listSavedSearches(entityType?: string, workspaceId?: number | null): Promise<any[]> {
+    const conditions: any[] = [];
+    if (entityType) conditions.push(eq(savedSearches.entityType, entityType));
+    if (workspaceId != null) conditions.push(eq(savedSearches.workspaceId, workspaceId));
+    return await db.select().from(savedSearches).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(savedSearches.createdAt));
   }
   async getSavedSearch(id: number): Promise<any | undefined> {
     const [row] = await db.select().from(savedSearches).where(eq(savedSearches.id, id));
@@ -1179,8 +1205,10 @@ export class DatabaseStorage implements IStorage {
     await db.delete(savedSearches).where(eq(savedSearches.id, id));
   }
 
-  async listContactLists(): Promise<any[]> {
-    return await db.select().from(contactLists).orderBy(desc(contactLists.createdAt));
+  async listContactLists(workspaceId?: number | null): Promise<any[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(contactLists.workspaceId, workspaceId));
+    return await db.select().from(contactLists).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(contactLists.createdAt));
   }
   async getContactList(id: number): Promise<any | undefined> {
     const [row] = await db.select().from(contactLists).where(eq(contactLists.id, id));
@@ -1259,9 +1287,11 @@ export class DatabaseStorage implements IStorage {
     return row;
   }
 
-  async listLeads(status?: string): Promise<any[]> {
-    if (status) return await db.select().from(leads).where(eq(leads.status, status)).orderBy(desc(leads.createdAt));
-    return await db.select().from(leads).orderBy(desc(leads.createdAt));
+  async listLeads(status?: string, workspaceId?: number | null): Promise<any[]> {
+    const conditions: any[] = [];
+    if (status) conditions.push(eq(leads.status, status));
+    if (workspaceId != null) conditions.push(eq(leads.workspaceId, workspaceId));
+    return await db.select().from(leads).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(leads.createdAt));
   }
   async getLead(id: number): Promise<any | undefined> {
     const [row] = await db.select().from(leads).where(eq(leads.id, id));
@@ -1339,9 +1369,11 @@ export class DatabaseStorage implements IStorage {
     return row;
   }
 
-  async listSalesGoals(status?: string): Promise<any[]> {
-    if (status) return await db.select().from(salesGoals).where(eq(salesGoals.status, status)).orderBy(desc(salesGoals.createdAt));
-    return await db.select().from(salesGoals).orderBy(desc(salesGoals.createdAt));
+  async listSalesGoals(status?: string, workspaceId?: number | null): Promise<any[]> {
+    const conditions: any[] = [];
+    if (status) conditions.push(eq(salesGoals.status, status));
+    if (workspaceId != null) conditions.push(eq(salesGoals.workspaceId, workspaceId));
+    return await db.select().from(salesGoals).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(salesGoals.createdAt));
   }
   async getSalesGoal(id: number): Promise<any | undefined> {
     const [row] = await db.select().from(salesGoals).where(eq(salesGoals.id, id));
@@ -1359,8 +1391,10 @@ export class DatabaseStorage implements IStorage {
     await db.delete(salesGoals).where(eq(salesGoals.id, id));
   }
 
-  async listCustomActivityTypes(): Promise<any[]> {
-    return await db.select().from(customActivityTypes).orderBy(customActivityTypes.name);
+  async listCustomActivityTypes(workspaceId?: number | null): Promise<any[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(customActivityTypes.workspaceId, workspaceId));
+    return await db.select().from(customActivityTypes).where(conditions.length ? and(...conditions) : undefined).orderBy(customActivityTypes.name);
   }
   async createCustomActivityType(input: any): Promise<any> {
     const [row] = await db.insert(customActivityTypes).values(input).returning();
@@ -1436,8 +1470,10 @@ export class DatabaseStorage implements IStorage {
     return all.filter(w => w.events && w.events.includes(event));
   }
 
-  async listCustomReports(): Promise<any[]> {
-    return await db.select().from(customReports).orderBy(desc(customReports.createdAt));
+  async listCustomReports(workspaceId?: number | null): Promise<any[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(customReports.workspaceId, workspaceId));
+    return await db.select().from(customReports).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(customReports.createdAt));
   }
   async getCustomReport(id: number): Promise<any | undefined> {
     const [row] = await db.select().from(customReports).where(eq(customReports.id, id));
@@ -1455,8 +1491,10 @@ export class DatabaseStorage implements IStorage {
     await db.delete(customReports).where(eq(customReports.id, id));
   }
 
-  async listDashboards(): Promise<any[]> {
-    return await db.select().from(dashboards).orderBy(desc(dashboards.createdAt));
+  async listDashboards(workspaceId?: number | null): Promise<any[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(dashboards.workspaceId, workspaceId));
+    return await db.select().from(dashboards).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(dashboards.createdAt));
   }
   async getDashboard(id: number): Promise<any | undefined> {
     const [row] = await db.select().from(dashboards).where(eq(dashboards.id, id));
@@ -1474,8 +1512,10 @@ export class DatabaseStorage implements IStorage {
     await db.delete(dashboards).where(eq(dashboards.id, id));
   }
 
-  async listLandingPages(): Promise<any[]> {
-    return await db.select().from(landingPages).orderBy(desc(landingPages.createdAt));
+  async listLandingPages(workspaceId?: number | null): Promise<any[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(landingPages.workspaceId, workspaceId));
+    return await db.select().from(landingPages).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(landingPages.createdAt));
   }
   async getLandingPage(id: number): Promise<any | undefined> {
     const [row] = await db.select().from(landingPages).where(eq(landingPages.id, id));
@@ -1493,8 +1533,10 @@ export class DatabaseStorage implements IStorage {
     await db.delete(landingPages).where(eq(landingPages.id, id));
   }
 
-  async listCustomerJourneys(): Promise<any[]> {
-    return await db.select().from(customerJourneys).orderBy(desc(customerJourneys.createdAt));
+  async listCustomerJourneys(workspaceId?: number | null): Promise<any[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(customerJourneys.workspaceId, workspaceId));
+    return await db.select().from(customerJourneys).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(customerJourneys.createdAt));
   }
   async getCustomerJourney(id: number): Promise<any | undefined> {
     const [row] = await db.select().from(customerJourneys).where(eq(customerJourneys.id, id));
@@ -1527,8 +1569,10 @@ export class DatabaseStorage implements IStorage {
     await db.delete(journeySteps).where(eq(journeySteps.id, id));
   }
 
-  async listTags(): Promise<any[]> {
-    return await db.select().from(tags).orderBy(tags.name);
+  async listTags(workspaceId?: number | null): Promise<any[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(tags.workspaceId, workspaceId));
+    return await db.select().from(tags).where(conditions.length ? and(...conditions) : undefined).orderBy(tags.name);
   }
   async getTag(id: number): Promise<any | undefined> {
     const [row] = await db.select().from(tags).where(eq(tags.id, id));
@@ -1557,8 +1601,10 @@ export class DatabaseStorage implements IStorage {
     await db.delete(contactTags).where(and(eq(contactTags.contactId, contactId), eq(contactTags.tagId, tagId)));
   }
 
-  async listInterestGroups(): Promise<any[]> {
-    return await db.select().from(interestGroups).orderBy(interestGroups.displayOrder);
+  async listInterestGroups(workspaceId?: number | null): Promise<any[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(interestGroups.workspaceId, workspaceId));
+    return await db.select().from(interestGroups).where(conditions.length ? and(...conditions) : undefined).orderBy(interestGroups.displayOrder);
   }
   async getInterestGroup(id: number): Promise<any | undefined> {
     const [row] = await db.select().from(interestGroups).where(eq(interestGroups.id, id));
@@ -1587,8 +1633,10 @@ export class DatabaseStorage implements IStorage {
     await db.delete(contactGroups).where(and(eq(contactGroups.contactId, contactId), eq(contactGroups.groupId, groupId)));
   }
 
-  async listSignupForms(): Promise<any[]> {
-    return await db.select().from(signupForms).orderBy(desc(signupForms.createdAt));
+  async listSignupForms(workspaceId?: number | null): Promise<any[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(signupForms.workspaceId, workspaceId));
+    return await db.select().from(signupForms).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(signupForms.createdAt));
   }
   async getSignupForm(id: number): Promise<any | undefined> {
     const [row] = await db.select().from(signupForms).where(eq(signupForms.id, id));
@@ -1606,8 +1654,10 @@ export class DatabaseStorage implements IStorage {
     await db.delete(signupForms).where(eq(signupForms.id, id));
   }
 
-  async listConnectedApps(): Promise<any[]> {
-    return await db.select().from(connectedApps).orderBy(desc(connectedApps.createdAt));
+  async listConnectedApps(workspaceId?: number | null): Promise<any[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(connectedApps.workspaceId, workspaceId));
+    return await db.select().from(connectedApps).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(connectedApps.createdAt));
   }
   async getConnectedApp(id: number): Promise<any | undefined> {
     const [row] = await db.select().from(connectedApps).where(eq(connectedApps.id, id));
@@ -1625,8 +1675,10 @@ export class DatabaseStorage implements IStorage {
     await db.delete(connectedApps).where(eq(connectedApps.id, id));
   }
 
-  async listEcommerceStores(): Promise<any[]> {
-    return await db.select().from(ecommerceStores).orderBy(desc(ecommerceStores.createdAt));
+  async listEcommerceStores(workspaceId?: number | null): Promise<any[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(ecommerceStores.workspaceId, workspaceId));
+    return await db.select().from(ecommerceStores).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(ecommerceStores.createdAt));
   }
   async getEcommerceStore(id: number): Promise<any | undefined> {
     const [row] = await db.select().from(ecommerceStores).where(eq(ecommerceStores.id, id));
@@ -1994,6 +2046,9 @@ export class DatabaseStorage implements IStorage {
   async getWorkspaceMember(workspaceId: number, userId: string): Promise<WorkspaceMember | undefined> {
     const [row] = await db.select().from(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, userId)));
     return row;
+  }
+  async getWorkspaceMemberships(userId: string): Promise<WorkspaceMember[]> {
+    return await db.select().from(workspaceMembers).where(and(eq(workspaceMembers.userId, userId), eq(workspaceMembers.status, "active")));
   }
   async updateMemberRole(workspaceId: number, userId: string, role: string): Promise<WorkspaceMember> {
     const [row] = await db.update(workspaceMembers).set({ role }).where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, userId))).returning();
