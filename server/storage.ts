@@ -21,6 +21,7 @@ import {
   featureRequirements, backlogItems, productInsights,
   multimodalAssets, transcriptionRecords,
   authRoles, authPermissions, auditLog,
+  quotes, quoteLineItems, pipelineStageAutomations,
   type Conversation, type Message, type OntologyDocument,
   type GraphNode, type GraphEdge,
   type Company, type Contact, type Deal, type Campaign, type EngagementEvent,
@@ -35,6 +36,7 @@ import {
   type PricingModel, type AgentWorkflow, type AgentAction,
   type ImpactMetric, type PlaybookStage, type FeedbackSignal,
   type MultimodalAsset, type AuthRole, type AuditLogEntry,
+  type Quote, type QuoteLineItem, type PipelineStageAutomation,
   type CreateConversationRequest, type CreateMessageRequest,
   type CreateOntologyDocumentRequest, type CreateGraphNodeRequest,
   type CreateGraphEdgeRequest, type UpdateGraphNodeRequest,
@@ -51,6 +53,7 @@ import {
   type CreatePricingModelRequest, type CreateAgentWorkflowRequest,
   type CreateImpactMetricRequest, type CreatePlaybookStageRequest, type CreateFeedbackSignalRequest,
   type CreateMultimodalAssetRequest, type CreateValueClaimRequest,
+  type CreateQuoteRequest, type CreateQuoteLineItemRequest, type CreatePipelineStageAutomationRequest,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -249,6 +252,41 @@ export interface IStorage {
 
   createAuditLog(input: any): Promise<AuditLogEntry>;
   listAuditLogs(filter?: { entityType?: string; userId?: string }): Promise<AuditLogEntry[]>;
+
+  listQuotes(dealId?: number): Promise<Quote[]>;
+  getQuote(id: number): Promise<Quote | undefined>;
+  createQuote(input: CreateQuoteRequest): Promise<Quote>;
+  updateQuote(id: number, updates: Partial<CreateQuoteRequest>): Promise<Quote>;
+  deleteQuote(id: number): Promise<void>;
+
+  listQuoteLineItems(quoteId: number): Promise<QuoteLineItem[]>;
+  createQuoteLineItem(input: CreateQuoteLineItemRequest): Promise<QuoteLineItem>;
+  deleteQuoteLineItem(id: number): Promise<void>;
+
+  listPipelineStageAutomations(pipelineId?: number): Promise<PipelineStageAutomation[]>;
+  createPipelineStageAutomation(input: CreatePipelineStageAutomationRequest): Promise<PipelineStageAutomation>;
+  updatePipelineStageAutomation(id: number, updates: Partial<CreatePipelineStageAutomationRequest>): Promise<PipelineStageAutomation>;
+  deletePipelineStageAutomation(id: number): Promise<void>;
+
+  listAgentActions(workflowId?: number): Promise<AgentAction[]>;
+  listAgentTriggers(workflowId?: number): Promise<any[]>;
+  createAgentAction(input: any): Promise<AgentAction>;
+  createAgentTrigger(input: any): Promise<any>;
+  deleteAgentAction(id: number): Promise<void>;
+  deleteAgentTrigger(id: number): Promise<void>;
+
+  listCampaignSteps(campaignId: number): Promise<any[]>;
+  createCampaignStep(input: any): Promise<any>;
+  deleteCampaignStep(id: number): Promise<void>;
+
+  listCampaignRecipients(campaignId: number): Promise<any[]>;
+  createCampaignRecipient(input: any): Promise<any>;
+  updateCampaignRecipient(id: number, updates: any): Promise<any>;
+
+  listQualificationSlabs(): Promise<any[]>;
+  createQualificationSlab(input: any): Promise<any>;
+  updateQualificationSlab(id: number, updates: any): Promise<any>;
+  deleteQualificationSlab(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -775,6 +813,59 @@ export class DatabaseStorage implements IStorage {
     if (conditions.length > 0) return await db.select().from(auditLog).where(and(...conditions)).orderBy(desc(auditLog.createdAt));
     return await db.select().from(auditLog).orderBy(desc(auditLog.createdAt)).limit(100);
   }
+
+  async listQuotes(dealId?: number): Promise<Quote[]> {
+    if (dealId) return await db.select().from(quotes).where(eq(quotes.dealId, dealId)).orderBy(desc(quotes.createdAt));
+    return await db.select().from(quotes).orderBy(desc(quotes.createdAt));
+  }
+  async getQuote(id: number): Promise<Quote | undefined> { const [row] = await db.select().from(quotes).where(eq(quotes.id, id)); return row; }
+  async createQuote(input: CreateQuoteRequest): Promise<Quote> { const [row] = await db.insert(quotes).values(input).returning(); return row; }
+  async updateQuote(id: number, updates: Partial<CreateQuoteRequest>): Promise<Quote> { const [row] = await db.update(quotes).set({ ...updates, updatedAt: new Date() }).where(eq(quotes.id, id)).returning(); return row; }
+  async deleteQuote(id: number): Promise<void> { await db.delete(quotes).where(eq(quotes.id, id)); }
+
+  async listQuoteLineItems(quoteId: number): Promise<QuoteLineItem[]> {
+    return await db.select().from(quoteLineItems).where(eq(quoteLineItems.quoteId, quoteId));
+  }
+  async createQuoteLineItem(input: CreateQuoteLineItemRequest): Promise<QuoteLineItem> { const [row] = await db.insert(quoteLineItems).values(input).returning(); return row; }
+  async deleteQuoteLineItem(id: number): Promise<void> { await db.delete(quoteLineItems).where(eq(quoteLineItems.id, id)); }
+
+  async listPipelineStageAutomations(pipelineId?: number): Promise<PipelineStageAutomation[]> {
+    if (pipelineId) return await db.select().from(pipelineStageAutomations).where(eq(pipelineStageAutomations.pipelineId, pipelineId));
+    return await db.select().from(pipelineStageAutomations);
+  }
+  async createPipelineStageAutomation(input: CreatePipelineStageAutomationRequest): Promise<PipelineStageAutomation> { const [row] = await db.insert(pipelineStageAutomations).values(input).returning(); return row; }
+  async updatePipelineStageAutomation(id: number, updates: Partial<CreatePipelineStageAutomationRequest>): Promise<PipelineStageAutomation> { const [row] = await db.update(pipelineStageAutomations).set(updates).where(eq(pipelineStageAutomations.id, id)).returning(); return row; }
+  async deletePipelineStageAutomation(id: number): Promise<void> { await db.delete(pipelineStageAutomations).where(eq(pipelineStageAutomations.id, id)); }
+
+  async listAgentActions(workflowId?: number): Promise<AgentAction[]> {
+    if (workflowId) return await db.select().from(agentActions).where(eq(agentActions.workflowId, workflowId));
+    return await db.select().from(agentActions);
+  }
+  async listAgentTriggers(workflowId?: number): Promise<any[]> {
+    if (workflowId) return await db.select().from(agentTriggers).where(eq(agentTriggers.workflowId, workflowId));
+    return await db.select().from(agentTriggers);
+  }
+  async createAgentAction(input: any): Promise<AgentAction> { const [row] = await db.insert(agentActions).values(input).returning(); return row; }
+  async createAgentTrigger(input: any): Promise<any> { const [row] = await db.insert(agentTriggers).values(input).returning(); return row; }
+  async deleteAgentAction(id: number): Promise<void> { await db.delete(agentActions).where(eq(agentActions.id, id)); }
+  async deleteAgentTrigger(id: number): Promise<void> { await db.delete(agentTriggers).where(eq(agentTriggers.id, id)); }
+
+  async listCampaignSteps(campaignId: number): Promise<any[]> {
+    return await db.select().from(campaignSteps).where(eq(campaignSteps.campaignId, campaignId)).orderBy(campaignSteps.stepOrder);
+  }
+  async createCampaignStep(input: any): Promise<any> { const [row] = await db.insert(campaignSteps).values(input).returning(); return row; }
+  async deleteCampaignStep(id: number): Promise<void> { await db.delete(campaignSteps).where(eq(campaignSteps.id, id)); }
+
+  async listCampaignRecipients(campaignId: number): Promise<any[]> {
+    return await db.select().from(campaignRecipients).where(eq(campaignRecipients.campaignId, campaignId));
+  }
+  async createCampaignRecipient(input: any): Promise<any> { const [row] = await db.insert(campaignRecipients).values(input).returning(); return row; }
+  async updateCampaignRecipient(id: number, updates: any): Promise<any> { const [row] = await db.update(campaignRecipients).set(updates).where(eq(campaignRecipients.id, id)).returning(); return row; }
+
+  async listQualificationSlabs(): Promise<any[]> { return await db.select().from(qualificationSlabs); }
+  async createQualificationSlab(input: any): Promise<any> { const [row] = await db.insert(qualificationSlabs).values(input).returning(); return row; }
+  async updateQualificationSlab(id: number, updates: any): Promise<any> { const [row] = await db.update(qualificationSlabs).set(updates).where(eq(qualificationSlabs.id, id)).returning(); return row; }
+  async deleteQualificationSlab(id: number): Promise<void> { await db.delete(qualificationSlabs).where(eq(qualificationSlabs.id, id)); }
 }
 
 export const storage = new DatabaseStorage();

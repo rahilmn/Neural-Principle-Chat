@@ -725,6 +725,8 @@ export const activities = pgTable("activities", {
   dueDate: timestamp("due_date"),
   outcome: text("outcome"),
   durationSeconds: integer("duration_seconds"),
+  activityDetails: jsonb("activity_details").$type<Record<string, unknown>>(),
+  graphNodeIri: text("graph_node_iri"),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 }, (t) => ({
@@ -1880,6 +1882,72 @@ export const etlUnresolvedTokens = pgTable("etl_unresolved_tokens", {
 export const insertEtlUnresolvedTokenSchema = createInsertSchema(etlUnresolvedTokens).omit({ id: true, createdAt: true });
 export type EtlUnresolvedToken = typeof etlUnresolvedTokens.$inferSelect;
 
+// =====================================================
+// Quotes & Line Items
+// =====================================================
+
+export const quotes = pgTable("quotes", {
+  id: serial("id").primaryKey(),
+  dealId: integer("deal_id").references(() => deals.id),
+  contactId: integer("contact_id").references(() => contacts.id),
+  quoteNumber: text("quote_number"),
+  title: text("title").notNull(),
+  status: text("status").default("draft").notNull(),
+  totalAmount: doublePrecision("total_amount").default(0),
+  currency: text("currency").default("USD"),
+  validUntil: timestamp("valid_until"),
+  sentAt: timestamp("sent_at"),
+  viewedAt: timestamp("viewed_at"),
+  signedAt: timestamp("signed_at"),
+  paymentStatus: text("payment_status"),
+  notes: text("notes"),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  dealIdx: index("quotes_deal_id_idx").on(t.dealId),
+  statusIdx: index("quotes_status_idx").on(t.status),
+}));
+export const insertQuoteSchema = createInsertSchema(quotes).omit({ id: true, createdAt: true, updatedAt: true });
+export type Quote = typeof quotes.$inferSelect;
+export type CreateQuoteRequest = z.infer<typeof insertQuoteSchema>;
+
+export const quoteLineItems = pgTable("quote_line_items", {
+  id: serial("id").primaryKey(),
+  quoteId: integer("quote_id").references(() => quotes.id, { onDelete: "cascade" }),
+  productId: integer("product_id"),
+  productName: text("product_name").notNull(),
+  quantity: integer("quantity").default(1).notNull(),
+  unitPrice: doublePrecision("unit_price").default(0).notNull(),
+  discountPct: doublePrecision("discount_pct").default(0),
+  lineTotal: doublePrecision("line_total").default(0).notNull(),
+}, (t) => ({
+  quoteIdx: index("quote_line_items_quote_id_idx").on(t.quoteId),
+}));
+export const insertQuoteLineItemSchema = createInsertSchema(quoteLineItems).omit({ id: true });
+export type QuoteLineItem = typeof quoteLineItems.$inferSelect;
+export type CreateQuoteLineItemRequest = z.infer<typeof insertQuoteLineItemSchema>;
+
+// =====================================================
+// Pipeline Stage Automations
+// =====================================================
+
+export const pipelineStageAutomations = pgTable("pipeline_stage_automations", {
+  id: serial("id").primaryKey(),
+  pipelineId: integer("pipeline_id").references(() => pipelines.id, { onDelete: "cascade" }),
+  dealStageCode: text("deal_stage_code").notNull(),
+  actionType: text("action_type").notNull(),
+  actionConfig: jsonb("action_config").$type<Record<string, unknown>>(),
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  pipelineIdx: index("pipeline_stage_auto_pipeline_idx").on(t.pipelineId),
+  stageIdx: index("pipeline_stage_auto_stage_idx").on(t.dealStageCode),
+}));
+export const insertPipelineStageAutomationSchema = createInsertSchema(pipelineStageAutomations).omit({ id: true, createdAt: true });
+export type PipelineStageAutomation = typeof pipelineStageAutomations.$inferSelect;
+export type CreatePipelineStageAutomationRequest = z.infer<typeof insertPipelineStageAutomationSchema>;
+
 // =========================
 // 8-Domain OWL Node Types
 // =========================
@@ -2142,6 +2210,22 @@ export const OWL_TYPES = [
   // B2B CRM Ontology — ETL
   "EtlIngestionJobRecord",
   "EtlUnresolvedTokenRecord",
+  // B2B CRM Ontology — Quotes & Commerce
+  "Quote",
+  "QuoteLineItem",
+  // B2B CRM Ontology — Sequences & Outreach
+  "Sequence",
+  "EmailTemplate",
+  "Snippet",
+  // B2B CRM Ontology — Forecasting & Scoring
+  "Forecast",
+  "ScoringRule",
+  "QualificationSlab",
+  // B2B CRM Ontology — Pipeline Automation
+  "PipelineStageAutomation",
+  "WorkflowExecution",
+  // B2B CRM Ontology — Activity Types
+  "Note",
 ] as const;
 
 export type OwlType = (typeof OWL_TYPES)[number];
@@ -2156,6 +2240,10 @@ export const DOMAIN_GROUPS: Record<string, string[]> = {
   "PMF Layer": ["ICP", "ICPSegment", "Persona", "BuyerRole", "PMFMatrixCell", "TargetingRule", "SegmentationLogic", "MessagingPillar", "AiAgentGuideline", "IntentTrigger", "PmfMatrixEntry", "PmfVariantRecord", "QualificationSlabRecord", "PersonaRecord", "SegmentRecord"],
   "CRM Execution": ["FunnelStage", "Campaign", "Newsletter", "CampaignSequence", "SequenceStep", "PersonalizationContext", "ChannelExecution", "SendingDomain", "Email", "CallLog", "Deal", "DealStage", "EngagementEvent", "Qualification", "DomainDeliverability", "Contact", "FollowUpRule", "ContactScore", "Collateral", "Task", "Agent", "ActivityRecord", "CampaignStep", "CampaignRecipient", "PipelineRecord", "TerritoryRecord", "EmailDomainRecord", "ContentAssetRecord", "ContentVariantRecord", "ContractRecord", "RenewalRecord", "SupportTicketRecord", "AttributionTouchRecord", "SlaDefinitionRecord", "LinkedinMessageRecord", "WhatsappMessageRecord", "WebinarRecord", "TradeShowRecord", "ReferralProgramRecord", "SuppressionRecord", "NotificationRuleRecord", "PlaybookStageRecord", "StageTransitionRecord", "StageDependencyRecord"],
   "ESG Intelligence": ["ESGDomain", "EsgCategoryGroup", "ESGCategory", "SDGTarget", "AssessmentNode", "AssessmentScore", "CalculatedValue", "ReportingValue", "EsgPerformanceIndicator", "DisclosureStandard", "CategoryMaturity", "DomainMaturity", "MaturityLevel", "MaturityScore", "MaturityIndicator", "ResourceUnit", "WaterUsage", "WasteOutput", "EsgOperationalUnit", "EsgAction", "CausalRelationship", "EsgWeight", "EsgReadinessScore", "PerformanceIndicator", "ImpactMetricRecord", "FinancialOutcomeRecord", "NonFinancialOutcomeRecord"],
+  "Quotes & Commerce": ["Quote", "QuoteLineItem", "PricingModelRecord", "ContractRecord"],
+  "Sequences & Outreach": ["Sequence", "SequenceStep", "EmailTemplate", "Snippet", "CampaignStep", "CampaignRecipient"],
+  "Forecasting & Scoring": ["Forecast", "ScoringRule", "QualificationSlab", "CachePipelineForecastRecord"],
+  "Pipeline Automation": ["PipelineStageAutomation", "WorkflowExecution", "PipelineRecord"],
   "AI & Agents": ["AgentWorkflowRecord", "AgentActionRecord", "AgentTriggerRecord", "VectorStoreRecord", "VectorEmbeddingRecord", "RaciEntryRecord", "AiWorkloadRecord", "HumanTimeRecord", "DataQualityRuleRecord", "SeoKeywordRecord"],
   "Multimodal": ["MultimodalAssetRecord", "TranscriptionRecord", "OcrRecord", "MultimodalEmbeddingRecord", "MultimodalAnnotationRecord", "MultimodalProcessingJobRecord"],
   "System & Auth": ["Tenant", "SysBrand", "SysProduct", "SysChannel", "ComplianceJurisdiction", "LeadLifecycleStage", "DealStageValue", "EventType", "SourceSystem", "AuthRoleRecord", "AuthPermissionRecord", "AuditLogRecord", "DataSubjectRequestRecord", "ApiKeyRecord", "ConsentRecord", "EtlTokenMapping", "EtlIngestionJobRecord", "EtlUnresolvedTokenRecord"],
@@ -2479,6 +2567,35 @@ export const ONTOLOGY_PREDICATES = [
   "hasPermission",
   "hasAuditEntry",
   "hasDataSubjectRequest",
+  // B2B CRM Ontology — Quotes & Commerce
+  "hasQuote",
+  "quotedForDeal",
+  "quotedToContact",
+  "hasLineItem",
+  "lineItemProduct",
+  // B2B CRM Ontology — Sequences & Outreach
+  "enrolledInSequence",
+  "sequenceHasStep",
+  "usesTemplate",
+  // B2B CRM Ontology — Automation
+  "workflowHasAction",
+  "workflowExecutedOn",
+  // B2B CRM Ontology — Company Hierarchy & Merge
+  "subsidiaryOf",
+  "parentCompanyOf",
+  "mergedInto",
+  // B2B CRM Ontology — Activity Types
+  "loggedCall",
+  "scheduledMeeting",
+  "assignedTask",
+  "sentEmail",
+  "addedNote",
+  // B2B CRM Ontology — Deals & Contacts
+  "involvedInDeal",
+  "worksAt",
+  // B2B CRM Ontology — Forecasting
+  "forecastForPipeline",
+  "scoredByRule",
 ] as const;
 
 export type OntologyPredicate = (typeof ONTOLOGY_PREDICATES)[number];

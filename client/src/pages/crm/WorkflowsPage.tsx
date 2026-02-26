@@ -1,0 +1,606 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import type { AgentWorkflow, AgentAction, AgentTrigger } from "@shared/schema";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Plus,
+  Power,
+  PowerOff,
+  Trash2,
+  ArrowDown,
+  Zap,
+  Play,
+  Settings,
+  ChevronLeft,
+  Bot,
+  Workflow,
+} from "lucide-react";
+
+const AGENT_TYPES = ["property_change", "lifecycle_change", "deal_stage_change", "manual"] as const;
+const ACTION_TYPES = ["set_property", "create_task", "send_notification", "add_delay"] as const;
+
+const createWorkflowSchema = z.object({
+  agentName: z.string().min(1, "Name is required"),
+  agentType: z.string().min(1, "Type is required"),
+  triggerType: z.string().min(1, "Trigger type is required"),
+});
+
+const createActionSchema = z.object({
+  actionName: z.string().min(1, "Action name is required"),
+  actionType: z.string().min(1, "Action type is required"),
+});
+
+const createTriggerSchema = z.object({
+  triggerName: z.string().min(1, "Trigger name is required"),
+  triggerSource: z.string().optional(),
+  triggerCondition: z.string().optional(),
+});
+
+function formatType(s: string) {
+  return s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function actionTypeIcon(actionType: string) {
+  switch (actionType) {
+    case "set_property": return <Settings className="w-4 h-4" />;
+    case "create_task": return <Play className="w-4 h-4" />;
+    case "send_notification": return <Zap className="w-4 h-4" />;
+    case "add_delay": return <ArrowDown className="w-4 h-4" />;
+    default: return <Settings className="w-4 h-4" />;
+  }
+}
+
+function actionTypeColor(actionType: string) {
+  switch (actionType) {
+    case "set_property": return "bg-blue-500/10 text-blue-700 dark:text-blue-400";
+    case "create_task": return "bg-green-500/10 text-green-700 dark:text-green-400";
+    case "send_notification": return "bg-amber-500/10 text-amber-700 dark:text-amber-400";
+    case "add_delay": return "bg-purple-500/10 text-purple-700 dark:text-purple-400";
+    default: return "";
+  }
+}
+
+export default function WorkflowsPage() {
+  const { toast } = useToast();
+  const [showCreate, setShowCreate] = useState(false);
+  const [selectedWorkflowId, setSelectedWorkflowId] = useState<number | null>(null);
+  const [showAddAction, setShowAddAction] = useState(false);
+  const [showAddTrigger, setShowAddTrigger] = useState(false);
+
+  const { data: workflows, isLoading } = useQuery<AgentWorkflow[]>({
+    queryKey: ["/api/agent-workflows"],
+  });
+
+  const selectedWorkflow = workflows?.find((w) => w.id === selectedWorkflowId);
+
+  const { data: actions, isLoading: actionsLoading } = useQuery<AgentAction[]>({
+    queryKey: ["/api/agent-actions", `workflowId=${selectedWorkflowId}`],
+    enabled: !!selectedWorkflowId,
+  });
+
+  const { data: triggers, isLoading: triggersLoading } = useQuery<AgentTrigger[]>({
+    queryKey: ["/api/agent-triggers", `workflowId=${selectedWorkflowId}`],
+    enabled: !!selectedWorkflowId,
+  });
+
+  const createForm = useForm<z.infer<typeof createWorkflowSchema>>({
+    resolver: zodResolver(createWorkflowSchema),
+    defaultValues: { agentName: "", agentType: "", triggerType: "" },
+  });
+
+  const actionForm = useForm<z.infer<typeof createActionSchema>>({
+    resolver: zodResolver(createActionSchema),
+    defaultValues: { actionName: "", actionType: "" },
+  });
+
+  const triggerForm = useForm<z.infer<typeof createTriggerSchema>>({
+    resolver: zodResolver(createTriggerSchema),
+    defaultValues: { triggerName: "", triggerSource: "", triggerCondition: "" },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (values: z.infer<typeof createWorkflowSchema>) => {
+      await apiRequest("POST", "/api/agent-workflows", { ...values, isActive: true });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/agent-workflows"] });
+      setShowCreate(false);
+      createForm.reset();
+      toast({ title: "Workflow created" });
+    },
+    onError: (err: Error) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const toggleMutation = useMutation({
+    mutationFn: async ({ id, isActive }: { id: number; isActive: boolean }) => {
+      await apiRequest("PATCH", `/api/agent-workflows/${id}`, { isActive: !isActive });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/agent-workflows"] });
+      toast({ title: "Workflow updated" });
+    },
+    onError: (err: Error) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/agent-workflows/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/agent-workflows"] });
+      if (selectedWorkflowId) setSelectedWorkflowId(null);
+      toast({ title: "Workflow deleted" });
+    },
+    onError: (err: Error) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const addActionMutation = useMutation({
+    mutationFn: async (values: z.infer<typeof createActionSchema>) => {
+      await apiRequest("POST", "/api/agent-actions", { ...values, workflowId: selectedWorkflowId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/agent-actions", `workflowId=${selectedWorkflowId}`] });
+      setShowAddAction(false);
+      actionForm.reset();
+      toast({ title: "Action added" });
+    },
+    onError: (err: Error) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const addTriggerMutation = useMutation({
+    mutationFn: async (values: z.infer<typeof createTriggerSchema>) => {
+      await apiRequest("POST", "/api/agent-triggers", { ...values, workflowId: selectedWorkflowId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/agent-triggers", `workflowId=${selectedWorkflowId}`] });
+      setShowAddTrigger(false);
+      triggerForm.reset();
+      toast({ title: "Trigger added" });
+    },
+    onError: (err: Error) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  if (selectedWorkflow) {
+    return (
+      <div className="p-6 space-y-6 max-w-4xl mx-auto">
+        <div className="flex items-center gap-3 flex-wrap">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setSelectedWorkflowId(null)}
+            data-testid="button-back-workflows"
+          >
+            <ChevronLeft />
+          </Button>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-xl font-semibold truncate" data-testid="text-workflow-name">
+              {selectedWorkflow.agentName}
+            </h1>
+            <p className="text-sm text-muted-foreground" data-testid="text-workflow-type">
+              {formatType(selectedWorkflow.agentType)}
+            </p>
+          </div>
+          <Badge
+            variant={selectedWorkflow.isActive ? "default" : "secondary"}
+            data-testid="badge-workflow-status"
+          >
+            {selectedWorkflow.isActive ? "Active" : "Inactive"}
+          </Badge>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => toggleMutation.mutate({ id: selectedWorkflow.id, isActive: selectedWorkflow.isActive })}
+            data-testid="button-toggle-active"
+          >
+            {selectedWorkflow.isActive ? <PowerOff className="w-4 h-4" /> : <Power className="w-4 h-4" />}
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => deleteMutation.mutate(selectedWorkflow.id)}
+            data-testid="button-delete-workflow"
+          >
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </div>
+
+        <div className="flex flex-col items-center gap-3">
+          <Card className="w-full border-2 border-dashed border-primary/30">
+            <CardHeader className="flex flex-row items-center gap-2 pb-2">
+              <Zap className="w-5 h-5 text-amber-500" />
+              <CardTitle className="text-base">Trigger</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-1">
+                <p className="text-sm">
+                  <span className="text-muted-foreground">Type: </span>
+                  <span data-testid="text-trigger-type">{formatType(selectedWorkflow.agentType)}</span>
+                </p>
+                <p className="text-sm">
+                  <span className="text-muted-foreground">Trigger: </span>
+                  <span data-testid="text-trigger-value">{selectedWorkflow.triggerType || "—"}</span>
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {triggersLoading ? (
+            <Skeleton className="h-20 w-full" />
+          ) : triggers && triggers.length > 0 ? (
+            <div className="w-full space-y-2">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <h3 className="text-sm font-medium text-muted-foreground">Additional Triggers</h3>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowAddTrigger(true)}
+                  data-testid="button-add-trigger"
+                >
+                  <Plus className="w-4 h-4 mr-1" /> Trigger
+                </Button>
+              </div>
+              {triggers.map((t) => (
+                <Card key={t.id} className="w-full" data-testid={`card-trigger-${t.id}`}>
+                  <CardContent className="py-3 px-4 flex items-center gap-2 flex-wrap">
+                    <Zap className="w-4 h-4 text-amber-500" />
+                    <span className="font-medium text-sm" data-testid={`text-trigger-name-${t.id}`}>
+                      {t.triggerName}
+                    </span>
+                    {t.triggerSource && (
+                      <Badge variant="outline" className="text-xs">
+                        {t.triggerSource}
+                      </Badge>
+                    )}
+                    {t.triggerCondition && (
+                      <span className="text-xs text-muted-foreground">{t.triggerCondition}</span>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowAddTrigger(true)}
+              data-testid="button-add-trigger"
+            >
+              <Plus className="w-4 h-4 mr-1" /> Add Trigger
+            </Button>
+          )}
+
+          <div className="flex flex-col items-center">
+            <ArrowDown className="w-5 h-5 text-muted-foreground" />
+          </div>
+
+          <div className="w-full space-y-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <h3 className="text-sm font-medium text-muted-foreground">Actions</h3>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowAddAction(true)}
+                data-testid="button-add-action"
+              >
+                <Plus className="w-4 h-4 mr-1" /> Action
+              </Button>
+            </div>
+
+            {actionsLoading ? (
+              <>
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-16 w-full" />
+              </>
+            ) : actions && actions.length > 0 ? (
+              actions.map((action, idx) => (
+                <div key={action.id} className="flex flex-col items-center gap-2">
+                  {idx > 0 && <ArrowDown className="w-4 h-4 text-muted-foreground" />}
+                  <Card className="w-full" data-testid={`card-action-${action.id}`}>
+                    <CardContent className="py-3 px-4 flex items-center gap-3 flex-wrap">
+                      <div className={`p-1.5 rounded-md ${actionTypeColor(action.actionType)}`}>
+                        {actionTypeIcon(action.actionType)}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-sm" data-testid={`text-action-name-${action.id}`}>
+                          {action.actionName}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatType(action.actionType)}
+                        </p>
+                      </div>
+                      <Badge
+                        variant={action.status === "completed" ? "default" : "secondary"}
+                        data-testid={`badge-action-status-${action.id}`}
+                      >
+                        {action.status}
+                      </Badge>
+                    </CardContent>
+                  </Card>
+                </div>
+              ))
+            ) : (
+              <Card className="w-full border-dashed">
+                <CardContent className="py-6 flex flex-col items-center text-muted-foreground text-sm">
+                  <Play className="w-6 h-6 mb-2 opacity-50" />
+                  No actions yet. Add your first action.
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </div>
+
+        <Dialog open={showAddAction} onOpenChange={setShowAddAction}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add Action</DialogTitle>
+            </DialogHeader>
+            <Form {...actionForm}>
+              <form onSubmit={actionForm.handleSubmit((v) => addActionMutation.mutate(v))} className="space-y-4">
+                <FormField
+                  control={actionForm.control}
+                  name="actionName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Action Name</FormLabel>
+                      <FormControl>
+                        <Input {...field} data-testid="input-action-name" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={actionForm.control}
+                  name="actionType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Action Type</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger data-testid="select-action-type">
+                            <SelectValue placeholder="Select type" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {ACTION_TYPES.map((t) => (
+                            <SelectItem key={t} value={t} data-testid={`option-action-type-${t}`}>
+                              {formatType(t)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )}
+                />
+                <DialogFooter>
+                  <Button type="submit" disabled={addActionMutation.isPending} data-testid="button-submit-action">
+                    {addActionMutation.isPending ? "Adding..." : "Add Action"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={showAddTrigger} onOpenChange={setShowAddTrigger}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add Trigger</DialogTitle>
+            </DialogHeader>
+            <Form {...triggerForm}>
+              <form onSubmit={triggerForm.handleSubmit((v) => addTriggerMutation.mutate(v))} className="space-y-4">
+                <FormField
+                  control={triggerForm.control}
+                  name="triggerName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Trigger Name</FormLabel>
+                      <FormControl>
+                        <Input {...field} data-testid="input-trigger-name" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={triggerForm.control}
+                  name="triggerSource"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Source</FormLabel>
+                      <FormControl>
+                        <Input {...field} data-testid="input-trigger-source" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={triggerForm.control}
+                  name="triggerCondition"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Condition</FormLabel>
+                      <FormControl>
+                        <Input {...field} data-testid="input-trigger-condition" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <DialogFooter>
+                  <Button type="submit" disabled={addTriggerMutation.isPending} data-testid="button-submit-trigger">
+                    {addTriggerMutation.isPending ? "Adding..." : "Add Trigger"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="text-xl font-semibold" data-testid="text-page-title">Workflows</h1>
+          <p className="text-sm text-muted-foreground">Automate actions with agent workflows</p>
+        </div>
+        <Button onClick={() => setShowCreate(true)} data-testid="button-create-workflow">
+          <Plus className="w-4 h-4 mr-1" /> Create Workflow
+        </Button>
+      </div>
+
+      {isLoading ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-32" />
+          ))}
+        </div>
+      ) : !workflows || workflows.length === 0 ? (
+        <Card>
+          <CardContent className="py-12 flex flex-col items-center text-muted-foreground">
+            <Workflow className="w-10 h-10 mb-3 opacity-40" />
+            <p>No workflows yet. Create your first workflow to get started.</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {workflows.map((wf) => (
+            <Card
+              key={wf.id}
+              className="cursor-pointer hover-elevate"
+              onClick={() => setSelectedWorkflowId(wf.id)}
+              data-testid={`card-workflow-${wf.id}`}
+            >
+              <CardHeader className="flex flex-row items-start justify-between gap-2 pb-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Bot className="w-5 h-5 shrink-0 text-muted-foreground" />
+                  <CardTitle className="text-base truncate" data-testid={`text-workflow-name-${wf.id}`}>
+                    {wf.agentName}
+                  </CardTitle>
+                </div>
+                <Badge
+                  variant={wf.isActive ? "default" : "secondary"}
+                  data-testid={`badge-status-${wf.id}`}
+                >
+                  {wf.isActive ? "Active" : "Inactive"}
+                </Badge>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <div className="flex items-center gap-2 flex-wrap text-sm">
+                  <span className="text-muted-foreground">Type:</span>
+                  <span data-testid={`text-type-${wf.id}`}>{formatType(wf.agentType)}</span>
+                </div>
+                {wf.triggerType && (
+                  <div className="flex items-center gap-2 flex-wrap text-sm">
+                    <span className="text-muted-foreground">Trigger:</span>
+                    <span data-testid={`text-trigger-${wf.id}`}>{wf.triggerType}</span>
+                  </div>
+                )}
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleMutation.mutate({ id: wf.id, isActive: wf.isActive });
+                    }}
+                    data-testid={`button-toggle-${wf.id}`}
+                  >
+                    {wf.isActive ? <PowerOff className="w-4 h-4" /> : <Power className="w-4 h-4" />}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      deleteMutation.mutate(wf.id);
+                    }}
+                    data-testid={`button-delete-${wf.id}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create Workflow</DialogTitle>
+          </DialogHeader>
+          <Form {...createForm}>
+            <form onSubmit={createForm.handleSubmit((v) => createMutation.mutate(v))} className="space-y-4">
+              <FormField
+                control={createForm.control}
+                name="agentName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Agent Name</FormLabel>
+                    <FormControl>
+                      <Input {...field} data-testid="input-agent-name" />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={createForm.control}
+                name="agentType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Agent Type</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-agent-type">
+                          <SelectValue placeholder="Select type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {AGENT_TYPES.map((t) => (
+                          <SelectItem key={t} value={t} data-testid={`option-agent-type-${t}`}>
+                            {formatType(t)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={createForm.control}
+                name="triggerType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Trigger Type</FormLabel>
+                    <FormControl>
+                      <Input {...field} data-testid="input-trigger-type" />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <DialogFooter>
+                <Button type="submit" disabled={createMutation.isPending} data-testid="button-submit-workflow">
+                  {createMutation.isPending ? "Creating..." : "Create Workflow"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

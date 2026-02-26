@@ -36,6 +36,11 @@ import {
   insertPlaybookStageSchema,
   insertFeedbackSignalSchema,
   insertMultimodalAssetSchema,
+  insertQuoteSchema,
+  insertQuoteLineItemSchema,
+  insertPipelineStageAutomationSchema,
+  insertCampaignStepSchema,
+  insertCampaignRecipientSchema,
   parseIntoOwlRequestSchema,
   type OwlType,
   owlTypeSchema,
@@ -1745,6 +1750,306 @@ INSTRUCTIONS:
   app.get("/api/sys/source-systems", async (_req, res) => {
     const rows = await storage.listSysSourceSystems();
     res.json(rows);
+  });
+
+  // ==================== Quotes ====================
+  app.get("/api/quotes", async (req, res) => {
+    const dealId = req.query.dealId ? Number(req.query.dealId) : undefined;
+    res.json(await storage.listQuotes(dealId));
+  });
+  app.get("/api/quotes/:id", async (req, res) => {
+    const row = await storage.getQuote(Number(req.params.id));
+    if (!row) return res.status(404).json({ message: "Quote not found" });
+    res.json(row);
+  });
+  app.post("/api/quotes", async (req, res) => {
+    try {
+      const input = insertQuoteSchema.parse(req.body);
+      const iri = stableIri("Quote", input.title + Date.now());
+      const quote = await storage.createQuote({ ...input, graphNodeIri: iri });
+      try {
+        await storage.createNode({ iri, label: input.title, type: "Quote", description: `Quote - ${input.status || "draft"}`, domainModule: "pw-crm", data: { quoteId: quote.id } });
+        if (input.dealId) {
+          const deal = await storage.getDeal(input.dealId);
+          if (deal?.graphNodeIri) await storage.createEdge({ fromNodeIri: deal.graphNodeIri, predicate: "hasQuote", toNodeIri: iri, confidence: 100, evidence: "CRM linkage" });
+        }
+        if (input.contactId) {
+          const contact = await storage.getContact(input.contactId);
+          if (contact?.graphNodeIri) await storage.createEdge({ fromNodeIri: iri, predicate: "quotedToContact", toNodeIri: contact.graphNodeIri, confidence: 100, evidence: "CRM linkage" });
+        }
+      } catch {}
+      res.status(201).json(quote);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+  app.patch("/api/quotes/:id", async (req, res) => {
+    const existing = await storage.getQuote(Number(req.params.id));
+    if (!existing) return res.status(404).json({ message: "Quote not found" });
+    res.json(await storage.updateQuote(Number(req.params.id), req.body));
+  });
+  app.delete("/api/quotes/:id", async (req, res) => {
+    await storage.deleteQuote(Number(req.params.id));
+    res.status(204).send();
+  });
+
+  // ==================== Quote Line Items ====================
+  app.get("/api/quotes/:quoteId/line-items", async (req, res) => {
+    res.json(await storage.listQuoteLineItems(Number(req.params.quoteId)));
+  });
+  app.post("/api/quotes/:quoteId/line-items", async (req, res) => {
+    try {
+      const input = insertQuoteLineItemSchema.parse({ ...req.body, quoteId: Number(req.params.quoteId) });
+      const item = await storage.createQuoteLineItem(input);
+      const allItems = await storage.listQuoteLineItems(Number(req.params.quoteId));
+      const total = allItems.reduce((s, i) => s + (i.lineTotal || 0), 0);
+      await storage.updateQuote(Number(req.params.quoteId), { totalAmount: total });
+      res.status(201).json(item);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+  app.delete("/api/quote-line-items/:id", async (req, res) => {
+    await storage.deleteQuoteLineItem(Number(req.params.id));
+    res.status(204).send();
+  });
+
+  // ==================== Pipeline Stage Automations ====================
+  app.get("/api/pipeline-stage-automations", async (req, res) => {
+    const pipelineId = req.query.pipelineId ? Number(req.query.pipelineId) : undefined;
+    res.json(await storage.listPipelineStageAutomations(pipelineId));
+  });
+  app.post("/api/pipeline-stage-automations", async (req, res) => {
+    try {
+      const input = insertPipelineStageAutomationSchema.parse(req.body);
+      res.status(201).json(await storage.createPipelineStageAutomation(input));
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+  app.patch("/api/pipeline-stage-automations/:id", async (req, res) => {
+    res.json(await storage.updatePipelineStageAutomation(Number(req.params.id), req.body));
+  });
+  app.delete("/api/pipeline-stage-automations/:id", async (req, res) => {
+    await storage.deletePipelineStageAutomation(Number(req.params.id));
+    res.status(204).send();
+  });
+
+  // ==================== Agent Actions & Triggers (for Workflows) ====================
+  app.get("/api/agent-actions", async (req, res) => {
+    const workflowId = req.query.workflowId ? Number(req.query.workflowId) : undefined;
+    res.json(await storage.listAgentActions(workflowId));
+  });
+  app.post("/api/agent-actions", async (req, res) => {
+    res.status(201).json(await storage.createAgentAction(req.body));
+  });
+  app.delete("/api/agent-actions/:id", async (req, res) => {
+    await storage.deleteAgentAction(Number(req.params.id));
+    res.status(204).send();
+  });
+  app.get("/api/agent-triggers", async (req, res) => {
+    const workflowId = req.query.workflowId ? Number(req.query.workflowId) : undefined;
+    res.json(await storage.listAgentTriggers(workflowId));
+  });
+  app.post("/api/agent-triggers", async (req, res) => {
+    res.status(201).json(await storage.createAgentTrigger(req.body));
+  });
+  app.delete("/api/agent-triggers/:id", async (req, res) => {
+    await storage.deleteAgentTrigger(Number(req.params.id));
+    res.status(204).send();
+  });
+
+  // ==================== Campaign Steps & Recipients (for Sequences) ====================
+  app.get("/api/campaigns/:campaignId/steps", async (req, res) => {
+    res.json(await storage.listCampaignSteps(Number(req.params.campaignId)));
+  });
+  app.post("/api/campaigns/:campaignId/steps", async (req, res) => {
+    try {
+      const input = insertCampaignStepSchema.parse({ ...req.body, campaignId: Number(req.params.campaignId) });
+      res.status(201).json(await storage.createCampaignStep(input));
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+  app.delete("/api/campaign-steps/:id", async (req, res) => {
+    await storage.deleteCampaignStep(Number(req.params.id));
+    res.status(204).send();
+  });
+  app.get("/api/campaigns/:campaignId/recipients", async (req, res) => {
+    res.json(await storage.listCampaignRecipients(Number(req.params.campaignId)));
+  });
+  app.post("/api/campaigns/:campaignId/recipients", async (req, res) => {
+    try {
+      const input = insertCampaignRecipientSchema.parse({ ...req.body, campaignId: Number(req.params.campaignId) });
+      res.status(201).json(await storage.createCampaignRecipient(input));
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+  app.patch("/api/campaign-recipients/:id", async (req, res) => {
+    res.json(await storage.updateCampaignRecipient(Number(req.params.id), req.body));
+  });
+
+  // ==================== Qualification Slabs (for Lead Scoring) ====================
+  app.get("/api/qualification-slabs", async (_req, res) => {
+    res.json(await storage.listQualificationSlabs());
+  });
+  app.post("/api/qualification-slabs", async (req, res) => {
+    res.status(201).json(await storage.createQualificationSlab(req.body));
+  });
+  app.patch("/api/qualification-slabs/:id", async (req, res) => {
+    res.json(await storage.updateQualificationSlab(Number(req.params.id), req.body));
+  });
+  app.delete("/api/qualification-slabs/:id", async (req, res) => {
+    await storage.deleteQualificationSlab(Number(req.params.id));
+    res.status(204).send();
+  });
+
+  // ==================== Contact Merge ====================
+  app.post("/api/contacts/merge", async (req, res) => {
+    try {
+      const { survivorId, mergedId, fieldOverrides } = req.body;
+      if (!survivorId || !mergedId) return res.status(400).json({ message: "survivorId and mergedId required" });
+      const survivor = await storage.getContact(survivorId);
+      const merged = await storage.getContact(mergedId);
+      if (!survivor || !merged) return res.status(404).json({ message: "Contact not found" });
+      const overrides = fieldOverrides || {};
+      await storage.updateContact(survivorId, overrides);
+      const mergedActivities = await storage.listActivities({ contactId: mergedId });
+      for (const act of mergedActivities) await storage.updateActivity(act.id, { contactId: survivorId });
+      const mergedDeals = await storage.listDeals();
+      for (const deal of mergedDeals) {
+        if (deal.contactId === mergedId) await storage.updateDeal(deal.id, { contactId: survivorId });
+      }
+      if (merged.graphNodeIri && survivor.graphNodeIri) {
+        const edges = await storage.listEdges({ from: merged.graphNodeIri });
+        const edgesTo = await storage.listEdges({ to: merged.graphNodeIri });
+        for (const e of edges) {
+          try { await storage.createEdge({ fromNodeIri: survivor.graphNodeIri!, predicate: e.predicate, toNodeIri: e.toNodeIri, confidence: e.confidence, evidence: "Merged" }); } catch {}
+          await storage.deleteEdge(e.id);
+        }
+        for (const e of edgesTo) {
+          try { await storage.createEdge({ fromNodeIri: e.fromNodeIri, predicate: e.predicate, toNodeIri: survivor.graphNodeIri!, confidence: e.confidence, evidence: "Merged" }); } catch {}
+          await storage.deleteEdge(e.id);
+        }
+        try { await storage.createEdge({ fromNodeIri: merged.graphNodeIri, predicate: "mergedInto", toNodeIri: survivor.graphNodeIri!, confidence: 100, evidence: "Contact merge" }); } catch {}
+      }
+      await storage.deleteContact(mergedId);
+      const updated = await storage.getContact(survivorId);
+      res.json(updated);
+    } catch (err: any) {
+      res.status(500).json({ message: err?.message || "Merge failed" });
+    }
+  });
+
+  // ==================== Company Merge ====================
+  app.post("/api/companies/merge", async (req, res) => {
+    try {
+      const { survivorId, mergedId, fieldOverrides } = req.body;
+      if (!survivorId || !mergedId) return res.status(400).json({ message: "survivorId and mergedId required" });
+      const survivor = await storage.getCompany(survivorId);
+      const merged = await storage.getCompany(mergedId);
+      if (!survivor || !merged) return res.status(404).json({ message: "Company not found" });
+      const overrides = fieldOverrides || {};
+      await storage.updateCompany(survivorId, overrides);
+      const allContacts = await storage.listContacts(mergedId);
+      for (const c of allContacts) await storage.updateContact(c.id, { companyId: survivorId });
+      const allDeals = await storage.listDeals(mergedId);
+      for (const d of allDeals) await storage.updateDeal(d.id, { companyId: survivorId });
+      if (merged.graphNodeIri && survivor.graphNodeIri) {
+        const edges = await storage.listEdges({ from: merged.graphNodeIri });
+        const edgesTo = await storage.listEdges({ to: merged.graphNodeIri });
+        for (const e of edges) {
+          try { await storage.createEdge({ fromNodeIri: survivor.graphNodeIri!, predicate: e.predicate, toNodeIri: e.toNodeIri, confidence: e.confidence, evidence: "Merged" }); } catch {}
+          await storage.deleteEdge(e.id);
+        }
+        for (const e of edgesTo) {
+          try { await storage.createEdge({ fromNodeIri: e.fromNodeIri, predicate: e.predicate, toNodeIri: survivor.graphNodeIri!, confidence: e.confidence, evidence: "Merged" }); } catch {}
+          await storage.deleteEdge(e.id);
+        }
+        try { await storage.createEdge({ fromNodeIri: merged.graphNodeIri, predicate: "mergedInto", toNodeIri: survivor.graphNodeIri!, confidence: 100, evidence: "Company merge" }); } catch {}
+      }
+      await storage.deleteCompany(mergedId);
+      const updated = await storage.getCompany(survivorId);
+      res.json(updated);
+    } catch (err: any) {
+      res.status(500).json({ message: err?.message || "Merge failed" });
+    }
+  });
+
+  // ==================== Contact Association Management ====================
+  app.post("/api/contacts/:id/associate-company", async (req, res) => {
+    const contact = await storage.getContact(Number(req.params.id));
+    if (!contact) return res.status(404).json({ message: "Contact not found" });
+    const { companyId } = req.body;
+    const company = await storage.getCompany(companyId);
+    if (!company) return res.status(404).json({ message: "Company not found" });
+    await storage.updateContact(Number(req.params.id), { companyId });
+    if (contact.graphNodeIri && company.graphNodeIri) {
+      try { await storage.createEdge({ fromNodeIri: contact.graphNodeIri, predicate: "worksAt", toNodeIri: company.graphNodeIri, confidence: 100, evidence: "CRM association" }); } catch {}
+      try { await storage.createEdge({ fromNodeIri: company.graphNodeIri, predicate: "hasContact", toNodeIri: contact.graphNodeIri, confidence: 100, evidence: "CRM association" }); } catch {}
+    }
+    res.json(await storage.getContact(Number(req.params.id)));
+  });
+
+  app.post("/api/contacts/:id/associate-deal", async (req, res) => {
+    const contact = await storage.getContact(Number(req.params.id));
+    if (!contact) return res.status(404).json({ message: "Contact not found" });
+    const { dealId } = req.body;
+    const deal = await storage.getDeal(dealId);
+    if (!deal) return res.status(404).json({ message: "Deal not found" });
+    if (!deal.contactId) await storage.updateDeal(dealId, { contactId: Number(req.params.id) });
+    if (contact.graphNodeIri && deal.graphNodeIri) {
+      try { await storage.createEdge({ fromNodeIri: contact.graphNodeIri, predicate: "involvedInDeal", toNodeIri: deal.graphNodeIri, confidence: 100, evidence: "CRM association" }); } catch {}
+    }
+    res.json({ success: true });
+  });
+
+  // ==================== Forecasting ====================
+  app.get("/api/forecasting", async (_req, res) => {
+    const allDeals = await storage.listDeals();
+    const dealStages = await storage.listSysDealStages();
+    const stageMap: Record<string, { displayName: string; probability: number }> = {};
+    for (const ds of dealStages) stageMap[ds.stageCode] = { displayName: ds.displayName || ds.stageCode, probability: ds.defaultProbability || 0 };
+    const byStage: Record<string, { count: number; totalValue: number; weightedValue: number }> = {};
+    let totalPipeline = 0, totalWeighted = 0, closedWon = 0, closedLost = 0;
+    for (const deal of allDeals) {
+      const stage = deal.dealStageCode || deal.stage || "discovery";
+      const val = parseFloat(deal.value || "0");
+      const prob = stageMap[stage]?.probability ?? (deal.probability || 0);
+      if (!byStage[stage]) byStage[stage] = { count: 0, totalValue: 0, weightedValue: 0 };
+      byStage[stage].count++;
+      byStage[stage].totalValue += val;
+      byStage[stage].weightedValue += val * (prob / 100);
+      if (stage === "closed_won") closedWon += val;
+      else if (stage === "closed_lost") closedLost += val;
+      else { totalPipeline += val; totalWeighted += val * (prob / 100); }
+    }
+    res.json({ totalPipeline, totalWeighted, closedWon, closedLost, byStage, stageMap, dealCount: allDeals.length });
+  });
+
+  // ==================== Lead Scoring ====================
+  app.post("/api/lead-scoring/recalculate", async (_req, res) => {
+    const allContacts = await storage.listContacts();
+    const eventTypes = await storage.listSysEventTypes();
+    const scoreMap: Record<string, number> = {};
+    for (const et of eventTypes) scoreMap[et.eventCode] = et.defaultScorePoints || 0;
+    let updated = 0;
+    for (const contact of allContacts) {
+      const events = await storage.listEngagementEvents(contact.id);
+      let score = 0;
+      for (const ev of events) score += scoreMap[ev.eventType] || 0;
+      if (score !== contact.leadScore) {
+        await storage.updateContact(contact.id, { leadScore: score });
+        updated++;
+      }
+    }
+    res.json({ message: `Recalculated scores for ${updated} contacts`, updated });
   });
 
   // ==================== Seed Tier 1 Reference Data ====================

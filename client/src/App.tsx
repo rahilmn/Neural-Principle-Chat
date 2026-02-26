@@ -19,6 +19,13 @@ import SegmentsPage from "@/pages/crm/SegmentsPage";
 import PipelinesPage from "@/pages/crm/PipelinesPage";
 import SupportTicketsPage from "@/pages/crm/SupportTicketsPage";
 import CustomerHealthPage from "@/pages/crm/CustomerHealthPage";
+import WorkflowsPage from "@/pages/crm/WorkflowsPage";
+import SequencesPage from "@/pages/crm/SequencesPage";
+import TemplatesPage from "@/pages/crm/TemplatesPage";
+import ProductsPage from "@/pages/crm/ProductsPage";
+import QuotesPage from "@/pages/crm/QuotesPage";
+import ForecastingPage from "@/pages/crm/ForecastingPage";
+import LeadScoringPage from "@/pages/crm/LeadScoringPage";
 import RssNewsFeed from "@/pages/RssNewsFeed";
 
 function Router() {
@@ -29,8 +36,11 @@ function Router() {
       <Route path="/ontology" component={OntologyPage} />
       <Route path="/rss" component={RssNewsFeed} />
       <Route path="/settings" component={SettingsPage} />
+      <Route path="/crm/companies/:id" component={CompaniesPage} />
       <Route path="/crm/companies" component={CompaniesPage} />
+      <Route path="/crm/contacts/:id" component={ContactsPage} />
       <Route path="/crm/contacts" component={ContactsPage} />
+      <Route path="/crm/deals/:id" component={DealsPage} />
       <Route path="/crm/deals" component={DealsPage} />
       <Route path="/crm/campaigns" component={CampaignsPage} />
       <Route path="/crm/activities" component={ActivitiesPage} />
@@ -38,6 +48,13 @@ function Router() {
       <Route path="/crm/pipelines" component={PipelinesPage} />
       <Route path="/crm/support-tickets" component={SupportTicketsPage} />
       <Route path="/crm/customer-health" component={CustomerHealthPage} />
+      <Route path="/crm/workflows" component={WorkflowsPage} />
+      <Route path="/crm/sequences" component={SequencesPage} />
+      <Route path="/crm/templates" component={TemplatesPage} />
+      <Route path="/crm/products" component={ProductsPage} />
+      <Route path="/crm/quotes" component={QuotesPage} />
+      <Route path="/crm/forecasting" component={ForecastingPage} />
+      <Route path="/crm/lead-scoring" component={LeadScoringPage} />
       <Route component={NotFound} />
     </Switch>
   );

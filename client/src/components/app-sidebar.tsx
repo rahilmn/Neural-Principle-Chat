@@ -14,6 +14,14 @@ import {
   GitBranch,
   LifeBuoy,
   HeartPulse,
+  Workflow,
+  Mail,
+  FileText,
+  Package,
+  Receipt,
+  TrendingUp,
+  Target,
+  ListTodo,
 } from "lucide-react";
 import {
   Sidebar,
@@ -34,14 +42,27 @@ const kgItems = [
   { title: "News Feed", url: "/rss", icon: Rss },
 ];
 
-const crmItems = [
+const salesItems = [
   { title: "Companies", url: "/crm/companies", icon: Building2 },
   { title: "Contacts", url: "/crm/contacts", icon: Users },
   { title: "Deals", url: "/crm/deals", icon: Handshake },
-  { title: "Campaigns", url: "/crm/campaigns", icon: Megaphone },
   { title: "Activities", url: "/crm/activities", icon: CalendarDays },
-  { title: "Segments", url: "/crm/segments", icon: Filter },
   { title: "Pipelines", url: "/crm/pipelines", icon: GitBranch },
+  { title: "Quotes", url: "/crm/quotes", icon: Receipt },
+  { title: "Products", url: "/crm/products", icon: Package },
+  { title: "Forecasting", url: "/crm/forecasting", icon: TrendingUp },
+];
+
+const marketingItems = [
+  { title: "Campaigns", url: "/crm/campaigns", icon: Megaphone },
+  { title: "Sequences", url: "/crm/sequences", icon: ListTodo },
+  { title: "Templates", url: "/crm/templates", icon: FileText },
+  { title: "Segments", url: "/crm/segments", icon: Filter },
+  { title: "Workflows", url: "/crm/workflows", icon: Workflow },
+  { title: "Lead Scoring", url: "/crm/lead-scoring", icon: Target },
+];
+
+const serviceItems = [
   { title: "Support Tickets", url: "/crm/support-tickets", icon: LifeBuoy },
   { title: "Customer Health", url: "/crm/customer-health", icon: HeartPulse },
 ];
@@ -53,16 +74,16 @@ const systemItems = [
 export function AppSidebar() {
   const [location] = useLocation();
 
-  const isActive = (url: string, exact = true) =>
-    exact ? location === url : location.startsWith(url);
+  const isActive = (url: string) =>
+    location === url || location.startsWith(url + "/");
 
-  const renderItems = (items: typeof kgItems, exact = true) =>
+  const renderItems = (items: typeof kgItems) =>
     items.map((item) => (
       <SidebarMenuItem key={item.title}>
         <SidebarMenuButton
           asChild
           tooltip={item.title}
-          data-active={isActive(item.url, exact)}
+          data-active={isActive(item.url)}
           data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, "-")}`}
         >
           <Link href={item.url}>
@@ -97,10 +118,28 @@ export function AppSidebar() {
         </SidebarGroup>
 
         <SidebarGroup>
-          <SidebarGroupLabel>CRM Execution</SidebarGroupLabel>
+          <SidebarGroupLabel>Sales</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {renderItems(crmItems, false)}
+              {renderItems(salesItems)}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Marketing</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {renderItems(marketingItems)}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Service</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {renderItems(serviceItems)}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

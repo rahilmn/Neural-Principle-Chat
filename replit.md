@@ -16,7 +16,11 @@ Preferred communication style: Simple, everyday language.
 -   **Technology**: React 18, TypeScript, Vite, Wouter for routing.
 -   **UI/UX**: Shadcn/ui (Radix UI, Tailwind CSS), dark-mode-first design, Shadcn SidebarProvider.
 -   **State Management**: TanStack Query v5.
--   **Core Pages**: Workbench (AI query, 3D graph viz), Graph Explorer, Ontology Reference, RSS News Feed, Settings, and CRM modules (Companies, Contacts, Deals, Campaigns, Activities, Segments, Pipelines, Support Tickets, Customer Health).
+-   **Core Pages**: Workbench (AI query, 3D graph viz), Graph Explorer, Ontology Reference, RSS News Feed, Settings.
+-   **CRM Pages (HubSpot-style)**:
+    -   **Sales**: Companies (list + detail + merge), Contacts (list + detail + timeline + merge), Deals (Kanban board + list + detail), Activities (typed: notes/calls/meetings/tasks/emails), Pipelines, Quotes (with line items), Products (with pricing models), Forecasting (dashboard with weighted pipeline)
+    -   **Marketing**: Campaigns, Sequences (multi-step outreach), Templates (email templates + snippets), Segments, Workflows (trigger/action builder), Lead Scoring (qualification slabs)
+    -   **Service**: Support Tickets, Customer Health
 
 ### Backend
 -   **Technology**: Express 5, TypeScript, esbuild.
@@ -98,14 +102,16 @@ The database follows a five-tier architecture using serial IDs (single-workspace
 -   `/api/state-transition-rules`, `/api/state-logs`, `/api/decay-profiles`
 -   `/api/rss/*` — RSS feed management
 
-**New CRM Entity Endpoints:**
+**CRM Entity Endpoints:**
 -   `/api/activities` — GET, POST, GET/:id, PATCH/:id, DELETE/:id
 -   `/api/consent-records` — GET, POST
 -   `/api/segments` — CRUD
 -   `/api/personas` — CRUD
 -   `/api/pipelines` — CRUD
+-   `/api/pipeline-stage-automations` — CRUD
 -   `/api/territories` — CRUD
--   `/api/content-assets` — CRUD
+-   `/api/content-assets` — CRUD (email templates + snippets)
+-   `/api/content-variants` — GET, POST (template variants)
 -   `/api/contracts` — CRUD
 -   `/api/support-tickets` — CRUD
 -   `/api/renewals` — CRUD
@@ -113,8 +119,21 @@ The database follows a five-tier architecture using serial IDs (single-workspace
 -   `/api/attribution-touches` — GET, POST
 -   `/api/pricing-models` — CRUD
 -   `/api/agent-workflows` — CRUD
+-   `/api/agent-actions` — GET, POST, DELETE (workflow actions)
+-   `/api/agent-triggers` — GET, POST, DELETE (workflow triggers)
 -   `/api/impact-metrics` — CRUD
 -   `/api/playbook-stages` — CRUD
+-   `/api/quotes` — CRUD + `/api/quotes/:id/line-items` (GET, POST)
+-   `/api/quote-line-items/:id` — DELETE
+-   `/api/qualification-slabs` — CRUD
+-   `/api/forecasting` — GET (pipeline forecast aggregation)
+-   `/api/lead-scoring/recalculate` — POST
+-   `/api/contacts/merge` — POST (merge two contacts)
+-   `/api/companies/merge` — POST (merge two companies)
+-   `/api/campaigns/:id/steps` — GET, POST (sequence steps)
+-   `/api/campaigns/:id/recipients` — GET, POST (sequence enrollment)
+-   `/api/campaign-steps/:id` — DELETE
+-   `/api/campaign-recipients/:id` — PATCH (update status)
 
 **System Reference (read-only):**
 -   `/api/sys/brands`, `/api/sys/channels`, `/api/sys/lifecycle-stages`
@@ -163,6 +182,11 @@ The database follows a five-tier architecture using serial IDs (single-workspace
 -   **CRM Pages**: Consistent layout with search, card list, and dialogs.
     -   Companies, Contacts, Deals, Campaigns (original)
     -   Activities, Segments, Pipelines, Support Tickets, Customer Health (new)
+-   **Sidebar Navigation**: Organized into Knowledge Graph, Sales, Marketing, Service, System groups.
+-   **Detail Views**: Contacts, Companies, Deals pages support `/crm/entity/:id` detail views with editable properties, associations, activity timelines, and merge functionality.
+-   **Kanban Board**: Deals page has Board/List toggle with drag-and-drop stage management.
+-   **Workflow Builder**: Visual trigger → action step builder for automation.
+-   **Forecasting Dashboard**: Summary cards (pipeline, weighted, won, lost) with stage breakdown table and progress bars.
 -   **3D Graph Visualization**: `GraphCanvas3D` uses Three.js, `react-three-fiber`, `drei` with VIBGYOR coloring and ring-based positioning.
 
 ## External Dependencies
