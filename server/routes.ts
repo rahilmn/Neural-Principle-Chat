@@ -4414,5 +4414,281 @@ INSTRUCTIONS:
     res.json({ recommendations: notPurchased.slice(0, 5), basedOnOrders: orders.length });
   });
 
+  // =======================================
+  // Cold Calling Routes
+  // =======================================
+  app.get("/api/cold-calling/prospects", async (req, res) => {
+    const filters: any = {};
+    if (req.query.status) filters.status = req.query.status;
+    if (req.query.assignedTelecallerId) filters.assignedTelecallerId = req.query.assignedTelecallerId;
+    if (req.query.priority) filters.priority = req.query.priority;
+    if (req.query.source) filters.source = req.query.source;
+    const prospects = await storage.listColdCallProspects(Object.keys(filters).length > 0 ? filters : undefined);
+    res.json(prospects);
+  });
+
+  app.get("/api/cold-calling/prospects/:id", async (req, res) => {
+    const prospect = await storage.getColdCallProspect(Number(req.params.id));
+    if (!prospect) return res.status(404).json({ message: "Not found" });
+    const calls = await storage.listColdCallLogs(prospect.id);
+    res.json({ ...prospect, calls });
+  });
+
+  app.post("/api/cold-calling/qualify", async (req, res) => {
+    const { contactId, companyId, priority, assignedTelecallerId, notes } = req.body;
+    if (!contactId) return res.status(400).json({ message: "contactId required" });
+    const existing = await storage.getColdCallProspectByContactId(contactId);
+    if (existing) return res.status(409).json({ message: "Contact already in cold calling database", prospect: existing });
+    const contact = await storage.getContact(contactId);
+    const iri = `urn:pw:ColdCallProspect:${crypto.randomBytes(8).toString("hex")}`;
+    const prospect = await storage.createColdCallProspect({
+      contactId, companyId: companyId || null, source: "mql_manual", qualifiedBy: "manual",
+      scoreAtQualification: contact?.leadScore || 0, priority: priority || "medium",
+      assignedTelecallerId: assignedTelecallerId || null, notes: notes || null, graphNodeIri: iri,
+    });
+    await storage.createNode({ iri, label: contact?.firstName ? `${contact.firstName} ${contact.lastName || ""}`.trim() : `Prospect #${prospect.id}`, type: "ColdCallProspect", description: `Cold call prospect from manual qualification`, domainModule: "pw-crm", data: { coldCallProspectId: prospect.id } });
+    res.status(201).json(prospect);
+  });
+
+  app.post("/api/cold-calling/auto-qualify", async (req, res) => {
+    const { minScore, assignedTelecallerId } = req.body;
+    if (!minScore) return res.status(400).json({ message: "minScore required" });
+    const allContacts = await storage.listContacts();
+    const qualified: any[] = [];
+    for (const contact of allContacts) {
+      if ((contact.leadScore || 0) >= minScore) {
+        const existing = await storage.getColdCallProspectByContactId(contact.id);
+        if (!existing) {
+          const iri = `urn:pw:ColdCallProspect:${crypto.randomBytes(8).toString("hex")}`;
+          const prospect = await storage.createColdCallProspect({
+            contactId: contact.id, companyId: contact.companyId || null, source: "mql_auto", qualifiedBy: "auto_score",
+            scoreAtQualification: contact.leadScore || 0, assignedTelecallerId: assignedTelecallerId || null, graphNodeIri: iri,
+          });
+          await storage.createNode({ iri, label: `${contact.firstName || ""} ${contact.lastName || ""}`.trim() || `Prospect #${prospect.id}`, type: "ColdCallProspect", description: `Auto-qualified with score ${contact.leadScore}`, domainModule: "pw-crm", data: { coldCallProspectId: prospect.id } });
+          qualified.push(prospect);
+        }
+      }
+    }
+    res.json({ qualified: qualified.length, prospects: qualified });
+  });
+
+  app.patch("/api/cold-calling/prospects/:id", async (req, res) => {
+    const prospect = await storage.updateColdCallProspect(Number(req.params.id), req.body);
+    if (!prospect) return res.status(404).json({ message: "Not found" });
+    res.json(prospect);
+  });
+
+  app.delete("/api/cold-calling/prospects/:id", async (req, res) => {
+    await storage.deleteColdCallProspect(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  app.post("/api/cold-calling/prospects/:id/calls", async (req, res) => {
+    const prospectId = Number(req.params.id);
+    const prospect = await storage.getColdCallProspect(prospectId);
+    if (!prospect) return res.status(404).json({ message: "Prospect not found" });
+    const iri = `urn:pw:ColdCallLog:${crypto.randomBytes(8).toString("hex")}`;
+    const callBody = { ...req.body };
+    if (callBody.callDate) callBody.callDate = new Date(callBody.callDate);
+    if (callBody.followUpDate) callBody.followUpDate = new Date(callBody.followUpDate);
+    const log = await storage.createColdCallLog({ ...callBody, prospectId, graphNodeIri: iri });
+    await storage.createNode({ iri, label: `Call to prospect #${prospectId}`, type: "ColdCallLog", description: `Outcome: ${log.outcome}`, domainModule: "pw-crm", data: { coldCallLogId: log.id } });
+    await storage.createEdge({ fromNodeIri: prospect.graphNodeIri, predicate: "hasCallLog", toNodeIri: iri });
+    res.status(201).json(log);
+  });
+
+  app.get("/api/cold-calling/prospects/:id/calls", async (req, res) => {
+    const calls = await storage.listColdCallLogs(Number(req.params.id));
+    res.json(calls);
+  });
+
+  app.patch("/api/cold-calling/calls/:id", async (req, res) => {
+    const log = await storage.updateColdCallLog(Number(req.params.id), req.body);
+    if (!log) return res.status(404).json({ message: "Not found" });
+    res.json(log);
+  });
+
+  app.get("/api/cold-calling/performance", async (req, res) => {
+    const telecallerId = req.query.telecallerId as string | undefined;
+    const performance = await storage.listTelecallerPerformance(telecallerId);
+    res.json(performance);
+  });
+
+  app.post("/api/cold-calling/performance/recalculate", async (req, res) => {
+    const { telecallerId, periodStart, periodEnd } = req.body;
+    if (!telecallerId || !periodStart || !periodEnd) return res.status(400).json({ message: "telecallerId, periodStart, periodEnd required" });
+    const result = await storage.recalculateTelecallerPerformance(telecallerId, new Date(periodStart), new Date(periodEnd));
+    res.json(result);
+  });
+
+  app.get("/api/cold-calling/dashboard", async (req, res) => {
+    const allProspects = await storage.listColdCallProspects();
+    const statusBreakdown: Record<string, number> = {};
+    allProspects.forEach((p: any) => { statusBreakdown[p.status] = (statusBreakdown[p.status] || 0) + 1; });
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const weekStart = new Date(todayStart); weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+    let callsToday = 0, callsThisWeek = 0, connectedToday = 0, meetingsThisWeek = 0;
+    for (const p of allProspects) {
+      const calls = await storage.listColdCallLogs(p.id);
+      calls.forEach((c: any) => {
+        const cd = new Date(c.callDate);
+        if (cd >= todayStart) { callsToday++; if (["connected", "meeting_booked"].includes(c.outcome)) connectedToday++; }
+        if (cd >= weekStart) { callsThisWeek++; if (c.outcome === "meeting_booked") meetingsThisWeek++; }
+      });
+    }
+    res.json({
+      totalProspects: allProspects.length, statusBreakdown,
+      callsToday, callsThisWeek, connectRateToday: callsToday > 0 ? connectedToday / callsToday : 0,
+      meetingsBookedThisWeek: meetingsThisWeek,
+    });
+  });
+
+  // =======================================
+  // Meetings Routes
+  // =======================================
+  app.get("/api/meetings/prospects", async (req, res) => {
+    const filters: any = {};
+    if (req.query.status) filters.status = req.query.status;
+    if (req.query.meetingType) filters.meetingType = req.query.meetingType;
+    if (req.query.assignedRepId) filters.assignedRepId = req.query.assignedRepId;
+    const prospects = await storage.listMeetingProspects(Object.keys(filters).length > 0 ? filters : undefined);
+    res.json(prospects);
+  });
+
+  app.get("/api/meetings/prospects/:id", async (req, res) => {
+    const prospect = await storage.getMeetingProspect(Number(req.params.id));
+    if (!prospect) return res.status(404).json({ message: "Not found" });
+    const meetings = await storage.listMeetingLogs(prospect.id);
+    res.json({ ...prospect, meetings });
+  });
+
+  app.post("/api/meetings/book-from-cold-call", async (req, res) => {
+    const { coldCallProspectId, meetingType, meetingDate, meetingMode, assignedRepId, agenda } = req.body;
+    if (!coldCallProspectId) return res.status(400).json({ message: "coldCallProspectId required" });
+    const ccProspect = await storage.getColdCallProspect(coldCallProspectId);
+    if (!ccProspect) return res.status(404).json({ message: "Cold call prospect not found" });
+    const iri = `urn:pw:MeetingProspect:${crypto.randomBytes(8).toString("hex")}`;
+    const meetingProspect = await storage.createMeetingProspect({
+      coldCallProspectId, contactId: ccProspect.contactId, companyId: ccProspect.companyId,
+      meetingType: meetingType || "discovery_call", assignedRepId: assignedRepId || null, graphNodeIri: iri,
+    });
+    await storage.updateColdCallProspect(coldCallProspectId, { status: "meeting_booked" });
+    await storage.createNode({ iri, label: `Meeting: ${meetingType || "discovery_call"}`, type: "MeetingProspect", description: `Meeting booked from cold call prospect #${coldCallProspectId}`, domainModule: "pw-crm", data: { meetingProspectId: meetingProspect.id } });
+    if (ccProspect.graphNodeIri) {
+      await storage.createEdge({ fromNodeIri: ccProspect.graphNodeIri, predicate: "meetingBookedFrom", toNodeIri: iri });
+    }
+    if (meetingDate) {
+      const logIri = `urn:pw:MeetingLog:${crypto.randomBytes(8).toString("hex")}`;
+      const mLog = await storage.createMeetingLog({
+        meetingProspectId: meetingProspect.id, repId: assignedRepId || null,
+        meetingDate: new Date(meetingDate), meetingMode: meetingMode || "video_call",
+        outcome: "scheduled", agenda: agenda || null, graphNodeIri: logIri,
+      });
+      await storage.createNode({ iri: logIri, label: `Meeting scheduled`, type: "MeetingLog", description: `${meetingMode || "video_call"} meeting`, domainModule: "pw-crm", data: { meetingLogId: mLog.id } });
+      await storage.createEdge({ fromNodeIri: iri, predicate: "hasMeetingLog", toNodeIri: logIri });
+    }
+    res.status(201).json(meetingProspect);
+  });
+
+  app.patch("/api/meetings/prospects/:id", async (req, res) => {
+    const prospect = await storage.updateMeetingProspect(Number(req.params.id), req.body);
+    if (!prospect) return res.status(404).json({ message: "Not found" });
+    res.json(prospect);
+  });
+
+  app.delete("/api/meetings/prospects/:id", async (req, res) => {
+    await storage.deleteMeetingProspect(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  app.post("/api/meetings/prospects/:id/meetings", async (req, res) => {
+    const meetingProspectId = Number(req.params.id);
+    const prospect = await storage.getMeetingProspect(meetingProspectId);
+    if (!prospect) return res.status(404).json({ message: "Meeting prospect not found" });
+    const logIri = `urn:pw:MeetingLog:${crypto.randomBytes(8).toString("hex")}`;
+    const body = { ...req.body };
+    if (body.meetingDate) body.meetingDate = new Date(body.meetingDate);
+    if (body.followUpDate) body.followUpDate = new Date(body.followUpDate);
+    const log = await storage.createMeetingLog({ ...body, meetingProspectId, graphNodeIri: logIri });
+    await storage.createNode({ iri: logIri, label: `Meeting: ${log.outcome}`, type: "MeetingLog", description: `${log.meetingMode} meeting - ${log.outcome}`, domainModule: "pw-crm", data: { meetingLogId: log.id } });
+    if (prospect.graphNodeIri) {
+      await storage.createEdge({ fromNodeIri: prospect.graphNodeIri, predicate: "hasMeetingLog", toNodeIri: logIri });
+    }
+    res.status(201).json(log);
+  });
+
+  app.get("/api/meetings/prospects/:id/meetings", async (req, res) => {
+    const meetings = await storage.listMeetingLogs(Number(req.params.id));
+    res.json(meetings);
+  });
+
+  app.patch("/api/meetings/logs/:id", async (req, res) => {
+    const log = await storage.updateMeetingLog(Number(req.params.id), req.body);
+    if (!log) return res.status(404).json({ message: "Not found" });
+    res.json(log);
+  });
+
+  app.post("/api/meetings/prospects/:id/request-proposal", async (req, res) => {
+    const meetingProspectId = Number(req.params.id);
+    const prospect = await storage.getMeetingProspect(meetingProspectId);
+    if (!prospect) return res.status(404).json({ message: "Meeting prospect not found" });
+    if (prospect.proposalRequested) return res.status(409).json({ message: "Proposal already requested", dealId: prospect.convertedDealId });
+    const contact = prospect.contactId ? await storage.getContact(prospect.contactId) : null;
+    const dealIri = `urn:pw:Deal:${crypto.randomBytes(8).toString("hex")}`;
+    const deal = await storage.createDeal({
+      title: contact ? `Proposal for ${contact.firstName || ""} ${contact.lastName || ""}`.trim() : `Proposal from Meeting #${meetingProspectId}`,
+      companyId: prospect.companyId || null, contactId: prospect.contactId || null,
+      stage: "proposal_requested", graphNodeIri: dealIri,
+    });
+    await storage.createNode({ iri: dealIri, label: deal.title, type: "Deal", description: "Deal created from proposal request", domainModule: "pw-crm", data: { dealId: deal.id } });
+    if (prospect.graphNodeIri) {
+      await storage.createEdge({ fromNodeIri: prospect.graphNodeIri, predicate: "proposalCreatedDeal", toNodeIri: dealIri });
+    }
+    await storage.updateMeetingProspect(meetingProspectId, {
+      proposalRequested: true, proposalRequestedAt: new Date(), convertedDealId: deal.id, status: "proposal_requested",
+    });
+    res.status(201).json({ message: "Proposal requested, deal created", deal, meetingProspect: await storage.getMeetingProspect(meetingProspectId) });
+  });
+
+  app.get("/api/meetings/performance", async (req, res) => {
+    const repId = req.query.repId as string | undefined;
+    const performance = await storage.listRepMeetingPerformance(repId);
+    res.json(performance);
+  });
+
+  app.post("/api/meetings/performance/recalculate", async (req, res) => {
+    const { repId, periodStart, periodEnd } = req.body;
+    if (!repId || !periodStart || !periodEnd) return res.status(400).json({ message: "repId, periodStart, periodEnd required" });
+    const result = await storage.recalculateRepPerformance(repId, new Date(periodStart), new Date(periodEnd));
+    res.json(result);
+  });
+
+  app.get("/api/meetings/dashboard", async (req, res) => {
+    const allProspects = await storage.listMeetingProspects();
+    const now = new Date();
+    const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+    let meetingsThisWeek = 0, completedThisWeek = 0, noShowsThisWeek = 0, proposalsThisWeek = 0, dealsFromProposals = 0;
+    for (const p of allProspects) {
+      const logs = await storage.listMeetingLogs(p.id);
+      logs.forEach((l: any) => {
+        const md = new Date(l.meetingDate);
+        if (md >= weekStart) {
+          meetingsThisWeek++;
+          if (l.outcome === "completed" || l.outcome === "proposal_requested") completedThisWeek++;
+          if (l.outcome === "no_show") noShowsThisWeek++;
+          if (l.outcome === "proposal_requested") proposalsThisWeek++;
+        }
+      });
+      if (p.convertedDealId) dealsFromProposals++;
+    }
+    res.json({
+      totalProspects: allProspects.length, meetingsThisWeek, completedThisWeek, noShowsThisWeek,
+      proposalsThisWeek, dealsFromProposals,
+      completionRate: meetingsThisWeek > 0 ? completedThisWeek / meetingsThisWeek : 0,
+    });
+  });
+
   return httpServer;
 }

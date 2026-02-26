@@ -34,6 +34,8 @@ import {
   Globe,
   Route,
   Tags,
+  Phone,
+  Video,
 } from "lucide-react";
 import {
   Sidebar,
@@ -58,6 +60,8 @@ const salesItems = [
   { title: "Leads", url: "/crm/leads", icon: Inbox },
   { title: "Companies", url: "/crm/companies", icon: Building2 },
   { title: "Contacts", url: "/crm/contacts", icon: Users },
+  { title: "Cold Calling", url: "/crm/cold-calling", icon: Phone },
+  { title: "Meetings", url: "/crm/meetings", icon: Video },
   { title: "Deals", url: "/crm/deals", icon: Handshake },
   { title: "Activities", url: "/crm/activities", icon: CalendarDays },
   { title: "Calendar", url: "/crm/calendar", icon: Calendar },

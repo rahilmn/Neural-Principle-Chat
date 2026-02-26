@@ -39,6 +39,8 @@ import EcommercePage from "@/pages/crm/EcommercePage";
 import LandingPagesPage from "@/pages/crm/LandingPagesPage";
 import JourneysPage from "@/pages/crm/JourneysPage";
 import TagsPage from "@/pages/crm/TagsPage";
+import ColdCallingPage from "@/pages/crm/ColdCallingPage";
+import MeetingsPage from "@/pages/crm/MeetingsPage";
 
 function Router() {
   return (
@@ -79,6 +81,8 @@ function Router() {
       <Route path="/crm/landing-pages" component={LandingPagesPage} />
       <Route path="/crm/journeys" component={JourneysPage} />
       <Route path="/crm/tags" component={TagsPage} />
+      <Route path="/crm/cold-calling" component={ColdCallingPage} />
+      <Route path="/crm/meetings" component={MeetingsPage} />
       <Route component={NotFound} />
     </Switch>
   );

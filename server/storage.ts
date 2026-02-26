@@ -29,6 +29,8 @@ import {
   landingPages, customerJourneys, journeySteps, tags, contactTags,
   interestGroups, contactGroups, signupForms, connectedApps,
   ecommerceStores, ecommerceProducts, ecommerceOrders, abandonedCarts,
+  coldCallProspects, coldCallLogs, telecallerPerformance,
+  meetingProspects, meetingLogs, repMeetingPerformance,
   type Conversation, type Message, type OntologyDocument,
   type GraphNode, type GraphEdge,
   type Company, type Contact, type Deal, type Campaign, type EngagementEvent,
@@ -1650,6 +1652,198 @@ export class DatabaseStorage implements IStorage {
   }
   async deleteEmailDomain(id: number): Promise<void> {
     await db.delete(emailDomains).where(eq(emailDomains.id, id));
+  }
+
+  // Cold Calling
+  async listColdCallProspects(filters?: { status?: string; assignedTelecallerId?: string; priority?: string; source?: string }): Promise<any[]> {
+    let query = db.select().from(coldCallProspects).orderBy(desc(coldCallProspects.createdAt));
+    const conditions: any[] = [];
+    if (filters?.status) conditions.push(eq(coldCallProspects.status, filters.status));
+    if (filters?.assignedTelecallerId) conditions.push(eq(coldCallProspects.assignedTelecallerId, filters.assignedTelecallerId));
+    if (filters?.priority) conditions.push(eq(coldCallProspects.priority, filters.priority));
+    if (filters?.source) conditions.push(eq(coldCallProspects.source, filters.source));
+    if (conditions.length > 0) return await db.select().from(coldCallProspects).where(and(...conditions)).orderBy(desc(coldCallProspects.createdAt));
+    return await query;
+  }
+  async getColdCallProspect(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(coldCallProspects).where(eq(coldCallProspects.id, id));
+    return row;
+  }
+  async getColdCallProspectByContactId(contactId: number): Promise<any | undefined> {
+    const [row] = await db.select().from(coldCallProspects).where(eq(coldCallProspects.contactId, contactId));
+    return row;
+  }
+  async createColdCallProspect(input: any): Promise<any> {
+    const [row] = await db.insert(coldCallProspects).values(input).returning();
+    return row;
+  }
+  async updateColdCallProspect(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(coldCallProspects).set({ ...updates, updatedAt: new Date() }).where(eq(coldCallProspects.id, id)).returning();
+    return row;
+  }
+  async deleteColdCallProspect(id: number): Promise<void> {
+    await db.delete(coldCallLogs).where(eq(coldCallLogs.prospectId, id));
+    await db.delete(coldCallProspects).where(eq(coldCallProspects.id, id));
+  }
+
+  async listColdCallLogs(prospectId: number): Promise<any[]> {
+    return await db.select().from(coldCallLogs).where(eq(coldCallLogs.prospectId, prospectId)).orderBy(desc(coldCallLogs.callDate));
+  }
+  async getColdCallLog(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(coldCallLogs).where(eq(coldCallLogs.id, id));
+    return row;
+  }
+  async createColdCallLog(input: any): Promise<any> {
+    const [row] = await db.insert(coldCallLogs).values(input).returning();
+    const prospect = await this.getColdCallProspect(input.prospectId);
+    if (prospect) {
+      const isConnected = ["connected", "meeting_booked"].includes(input.outcome);
+      const updates: any = {
+        totalAttempts: prospect.totalAttempts + 1,
+        lastAttemptAt: new Date(),
+        lastOutcome: input.outcome,
+      };
+      if (isConnected) updates.totalConnected = prospect.totalConnected + 1;
+      if (input.outcome === "meeting_booked") updates.status = "meeting_booked";
+      else if (input.outcome === "not_interested") updates.status = "not_interested";
+      else if (input.outcome === "do_not_call") updates.status = "do_not_call";
+      else if (prospect.status === "new") updates.status = "in_progress";
+      if (input.followUpDate) updates.nextFollowUpAt = input.followUpDate;
+      await this.updateColdCallProspect(input.prospectId, updates);
+    }
+    return row;
+  }
+  async updateColdCallLog(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(coldCallLogs).set(updates).where(eq(coldCallLogs.id, id)).returning();
+    return row;
+  }
+
+  async listTelecallerPerformance(telecallerId?: string): Promise<any[]> {
+    if (telecallerId) return await db.select().from(telecallerPerformance).where(eq(telecallerPerformance.telecallerId, telecallerId)).orderBy(desc(telecallerPerformance.periodEnd));
+    return await db.select().from(telecallerPerformance).orderBy(desc(telecallerPerformance.periodEnd));
+  }
+  async recalculateTelecallerPerformance(telecallerId: string, periodStart: Date, periodEnd: Date): Promise<any> {
+    const logs = await db.select().from(coldCallLogs)
+      .where(and(
+        eq(coldCallLogs.telecallerId, telecallerId),
+        sql`${coldCallLogs.callDate} >= ${periodStart}`,
+        sql`${coldCallLogs.callDate} <= ${periodEnd}`
+      ));
+    const totalCalls = logs.length;
+    const totalConnected = logs.filter(l => ["connected", "meeting_booked"].includes(l.outcome)).length;
+    const totalMeetingsBooked = logs.filter(l => l.outcome === "meeting_booked").length;
+    const totalDuration = logs.reduce((sum, l) => sum + (l.duration || 0), 0);
+    const avgCallDuration = totalCalls > 0 ? Math.round(totalDuration / totalCalls) : 0;
+    const connectRate = totalCalls > 0 ? totalConnected / totalCalls : 0;
+    const meetingConversionRate = totalCalls > 0 ? totalMeetingsBooked / totalCalls : 0;
+    const days = Math.max(1, Math.ceil((periodEnd.getTime() - periodStart.getTime()) / (1000 * 60 * 60 * 24)));
+    const callsPerDay = totalCalls / days;
+    const existing = await db.select().from(telecallerPerformance)
+      .where(and(
+        eq(telecallerPerformance.telecallerId, telecallerId),
+        sql`${telecallerPerformance.periodStart} = ${periodStart}`,
+        sql`${telecallerPerformance.periodEnd} = ${periodEnd}`
+      ));
+    if (existing.length > 0) {
+      const [row] = await db.update(telecallerPerformance).set({ totalCalls, totalConnected, totalMeetingsBooked, avgCallDuration, connectRate, meetingConversionRate, callsPerDay, updatedAt: new Date() }).where(eq(telecallerPerformance.id, existing[0].id)).returning();
+      return row;
+    }
+    const [row] = await db.insert(telecallerPerformance).values({ telecallerId, periodStart, periodEnd, totalCalls, totalConnected, totalMeetingsBooked, avgCallDuration, connectRate, meetingConversionRate, callsPerDay }).returning();
+    return row;
+  }
+
+  // Meetings
+  async listMeetingProspects(filters?: { status?: string; meetingType?: string; assignedRepId?: string }): Promise<any[]> {
+    const conditions: any[] = [];
+    if (filters?.status) conditions.push(eq(meetingProspects.status, filters.status));
+    if (filters?.meetingType) conditions.push(eq(meetingProspects.meetingType, filters.meetingType));
+    if (filters?.assignedRepId) conditions.push(eq(meetingProspects.assignedRepId, filters.assignedRepId));
+    if (conditions.length > 0) return await db.select().from(meetingProspects).where(and(...conditions)).orderBy(desc(meetingProspects.createdAt));
+    return await db.select().from(meetingProspects).orderBy(desc(meetingProspects.createdAt));
+  }
+  async getMeetingProspect(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(meetingProspects).where(eq(meetingProspects.id, id));
+    return row;
+  }
+  async createMeetingProspect(input: any): Promise<any> {
+    const [row] = await db.insert(meetingProspects).values(input).returning();
+    return row;
+  }
+  async updateMeetingProspect(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(meetingProspects).set({ ...updates, updatedAt: new Date() }).where(eq(meetingProspects.id, id)).returning();
+    return row;
+  }
+  async deleteMeetingProspect(id: number): Promise<void> {
+    await db.delete(meetingLogs).where(eq(meetingLogs.meetingProspectId, id));
+    await db.delete(meetingProspects).where(eq(meetingProspects.id, id));
+  }
+
+  async listMeetingLogs(meetingProspectId: number): Promise<any[]> {
+    return await db.select().from(meetingLogs).where(eq(meetingLogs.meetingProspectId, meetingProspectId)).orderBy(desc(meetingLogs.meetingDate));
+  }
+  async getMeetingLog(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(meetingLogs).where(eq(meetingLogs.id, id));
+    return row;
+  }
+  async createMeetingLog(input: any): Promise<any> {
+    const [row] = await db.insert(meetingLogs).values(input).returning();
+    const prospect = await this.getMeetingProspect(input.meetingProspectId);
+    if (prospect) {
+      const updates: any = {
+        totalAttempts: prospect.totalAttempts + 1,
+        lastMeetingAt: new Date(),
+        lastOutcome: input.outcome,
+      };
+      if (input.outcome === "completed") updates.completedMeetings = prospect.completedMeetings + 1;
+      if (input.outcome === "no_show") updates.status = "no_show";
+      else if (input.outcome === "rescheduled") updates.status = "rescheduled";
+      else if (input.outcome === "cancelled") updates.status = "cancelled";
+      else if (input.outcome === "completed") updates.status = "completed";
+      else if (input.outcome === "proposal_requested") {
+        updates.status = "proposal_requested";
+        updates.proposalRequested = true;
+        updates.proposalRequestedAt = new Date();
+      }
+      await this.updateMeetingProspect(input.meetingProspectId, updates);
+    }
+    return row;
+  }
+  async updateMeetingLog(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(meetingLogs).set(updates).where(eq(meetingLogs.id, id)).returning();
+    return row;
+  }
+
+  async listRepMeetingPerformance(repId?: string): Promise<any[]> {
+    if (repId) return await db.select().from(repMeetingPerformance).where(eq(repMeetingPerformance.repId, repId)).orderBy(desc(repMeetingPerformance.periodEnd));
+    return await db.select().from(repMeetingPerformance).orderBy(desc(repMeetingPerformance.periodEnd));
+  }
+  async recalculateRepPerformance(repId: string, periodStart: Date, periodEnd: Date): Promise<any> {
+    const logs = await db.select().from(meetingLogs)
+      .where(and(
+        eq(meetingLogs.repId, repId),
+        sql`${meetingLogs.meetingDate} >= ${periodStart}`,
+        sql`${meetingLogs.meetingDate} <= ${periodEnd}`
+      ));
+    const totalMeetings = logs.length;
+    const completedMeetings = logs.filter(l => l.outcome === "completed" || l.outcome === "proposal_requested").length;
+    const noShows = logs.filter(l => l.outcome === "no_show").length;
+    const proposalsGenerated = logs.filter(l => l.outcome === "proposal_requested").length;
+    const totalDuration = logs.reduce((sum, l) => sum + (l.duration || 0), 0);
+    const avgMeetingDuration = totalMeetings > 0 ? Math.round(totalDuration / totalMeetings) : 0;
+    const completionRate = totalMeetings > 0 ? completedMeetings / totalMeetings : 0;
+    const proposalConversionRate = completedMeetings > 0 ? proposalsGenerated / completedMeetings : 0;
+    const existing = await db.select().from(repMeetingPerformance)
+      .where(and(
+        eq(repMeetingPerformance.repId, repId),
+        sql`${repMeetingPerformance.periodStart} = ${periodStart}`,
+        sql`${repMeetingPerformance.periodEnd} = ${periodEnd}`
+      ));
+    if (existing.length > 0) {
+      const [row] = await db.update(repMeetingPerformance).set({ totalMeetings, completedMeetings, noShows, proposalsGenerated, avgMeetingDuration, completionRate, proposalConversionRate, updatedAt: new Date() }).where(eq(repMeetingPerformance.id, existing[0].id)).returning();
+      return row;
+    }
+    const [row] = await db.insert(repMeetingPerformance).values({ repId, periodStart, periodEnd, totalMeetings, completedMeetings, noShows, proposalsGenerated, avgMeetingDuration, completionRate, proposalConversionRate }).returning();
+    return row;
   }
 }
 

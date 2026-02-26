@@ -7,6 +7,7 @@ import {
   jsonb,
   numeric,
   pgTable,
+  real,
   serial,
   text,
   timestamp,
@@ -2527,6 +2528,136 @@ export type AbandonedCart = typeof abandonedCarts.$inferSelect;
 export type CreateAbandonedCartRequest = z.infer<typeof insertAbandonedCartSchema>;
 
 // =========================
+// Cold Calling Database
+// =========================
+export const coldCallProspects = pgTable("cold_call_prospects", {
+  id: serial("id").primaryKey(),
+  contactId: integer("contact_id").references(() => contacts.id),
+  companyId: integer("company_id").references(() => companies.id),
+  source: text("source").default("mql_manual").notNull(),
+  qualifiedAt: timestamp("qualified_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  qualifiedBy: text("qualified_by").default("manual").notNull(),
+  scoreAtQualification: integer("score_at_qualification").default(0),
+  status: text("status").default("new").notNull(),
+  assignedTelecallerId: text("assigned_telecaller_id"),
+  priority: text("priority").default("medium"),
+  notes: text("notes"),
+  totalAttempts: integer("total_attempts").default(0).notNull(),
+  totalConnected: integer("total_connected").default(0).notNull(),
+  lastAttemptAt: timestamp("last_attempt_at"),
+  lastOutcome: text("last_outcome"),
+  nextFollowUpAt: timestamp("next_follow_up_at"),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertColdCallProspectSchema = createInsertSchema(coldCallProspects).omit({ id: true, createdAt: true, updatedAt: true });
+export type ColdCallProspect = typeof coldCallProspects.$inferSelect;
+export type CreateColdCallProspectRequest = z.infer<typeof insertColdCallProspectSchema>;
+
+export const coldCallLogs = pgTable("cold_call_logs", {
+  id: serial("id").primaryKey(),
+  prospectId: integer("prospect_id").references(() => coldCallProspects.id).notNull(),
+  telecallerId: text("telecaller_id"),
+  callDate: timestamp("call_date").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  duration: integer("duration").default(0),
+  outcome: text("outcome").notNull(),
+  notes: text("notes"),
+  disposition: text("disposition"),
+  followUpDate: timestamp("follow_up_date"),
+  followUpNotes: text("follow_up_notes"),
+  recordingUrl: text("recording_url"),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertColdCallLogSchema = createInsertSchema(coldCallLogs).omit({ id: true, createdAt: true });
+export type ColdCallLog = typeof coldCallLogs.$inferSelect;
+export type CreateColdCallLogRequest = z.infer<typeof insertColdCallLogSchema>;
+
+export const telecallerPerformance = pgTable("telecaller_performance", {
+  id: serial("id").primaryKey(),
+  telecallerId: text("telecaller_id").notNull(),
+  periodStart: timestamp("period_start").notNull(),
+  periodEnd: timestamp("period_end").notNull(),
+  totalCalls: integer("total_calls").default(0).notNull(),
+  totalConnected: integer("total_connected").default(0).notNull(),
+  totalMeetingsBooked: integer("total_meetings_booked").default(0).notNull(),
+  avgCallDuration: integer("avg_call_duration").default(0).notNull(),
+  connectRate: real("connect_rate").default(0).notNull(),
+  meetingConversionRate: real("meeting_conversion_rate").default(0).notNull(),
+  callsPerDay: real("calls_per_day").default(0).notNull(),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertTelecallerPerformanceSchema = createInsertSchema(telecallerPerformance).omit({ id: true, createdAt: true, updatedAt: true });
+export type TelecallerPerformance = typeof telecallerPerformance.$inferSelect;
+
+// =========================
+// Meetings Database
+// =========================
+export const meetingProspects = pgTable("meeting_prospects", {
+  id: serial("id").primaryKey(),
+  coldCallProspectId: integer("cold_call_prospect_id").references(() => coldCallProspects.id),
+  contactId: integer("contact_id").references(() => contacts.id),
+  companyId: integer("company_id").references(() => companies.id),
+  meetingType: text("meeting_type").default("discovery_call").notNull(),
+  status: text("status").default("scheduled").notNull(),
+  assignedRepId: text("assigned_rep_id"),
+  totalAttempts: integer("total_attempts").default(0).notNull(),
+  completedMeetings: integer("completed_meetings").default(0).notNull(),
+  lastMeetingAt: timestamp("last_meeting_at"),
+  lastOutcome: text("last_outcome"),
+  proposalRequested: boolean("proposal_requested").default(false).notNull(),
+  proposalRequestedAt: timestamp("proposal_requested_at"),
+  convertedDealId: integer("converted_deal_id"),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertMeetingProspectSchema = createInsertSchema(meetingProspects).omit({ id: true, createdAt: true, updatedAt: true });
+export type MeetingProspect = typeof meetingProspects.$inferSelect;
+export type CreateMeetingProspectRequest = z.infer<typeof insertMeetingProspectSchema>;
+
+export const meetingLogs = pgTable("meeting_logs", {
+  id: serial("id").primaryKey(),
+  meetingProspectId: integer("meeting_prospect_id").references(() => meetingProspects.id).notNull(),
+  repId: text("rep_id"),
+  meetingDate: timestamp("meeting_date").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  meetingMode: text("meeting_mode").default("video_call").notNull(),
+  duration: integer("duration").default(0),
+  outcome: text("outcome").notNull(),
+  attendees: text("attendees"),
+  agenda: text("agenda"),
+  notes: text("notes"),
+  nextSteps: text("next_steps"),
+  followUpDate: timestamp("follow_up_date"),
+  recordingUrl: text("recording_url"),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertMeetingLogSchema = createInsertSchema(meetingLogs).omit({ id: true, createdAt: true });
+export type MeetingLog = typeof meetingLogs.$inferSelect;
+export type CreateMeetingLogRequest = z.infer<typeof insertMeetingLogSchema>;
+
+export const repMeetingPerformance = pgTable("rep_meeting_performance", {
+  id: serial("id").primaryKey(),
+  repId: text("rep_id").notNull(),
+  periodStart: timestamp("period_start").notNull(),
+  periodEnd: timestamp("period_end").notNull(),
+  totalMeetings: integer("total_meetings").default(0).notNull(),
+  completedMeetings: integer("completed_meetings").default(0).notNull(),
+  noShows: integer("no_shows").default(0).notNull(),
+  proposalsGenerated: integer("proposals_generated").default(0).notNull(),
+  avgMeetingDuration: integer("avg_meeting_duration").default(0).notNull(),
+  completionRate: real("completion_rate").default(0).notNull(),
+  proposalConversionRate: real("proposal_conversion_rate").default(0).notNull(),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertRepMeetingPerformanceSchema = createInsertSchema(repMeetingPerformance).omit({ id: true, createdAt: true, updatedAt: true });
+export type RepMeetingPerformance = typeof repMeetingPerformance.$inferSelect;
+
+// =========================
 // 8-Domain OWL Node Types
 // =========================
 export const OWL_TYPES = [
@@ -2860,6 +2991,13 @@ export const OWL_TYPES = [
   "EcommerceOrder",
   "EcommerceProduct",
   "AbandonedCart",
+  // Sales Funnel
+  "ColdCallProspect",
+  "ColdCallLog",
+  "TelecallerPerformance",
+  "MeetingProspect",
+  "MeetingLog",
+  "RepMeetingPerformance",
 ] as const;
 
 export type OwlType = (typeof OWL_TYPES)[number];
@@ -2892,6 +3030,7 @@ export const DOMAIN_GROUPS: Record<string, string[]> = {
   "E-commerce": ["EcommerceStore", "EcommerceOrder", "EcommerceProduct", "AbandonedCart"],
   "Audience Management": ["Tag", "InterestGroup"],
   "Integrations": ["ConnectedApp", "EmailDomainAuth"],
+  "Sales Funnel": ["ColdCallProspect", "ColdCallLog", "TelecallerPerformance", "MeetingProspect", "MeetingLog", "RepMeetingPerformance"],
   "Cross-cutting": ["Organization", "Person", "Role", "Process", "Activity", "Metric", "Event", "Signal", "BacklogItem", "PersonalityConstruct", "Statement", "ContradictionLog", "TermVersionLog", "SynonymRedirect", "StatementStatus", "ResolutionStrategy", "TermAction", "TemporalInstant", "TemporalInterval", "AllenRelation", "DecayProfile", "StateTransitionRule", "StateLog", "FunnelStageTenure"],
 };
 
@@ -3349,6 +3488,22 @@ export const ONTOLOGY_PREDICATES = [
   "abandonedCart",
   "recommendsProduct",
   "recoveredCart",
+  // Sales Funnel — Cold Calling
+  "qualifiedForCalling",
+  "assignedTelecaller",
+  "hasCallLog",
+  "callOutcomeIs",
+  "callBookedMeeting",
+  "hasCallAttempt",
+  "telecallerPerforms",
+  // Sales Funnel — Meetings
+  "meetingBookedFrom",
+  "hasMeetingLog",
+  "meetingOutcomeIs",
+  "requestedProposal",
+  "proposalCreatedDeal",
+  "assignedRep",
+  "meetingRepPerforms",
 ] as const;
 
 export type OntologyPredicate = (typeof ONTOLOGY_PREDICATES)[number];
