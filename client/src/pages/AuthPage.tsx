@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Network, Mail, Lock, User, ArrowRight, KeyRound } from "lucide-react";
+import { Mail, Lock, User, ArrowRight, KeyRound } from "lucide-react";
+import JuiceLogo from "@/components/JuiceLogo";
 import { useAuth } from "@/lib/auth";
 
 type AuthMode = "login" | "signup" | "otp-send" | "otp-verify";
@@ -127,9 +128,7 @@ export default function AuthPage() {
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-2">
           <div className="flex items-center gap-2 mb-2">
-            <div className="h-10 w-10 rounded-[--radius] border border-primary/30 bg-primary/10 flex items-center justify-center">
-              <Network className="h-5 w-5 text-primary" />
-            </div>
+            <JuiceLogo size={40} />
             <span className="text-lg font-serif font-semibold text-foreground">juice.ai</span>
           </div>
           <CardTitle className="text-xl" data-testid="text-auth-title">

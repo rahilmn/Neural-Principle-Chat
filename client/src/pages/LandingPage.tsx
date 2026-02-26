@@ -23,7 +23,6 @@ import {
   Mail,
   Megaphone,
   MessageSquare,
-  Network,
   Pencil,
   Phone,
   RefreshCw,
@@ -40,6 +39,7 @@ import {
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import JuiceLogo from "@/components/JuiceLogo";
 
 const NAV_SECTIONS = [
   { id: "audience", label: "Operators" },
@@ -224,9 +224,7 @@ export default function LandingPage() {
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             data-testid="link-logo"
           >
-            <div className="h-8 w-8 rounded-[--radius] bg-primary flex items-center justify-center">
-              <Network className="h-4.5 w-4.5 text-primary-foreground" />
-            </div>
+            <JuiceLogo size={32} />
             <span className="text-lg font-semibold font-serif tracking-tight">Juice</span>
           </button>
 
@@ -262,7 +260,7 @@ export default function LandingPage() {
       <section className="pt-32 pb-24 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto space-y-8">
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-[--radius] border border-border bg-card text-xs text-muted-foreground w-fit">
-            <Network className="h-3 w-3 text-primary" />
+            <JuiceLogo size={14} />
             B2B CRM with a knowledge graph backbone
           </div>
 
@@ -629,9 +627,7 @@ export default function LandingPage() {
       <footer className="py-8 px-4 sm:px-6 border-t border-border">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <div className="h-6 w-6 rounded-[--radius] bg-primary flex items-center justify-center">
-              <Network className="h-3.5 w-3.5 text-primary-foreground" />
-            </div>
+            <JuiceLogo size={24} />
             <span className="text-sm font-semibold font-serif">Juice</span>
             <span className="text-xs text-muted-foreground">— Infrastructure for Intelligent GTM</span>
           </div>

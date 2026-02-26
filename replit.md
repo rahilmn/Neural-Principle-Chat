@@ -20,10 +20,17 @@ Juice is an AI-powered B2B GTM platform for Product-Market Fit (PMF) analysis an
 -   **Color Palette**: Background #070707, Surface #111111, Elevated #181818, Border #262626, Accent #FF5A1F (Valencia Orange)
 -   **Typography**: Inter (primary UI, 14px min), Space Grotesk (headings, line-height 1.3), JetBrains Mono (code/queries)
 -   **Layout**: 8px grid, 4px border radius everywhere, high-density panel-segmented layouts
--   **Components**: Functional buttons (no pills, no shadows, orange border on hover), surface/elevated panels (no glassmorphism, no backdrop-blur)
--   **Motion**: Intentional only, ease-out, 80-400ms max, prefers-reduced-motion respected
+-   **Components**: Functional buttons (dark surface bg, orange border on hover, no pills, no shadows), surface/elevated panels (no glassmorphism, no backdrop-blur), tables with zebra striping
+-   **Motion**: Intentional only, ease-out exclusively (never ease-in or ease-in-out), 80-400ms max, prefers-reduced-motion respected
 -   **Brand Voice**: Precise, structured, analytical. "Segment updated." not "Your segment is ready!" — system explaining reality, not company promoting itself
 -   **Anti-Patterns**: No glassmorphism, no gradient backgrounds, no centered text, no rounded pills, no decorative animations, no marketing hype
+
+### Brand Logo
+-   **Component**: `client/src/components/JuiceLogo.tsx` — SVG knowledge graph mark in Valencia Orange
+-   **Props**: `size` (number), `className` (string), `animated` (boolean — enables subtle edge pulse animation)
+-   **Favicon**: `client/public/favicon.svg` — matching SVG mark
+-   **Usage**: Sidebar header, top bar, landing page nav/hero/footer, auth page header
+-   **Design**: Geometric graph node pattern (3 primary nodes + 1 secondary node with connecting edges). Orange on dark. Works from 14px to 64px.
 
 ## User Preferences
 

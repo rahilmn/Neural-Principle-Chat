@@ -681,9 +681,9 @@ export default function GraphCanvas3D({
       </WebGLErrorBoundary>
 
       {modalNode && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm" style={{ zIndex: 9999 }}>
+        <div className="absolute inset-0 flex items-center justify-center bg-black/60" style={{ zIndex: 9999 }}>
           <div
-            className="w-full max-w-lg mx-4 bg-card border border-border rounded-md shadow-2xl overflow-hidden"
+            className="w-full max-w-lg mx-4 bg-card border border-border rounded-md overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between p-4 border-b border-border">

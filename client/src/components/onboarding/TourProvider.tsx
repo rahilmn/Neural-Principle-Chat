@@ -21,16 +21,16 @@ interface TourContextType {
 export const TOUR_STEPS: TourStep[] = [
   {
     id: "welcome",
-    title: "Welcome to Juice",
+    title: "Workspace overview",
     description:
-      "Your AI-powered marketing execution platform. This playbook-driven approach takes you from product definition through market analysis, execution, and continuous refinement.",
+      "Playbook-driven GTM system. Covers product definition, market analysis, execution, and continuous refinement — structured as a four-part operational framework.",
     targetSelector: null,
   },
   {
     id: "brand-selector",
-    title: "Choose Your Brand",
+    title: "Select brand context",
     description:
-      "Start by selecting which brand you're working with \u2014 Onesource, Snowkap, or Procure. Each brand has its own product, market, and PMF definitions.",
+      "Select the active brand — Onesource, Snowkap, or Procure. Each brand maintains independent product, market, and PMF definitions.",
     targetSelector: '[data-tour-step="brand-selector"]',
   },
   {
@@ -51,19 +51,19 @@ export const TOUR_STEPS: TourStep[] = [
     id: "intelligence",
     title: "Part III \u2014 Intelligence",
     description:
-      "The ontological layer is what separates this system from off-the-shelf CRM tools. Explore knowledge graphs, manage ontology, and leverage AI-powered insights.",
+      "Ontological intelligence layer. Knowledge graph exploration, ontology management, and AI-driven signal detection.",
     targetSelector: '[data-tour-step="part-intelligence"]',
   },
   {
     id: "governance",
     title: "Part IV \u2014 Governance",
     description:
-      "RACI accountability, document repository, service management, and system configuration. Keep everything organized and accountable.",
+      "RACI accountability, document repository, service management, and system configuration.",
     targetSelector: '[data-tour-step="part-governance"]',
   },
   {
     id: "ready",
-    title: "You're All Set!",
+    title: "System initialized.",
     description:
       "Start by selecting your brand and defining your product. The onboarding checklist in the bottom-right corner will guide you through the key setup steps.",
     targetSelector: null,

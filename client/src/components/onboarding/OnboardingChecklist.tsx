@@ -149,12 +149,12 @@ export default function OnboardingChecklist({ onUpdateProgress }: OnboardingChec
       <div className="fixed bottom-4 right-4 z-50">
         <Button
           size="sm"
-          className="shadow-lg gap-2"
+          className="gap-2"
           onClick={() => setExpanded(true)}
           data-testid="button-expand-checklist"
         >
           <Check className="h-3.5 w-3.5" />
-          Getting Started ({completedCount}/{totalCount})
+          Initialization checklist ({completedCount}/{totalCount})
           <ChevronUp className="h-3.5 w-3.5" />
         </Button>
       </div>
@@ -163,10 +163,10 @@ export default function OnboardingChecklist({ onUpdateProgress }: OnboardingChec
 
   return (
     <div className="fixed bottom-4 right-4 z-50 w-80" data-testid="onboarding-checklist">
-      <Card className="shadow-2xl border-border">
+      <Card className="border-border">
         <div className="flex items-center justify-between px-4 py-3 border-b border-border">
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold" data-testid="text-checklist-title">Getting Started</h3>
+            <h3 className="text-sm font-semibold" data-testid="text-checklist-title">Initialization checklist</h3>
             <span className="text-xs text-muted-foreground">
               {completedCount}/{totalCount}
             </span>

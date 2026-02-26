@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useLocation, Link } from "wouter";
+import JuiceLogo from "@/components/JuiceLogo";
 import {
   Brain,
   Network,
@@ -270,9 +271,8 @@ export function AppSidebar() {
     <Sidebar collapsible="icon">
       <SidebarHeader className="p-3 border-b border-sidebar-border space-y-2">
         <div className="flex items-center gap-2">
-          <div className="h-7 w-7 shrink-0 rounded-md bg-primary flex items-center justify-center">
-            <Network className="h-4 w-4 text-primary-foreground" />
-          </div>
+          <JuiceLogo size={28} />
+
           <div className="overflow-hidden">
             <p className="text-sm font-semibold leading-none truncate" data-testid="text-app-name">Juice</p>
             <p className="text-[10px] text-muted-foreground leading-tight mt-0.5 truncate">Intelligent CRM</p>

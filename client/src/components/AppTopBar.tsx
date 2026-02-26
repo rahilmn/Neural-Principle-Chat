@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
-import { Brain, Network, Settings2, Sparkles, Shield } from "lucide-react";
+import { Brain, Settings2, Sparkles, Shield } from "lucide-react";
+import JuiceLogo from "@/components/JuiceLogo";
 import { cn } from "@/lib/utils";
 
 function NavItem({ href, icon: Icon, label }: { href: string; icon: React.ElementType; label: string }) {
@@ -27,9 +28,7 @@ export default function AppTopBar() {
     <div className="sticky top-0 z-30 border-b border-border bg-background h-10 w-full">
       <div className="h-full w-full px-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <div className="h-6 w-6 rounded-md bg-primary grid place-items-center">
-            <Network className="h-3.5 w-3.5 text-primary-foreground" />
-          </div>
+          <JuiceLogo size={24} />
           <div className="min-w-0 hidden sm:block">
             <div className="text-xs leading-none font-semibold text-foreground font-[var(--font-serif)]">Juice</div>
             <div className="text-[10px] text-muted-foreground leading-none mt-0.5">Intelligent GTM</div>

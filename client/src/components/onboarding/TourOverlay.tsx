@@ -104,7 +104,7 @@ export function TourOverlay() {
   const cardContent = (
     <Card
       ref={popoverRef}
-      className="p-4 shadow-lg"
+      className="p-4"
       style={
         isCenteredModal
           ? { width: "90vw", maxWidth: "28rem" }

@@ -57,16 +57,15 @@ export default function WelcomeDialog({ open, onClose }: WelcomeDialogProps) {
       className={`fixed inset-0 z-[9998] flex items-center justify-center bg-black/60 transition-opacity duration-300 ${visible ? "opacity-100" : "opacity-0"}`}
       data-testid="welcome-dialog"
     >
-      <Card className="w-full max-w-lg mx-4 shadow-2xl border-border">
+      <Card className="w-full max-w-lg mx-4 border-border">
         <CardContent className="p-8 space-y-6">
           <div className="text-center space-y-2">
             <h2 className="text-2xl font-bold" data-testid="text-welcome-title">
-              Welcome to Juice
+              Juice workspace ready.
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Your AI-powered marketing execution platform. Follow the playbook approach
-              to go from product definition through market analysis, execution, and
-              continuous refinement.
+              Playbook-driven GTM system. Product definition, market analysis, execution,
+              and continuous refinement — structured end to end.
             </p>
           </div>
 
@@ -78,7 +77,7 @@ export default function WelcomeDialog({ open, onClose }: WelcomeDialogProps) {
                   title={step.label}
                 >
                   <div
-                    className="h-8 w-8 rounded-lg flex items-center justify-center"
+                    className="h-8 w-8 rounded-md flex items-center justify-center"
                     style={{ backgroundColor: step.color + "20", color: step.color }}
                   >
                     <step.icon className="h-4 w-4" />
@@ -94,7 +93,7 @@ export default function WelcomeDialog({ open, onClose }: WelcomeDialogProps) {
             ))}
           </div>
 
-          <div className="bg-muted/50 rounded-lg p-4 text-xs text-muted-foreground space-y-1">
+          <div className="bg-muted/50 rounded-md p-4 text-xs text-muted-foreground space-y-1">
             <p className="font-medium text-foreground">How it works:</p>
             <p>1. Define your product and market for each brand</p>
             <p>2. Build your PMF matrix to identify the best opportunities</p>
@@ -108,13 +107,13 @@ export default function WelcomeDialog({ open, onClose }: WelcomeDialogProps) {
               onClick={() => onClose(false)}
               data-testid="button-skip-tour"
             >
-              I'll explore on my own
+              Skip introduction
             </Button>
             <Button
               onClick={handleStartTour}
               data-testid="button-start-tour"
             >
-              Take the Tour
+              Begin guided tour
             </Button>
           </div>
         </CardContent>
