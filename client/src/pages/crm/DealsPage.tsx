@@ -52,6 +52,7 @@ import {
   Clock,
   User,
   CalendarDays,
+  Pin,
 } from "lucide-react";
 
 const STAGE_COLORS: Record<string, string> = {
@@ -549,9 +550,13 @@ function DealDetailView({ dealId }: { dealId: number }) {
   const associatedContacts = deal?.companyId
     ? allContacts.filter((c) => c.companyId === deal.companyId)
     : [];
-  const dealActivities = activities.filter(
-    (a) => a.dealId === dealId || (deal?.companyId && a.accountId === deal.companyId)
-  );
+  const dealActivities = activities
+    .filter((a) => a.dealId === dealId || (deal?.companyId && a.accountId === deal.companyId))
+    .sort((a, b) => {
+      if (a.isPinned && !b.isPinned) return -1;
+      if (!a.isPinned && b.isPinned) return 1;
+      return 0;
+    });
 
   const editForm = useForm({
     defaultValues: {
@@ -616,6 +621,18 @@ function DealDetailView({ dealId }: { dealId: number }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/deals"] });
       toast({ title: "Owner assigned" });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const pinActivityMutation = useMutation({
+    mutationFn: async (activityId: number) => {
+      await apiRequest("PATCH", `/api/activities/${activityId}/pin`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/activities"] });
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -878,17 +895,38 @@ function DealDetailView({ dealId }: { dealId: number }) {
               {dealActivities.map((act) => {
                 const IconComp = ACTIVITY_ICONS[act.activityType] || StickyNote;
                 return (
-                  <div key={act.id} className="flex items-start gap-3 p-2 rounded-md" data-testid={`activity-item-${act.id}`}>
+                  <div
+                    key={act.id}
+                    className={`flex items-start gap-3 p-2 rounded-md ${act.isPinned ? "border border-muted-foreground/20" : ""}`}
+                    data-testid={`activity-item-${act.id}`}
+                  >
                     <div className="mt-0.5">
                       <IconComp className="h-4 w-4 text-muted-foreground" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium">{act.subject || act.activityType}</p>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {act.isPinned && (
+                          <Pin className="h-3 w-3 text-amber-500 flex-shrink-0" data-testid={`pin-indicator-${act.id}`} />
+                        )}
+                        <p className="text-sm font-medium">{act.subject || act.activityType}</p>
+                      </div>
                       {act.notes && <p className="text-xs text-muted-foreground truncate">{act.notes}</p>}
                     </div>
-                    <span className="text-xs text-muted-foreground flex-shrink-0">
-                      {new Date(act.createdAt).toLocaleDateString()}
-                    </span>
+                    <div className="flex items-center gap-1.5 flex-shrink-0">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => pinActivityMutation.mutate(act.id)}
+                        disabled={pinActivityMutation.isPending}
+                        className={`toggle-elevate ${act.isPinned ? "toggle-elevated" : ""}`}
+                        data-testid={`button-pin-activity-${act.id}`}
+                      >
+                        <Pin className="h-3.5 w-3.5" />
+                      </Button>
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(act.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
                   </div>
                 );
               })}

@@ -15,6 +15,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Plus,
   Power,
@@ -35,11 +37,16 @@ import {
   DollarSign,
   Bell,
   UserCheck,
+  GitBranch,
+  Database,
+  CornerDownRight,
 } from "lucide-react";
 
 const AGENT_TYPES = ["property_change", "lifecycle_change", "deal_stage_change", "manual"] as const;
 const ACTION_TYPES = ["set_property", "create_task", "create_deal", "assign_owner", "send_notification"] as const;
 const ENTITY_TYPES = ["contact", "company", "deal"] as const;
+const BRANCH_TYPES = ["if_then", "if_else", "always"] as const;
+const TRIGGER_OPERATORS = ["equals", "contains", "changed_to", "changed_from"] as const;
 
 const createWorkflowSchema = z.object({
   agentName: z.string().min(1, "Name is required"),
@@ -58,12 +65,26 @@ const createActionSchema = z.object({
   configStage: z.string().optional(),
   configOwnerId: z.string().optional(),
   configMessage: z.string().optional(),
+  parentActionId: z.string().optional(),
+  branchType: z.string().optional(),
+  branchConditionKey: z.string().optional(),
+  branchConditionOperator: z.string().optional(),
+  branchConditionValue: z.string().optional(),
 });
 
 const createTriggerSchema = z.object({
   triggerName: z.string().min(1, "Trigger name is required"),
   triggerSource: z.string().optional(),
   triggerCondition: z.string().optional(),
+});
+
+const createDataTriggerSchema = z.object({
+  triggerName: z.string().min(1, "Trigger name is required"),
+  triggerEntityType: z.string().min(1, "Entity type is required"),
+  triggerField: z.string().min(1, "Field is required"),
+  triggerOperator: z.string().min(1, "Operator is required"),
+  triggerNewValue: z.string().optional(),
+  isEnabled: z.boolean().default(true),
 });
 
 const executeSchema = z.object({
@@ -126,16 +147,89 @@ function buildActionConfig(values: z.infer<typeof createActionSchema>) {
   return config;
 }
 
+function buildBranchTree(actions: AgentAction[]): Map<number | null, AgentAction[]> {
+  const tree = new Map<number | null, AgentAction[]>();
+  for (const action of actions) {
+    const parentId = action.parentActionId ?? null;
+    if (!tree.has(parentId)) tree.set(parentId, []);
+    tree.get(parentId)!.push(action);
+  }
+  return tree;
+}
+
+function ActionTreeNode({
+  action,
+  tree,
+  depth,
+}: {
+  action: AgentAction;
+  tree: Map<number | null, AgentAction[]>;
+  depth: number;
+}) {
+  const children = tree.get(action.id) || [];
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-start gap-2" style={{ paddingLeft: `${depth * 24}px` }}>
+        {depth > 0 && (
+          <CornerDownRight className="w-4 h-4 text-muted-foreground mt-3 shrink-0" />
+        )}
+        <Card className="flex-1" data-testid={`card-action-${action.id}`}>
+          <CardContent className="py-3 px-4 flex items-center gap-3 flex-wrap">
+            <div className={`p-1.5 rounded-md ${actionTypeColor(action.actionType)}`}>
+              {actionTypeIcon(action.actionType)}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="font-medium text-sm" data-testid={`text-action-name-${action.id}`}>
+                {action.actionName}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {formatType(action.actionType)}
+              </p>
+            </div>
+            {action.branchType && (
+              <Badge variant="outline" className="text-xs" data-testid={`badge-branch-type-${action.id}`}>
+                <GitBranch className="w-3 h-3 mr-1" />
+                {formatType(action.branchType)}
+              </Badge>
+            )}
+            {action.branchCondition && Object.keys(action.branchCondition).length > 0 && (
+              <Badge variant="outline" className="text-xs" data-testid={`badge-branch-condition-${action.id}`}>
+                {(action.branchCondition as any).key || "condition"}
+              </Badge>
+            )}
+            <Badge
+              variant={action.status === "completed" ? "default" : "secondary"}
+              data-testid={`badge-action-status-${action.id}`}
+            >
+              {action.status}
+            </Badge>
+          </CardContent>
+        </Card>
+      </div>
+      {children.length > 0 && (
+        <div className="flex flex-col gap-2">
+          {children.map((child) => (
+            <ActionTreeNode key={child.id} action={child} tree={tree} depth={depth + 1} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function WorkflowsPage() {
   const { toast } = useToast();
   const [showCreate, setShowCreate] = useState(false);
   const [selectedWorkflowId, setSelectedWorkflowId] = useState<number | null>(null);
   const [showAddAction, setShowAddAction] = useState(false);
   const [showAddTrigger, setShowAddTrigger] = useState(false);
+  const [showAddDataTrigger, setShowAddDataTrigger] = useState(false);
   const [showExecute, setShowExecute] = useState<number | null>(null);
   const [showEnroll, setShowEnroll] = useState<number | null>(null);
   const [executeResults, setExecuteResults] = useState<any[] | null>(null);
   const [showAuditLog, setShowAuditLog] = useState(false);
+  const [detailTab, setDetailTab] = useState("actions");
 
   const { data: workflows, isLoading } = useQuery<AgentWorkflow[]>({
     queryKey: ["/api/agent-workflows"],
@@ -171,12 +265,19 @@ export default function WorkflowsPage() {
       configSubject: "", configNotes: "",
       configTitle: "", configStage: "",
       configOwnerId: "", configMessage: "",
+      parentActionId: "", branchType: "",
+      branchConditionKey: "", branchConditionOperator: "", branchConditionValue: "",
     },
   });
 
   const triggerForm = useForm<z.infer<typeof createTriggerSchema>>({
     resolver: zodResolver(createTriggerSchema),
     defaultValues: { triggerName: "", triggerSource: "", triggerCondition: "" },
+  });
+
+  const dataTriggerForm = useForm<z.infer<typeof createDataTriggerSchema>>({
+    resolver: zodResolver(createDataTriggerSchema),
+    defaultValues: { triggerName: "", triggerEntityType: "", triggerField: "", triggerOperator: "", triggerNewValue: "", isEnabled: true },
   });
 
   const executeForm = useForm<z.infer<typeof executeSchema>>({
@@ -230,13 +331,23 @@ export default function WorkflowsPage() {
   const addActionMutation = useMutation({
     mutationFn: async (values: z.infer<typeof createActionSchema>) => {
       const actionConfig = buildActionConfig(values);
-      await apiRequest("POST", "/api/agent-actions", {
+      const body: Record<string, unknown> = {
         actionName: values.actionName,
         actionType: values.actionType,
         workflowId: selectedWorkflowId,
         actionConfig,
         resultJson: actionConfig,
-      });
+      };
+      if (values.parentActionId) body.parentActionId = Number(values.parentActionId);
+      if (values.branchType) body.branchType = values.branchType;
+      if (values.branchConditionKey) {
+        body.branchCondition = {
+          key: values.branchConditionKey,
+          operator: values.branchConditionOperator || "equals",
+          value: values.branchConditionValue || "",
+        };
+      }
+      await apiRequest("POST", "/api/agent-actions", body);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/agent-actions", `workflowId=${selectedWorkflowId}`] });
@@ -256,6 +367,27 @@ export default function WorkflowsPage() {
       setShowAddTrigger(false);
       triggerForm.reset();
       toast({ title: "Trigger added" });
+    },
+    onError: (err: Error) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const addDataTriggerMutation = useMutation({
+    mutationFn: async (values: z.infer<typeof createDataTriggerSchema>) => {
+      await apiRequest("POST", "/api/agent-triggers", {
+        triggerName: values.triggerName,
+        triggerEntityType: values.triggerEntityType,
+        triggerField: values.triggerField,
+        triggerOperator: values.triggerOperator,
+        triggerNewValue: values.triggerNewValue || "",
+        isEnabled: values.isEnabled,
+        workflowId: selectedWorkflowId,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/agent-triggers", `workflowId=${selectedWorkflowId}`] });
+      setShowAddDataTrigger(false);
+      dataTriggerForm.reset({ triggerName: "", triggerEntityType: "", triggerField: "", triggerOperator: "", triggerNewValue: "", isEnabled: true });
+      toast({ title: "Data trigger added" });
     },
     onError: (err: Error) => toast({ title: "Error", description: err.message, variant: "destructive" }),
   });
@@ -298,6 +430,12 @@ export default function WorkflowsPage() {
     return nv && (nv as any).workflowId === selectedWorkflowId;
   }) || [];
 
+  const branchTree = actions ? buildBranchTree(actions) : new Map();
+  const rootActions = branchTree.get(null) || [];
+
+  const dataTriggers = (triggers || []).filter(t => t.triggerEntityType || t.triggerField);
+  const basicTriggers = (triggers || []).filter(t => !t.triggerEntityType && !t.triggerField);
+
   if (selectedWorkflow) {
     return (
       <div className="p-6 space-y-6 max-w-4xl mx-auto">
@@ -305,7 +443,7 @@ export default function WorkflowsPage() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setSelectedWorkflowId(null)}
+            onClick={() => { setSelectedWorkflowId(null); setDetailTab("actions"); }}
             data-testid="button-back-workflows"
           >
             <ChevronLeft />
@@ -363,76 +501,42 @@ export default function WorkflowsPage() {
           </Button>
         </div>
 
-        <div className="flex flex-col items-center gap-3">
-          <Card className="w-full border-2 border-dashed border-primary/30">
-            <CardHeader className="flex flex-row items-center gap-2 pb-2">
-              <Zap className="w-5 h-5 text-amber-500" />
-              <CardTitle className="text-base">Trigger</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-1">
-                <p className="text-sm">
-                  <span className="text-muted-foreground">Type: </span>
-                  <span data-testid="text-trigger-type">{formatType(selectedWorkflow.agentType)}</span>
-                </p>
-                <p className="text-sm">
-                  <span className="text-muted-foreground">Trigger: </span>
-                  <span data-testid="text-trigger-value">{selectedWorkflow.triggerType || "—"}</span>
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          {triggersLoading ? (
-            <Skeleton className="h-20 w-full" />
-          ) : triggers && triggers.length > 0 ? (
-            <div className="w-full space-y-2">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <h3 className="text-sm font-medium text-muted-foreground">Additional Triggers</h3>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowAddTrigger(true)}
-                  data-testid="button-add-trigger"
-                >
-                  <Plus className="w-4 h-4 mr-1" /> Trigger
-                </Button>
-              </div>
-              {triggers.map((t) => (
-                <Card key={t.id} className="w-full" data-testid={`card-trigger-${t.id}`}>
-                  <CardContent className="py-3 px-4 flex items-center gap-2 flex-wrap">
-                    <Zap className="w-4 h-4 text-amber-500" />
-                    <span className="font-medium text-sm" data-testid={`text-trigger-name-${t.id}`}>
-                      {t.triggerName}
-                    </span>
-                    {t.triggerSource && (
-                      <Badge variant="outline" className="text-xs">
-                        {t.triggerSource}
-                      </Badge>
-                    )}
-                    {t.triggerCondition && (
-                      <span className="text-xs text-muted-foreground">{t.triggerCondition}</span>
-                    )}
-                  </CardContent>
-                </Card>
-              ))}
+        <Card className="w-full border-2 border-dashed border-primary/30">
+          <CardHeader className="flex flex-row items-center gap-2 pb-2">
+            <Zap className="w-5 h-5 text-amber-500" />
+            <CardTitle className="text-base">Trigger</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-1">
+              <p className="text-sm">
+                <span className="text-muted-foreground">Type: </span>
+                <span data-testid="text-trigger-type">{formatType(selectedWorkflow.agentType)}</span>
+              </p>
+              <p className="text-sm">
+                <span className="text-muted-foreground">Trigger: </span>
+                <span data-testid="text-trigger-value">{selectedWorkflow.triggerType || "\u2014"}</span>
+              </p>
             </div>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowAddTrigger(true)}
-              data-testid="button-add-trigger"
-            >
-              <Plus className="w-4 h-4 mr-1" /> Add Trigger
-            </Button>
-          )}
+          </CardContent>
+        </Card>
 
-          <div className="flex flex-col items-center">
-            <ArrowDown className="w-5 h-5 text-muted-foreground" />
-          </div>
+        <Tabs value={detailTab} onValueChange={setDetailTab}>
+          <TabsList data-testid="tabs-workflow-detail">
+            <TabsTrigger value="actions" data-testid="tab-actions">
+              <Play className="w-4 h-4 mr-1" /> Actions
+            </TabsTrigger>
+            <TabsTrigger value="triggers" data-testid="tab-triggers">
+              <Zap className="w-4 h-4 mr-1" /> Triggers
+            </TabsTrigger>
+            <TabsTrigger value="data-triggers" data-testid="tab-data-triggers">
+              <Database className="w-4 h-4 mr-1" /> Data Triggers
+            </TabsTrigger>
+            <TabsTrigger value="history" data-testid="tab-history">
+              <History className="w-4 h-4 mr-1" /> History
+            </TabsTrigger>
+          </TabsList>
 
-          <div className="w-full space-y-2">
+          <TabsContent value="actions" className="space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <h3 className="text-sm font-medium text-muted-foreground">Actions</h3>
               <Button
@@ -451,32 +555,14 @@ export default function WorkflowsPage() {
                 <Skeleton className="h-16 w-full" />
               </>
             ) : actions && actions.length > 0 ? (
-              actions.map((action, idx) => (
-                <div key={action.id} className="flex flex-col items-center gap-2">
-                  {idx > 0 && <ArrowDown className="w-4 h-4 text-muted-foreground" />}
-                  <Card className="w-full" data-testid={`card-action-${action.id}`}>
-                    <CardContent className="py-3 px-4 flex items-center gap-3 flex-wrap">
-                      <div className={`p-1.5 rounded-md ${actionTypeColor(action.actionType)}`}>
-                        {actionTypeIcon(action.actionType)}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm" data-testid={`text-action-name-${action.id}`}>
-                          {action.actionName}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatType(action.actionType)}
-                        </p>
-                      </div>
-                      <Badge
-                        variant={action.status === "completed" ? "default" : "secondary"}
-                        data-testid={`badge-action-status-${action.id}`}
-                      >
-                        {action.status}
-                      </Badge>
-                    </CardContent>
-                  </Card>
-                </div>
-              ))
+              <div className="space-y-2">
+                {rootActions.map((action: AgentAction) => (
+                  <ActionTreeNode key={action.id} action={action} tree={branchTree} depth={0} />
+                ))}
+                {actions.filter((a: AgentAction) => a.parentActionId && !actions.some((p: AgentAction) => p.id === a.parentActionId)).map((action: AgentAction) => (
+                  <ActionTreeNode key={action.id} action={action} tree={branchTree} depth={0} />
+                ))}
+              </div>
             ) : (
               <Card className="w-full border-dashed">
                 <CardContent className="py-6 flex flex-col items-center text-muted-foreground text-sm">
@@ -485,81 +571,182 @@ export default function WorkflowsPage() {
                 </CardContent>
               </Card>
             )}
-          </div>
-        </div>
+          </TabsContent>
 
-        <div className="w-full space-y-2">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-              <History className="w-4 h-4" /> Execution History
-            </h3>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowAuditLog(!showAuditLog)}
-              data-testid="button-toggle-audit-log"
-            >
-              {showAuditLog ? "Hide" : "Show"} Logs
-            </Button>
-          </div>
-          {showAuditLog && (
-            auditLogsLoading ? (
-              <Skeleton className="h-24 w-full" />
-            ) : workflowAuditLogs.length > 0 ? (
-              <div className="space-y-2" data-testid="container-audit-logs">
-                {workflowAuditLogs.slice(0, 20).map((log) => {
-                  const nv = log.newValue as Record<string, unknown> | null;
-                  return (
-                    <Card key={log.id} data-testid={`card-audit-log-${log.id}`}>
-                      <CardContent className="py-3 px-4 flex items-center gap-3 flex-wrap">
-                        {log.action === "workflow_execution" ? (
-                          <CheckCircle className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0" />
-                        ) : (
-                          <UserPlus className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium" data-testid={`text-audit-action-${log.id}`}>
-                            {formatType(log.action)}
-                          </p>
-                          <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
-                            {typeof nv?.actionType === "string" && (
-                              <span data-testid={`text-audit-action-type-${log.id}`}>
-                                {formatType(nv.actionType)}
-                              </span>
-                            )}
-                            {log.entityType && (
-                              <Badge variant="outline" className="text-xs">
-                                {log.entityType}:{log.entityId}
-                              </Badge>
-                            )}
-                            <span data-testid={`text-audit-timestamp-${log.id}`}>
-                              {new Date(log.createdAt).toLocaleString()}
-                            </span>
-                          </div>
-                          {nv?.result != null && (
-                            <p className="text-xs text-muted-foreground mt-1" data-testid={`text-audit-result-${log.id}`}>
-                              Result: {JSON.stringify((nv.result as Record<string, unknown>)?.status ?? nv.result)}
-                            </p>
-                          )}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
+          <TabsContent value="triggers" className="space-y-4">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <h3 className="text-sm font-medium text-muted-foreground">Additional Triggers</h3>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowAddTrigger(true)}
+                data-testid="button-add-trigger"
+              >
+                <Plus className="w-4 h-4 mr-1" /> Trigger
+              </Button>
+            </div>
+
+            {triggersLoading ? (
+              <Skeleton className="h-20 w-full" />
+            ) : basicTriggers.length > 0 ? (
+              <div className="space-y-2">
+                {basicTriggers.map((t) => (
+                  <Card key={t.id} className="w-full" data-testid={`card-trigger-${t.id}`}>
+                    <CardContent className="py-3 px-4 flex items-center gap-2 flex-wrap">
+                      <Zap className="w-4 h-4 text-amber-500" />
+                      <span className="font-medium text-sm" data-testid={`text-trigger-name-${t.id}`}>
+                        {t.triggerName}
+                      </span>
+                      {t.triggerSource && (
+                        <Badge variant="outline" className="text-xs">
+                          {t.triggerSource}
+                        </Badge>
+                      )}
+                      {t.triggerCondition && (
+                        <span className="text-xs text-muted-foreground">{t.triggerCondition}</span>
+                      )}
+                    </CardContent>
+                  </Card>
+                ))}
               </div>
             ) : (
               <Card className="w-full border-dashed">
                 <CardContent className="py-6 flex flex-col items-center text-muted-foreground text-sm">
-                  <History className="w-6 h-6 mb-2 opacity-50" />
-                  No execution history yet.
+                  <Zap className="w-6 h-6 mb-2 opacity-50" />
+                  No additional triggers. Add one to extend workflow activation.
                 </CardContent>
               </Card>
-            )
-          )}
-        </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="data-triggers" className="space-y-4">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <h3 className="text-sm font-medium text-muted-foreground">Data Triggers</h3>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  dataTriggerForm.reset({ triggerName: "", triggerEntityType: "", triggerField: "", triggerOperator: "", triggerNewValue: "", isEnabled: true });
+                  setShowAddDataTrigger(true);
+                }}
+                data-testid="button-add-data-trigger"
+              >
+                <Plus className="w-4 h-4 mr-1" /> Data Trigger
+              </Button>
+            </div>
+
+            {triggersLoading ? (
+              <Skeleton className="h-20 w-full" />
+            ) : dataTriggers.length > 0 ? (
+              <div className="space-y-2">
+                {dataTriggers.map((t) => (
+                  <Card key={t.id} className="w-full" data-testid={`card-data-trigger-${t.id}`}>
+                    <CardContent className="py-3 px-4 flex items-center gap-3 flex-wrap">
+                      <Database className="w-4 h-4 text-blue-500" />
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-sm" data-testid={`text-data-trigger-name-${t.id}`}>
+                          {t.triggerName}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {t.triggerEntityType && <span>{t.triggerEntityType}.</span>}
+                          {t.triggerField && <span>{t.triggerField} </span>}
+                          {t.triggerOperator && <span>{formatType(t.triggerOperator)} </span>}
+                          {t.triggerNewValue && <span>"{t.triggerNewValue}"</span>}
+                        </p>
+                      </div>
+                      <Badge
+                        variant={t.isEnabled ? "default" : "secondary"}
+                        data-testid={`badge-data-trigger-status-${t.id}`}
+                      >
+                        {t.isEnabled ? "Enabled" : "Disabled"}
+                      </Badge>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <Card className="w-full border-dashed">
+                <CardContent className="py-6 flex flex-col items-center text-muted-foreground text-sm">
+                  <Database className="w-6 h-6 mb-2 opacity-50" />
+                  No data triggers yet. Create one to react to data changes.
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
+
+          <TabsContent value="history" className="space-y-4">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-1">
+                <History className="w-4 h-4" /> Execution History
+              </h3>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowAuditLog(!showAuditLog)}
+                data-testid="button-toggle-audit-log"
+              >
+                {showAuditLog ? "Hide" : "Load"} Logs
+              </Button>
+            </div>
+            {showAuditLog && (
+              auditLogsLoading ? (
+                <Skeleton className="h-24 w-full" />
+              ) : workflowAuditLogs.length > 0 ? (
+                <div className="space-y-2" data-testid="container-audit-logs">
+                  {workflowAuditLogs.slice(0, 20).map((log) => {
+                    const nv = log.newValue as Record<string, unknown> | null;
+                    return (
+                      <Card key={log.id} data-testid={`card-audit-log-${log.id}`}>
+                        <CardContent className="py-3 px-4 flex items-center gap-3 flex-wrap">
+                          {log.action === "workflow_execution" ? (
+                            <CheckCircle className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0" />
+                          ) : (
+                            <UserPlus className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium" data-testid={`text-audit-action-${log.id}`}>
+                              {formatType(log.action)}
+                            </p>
+                            <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
+                              {typeof nv?.actionType === "string" && (
+                                <span data-testid={`text-audit-action-type-${log.id}`}>
+                                  {formatType(nv.actionType)}
+                                </span>
+                              )}
+                              {log.entityType && (
+                                <Badge variant="outline" className="text-xs">
+                                  {log.entityType}:{log.entityId}
+                                </Badge>
+                              )}
+                              <span data-testid={`text-audit-timestamp-${log.id}`}>
+                                {new Date(log.createdAt).toLocaleString()}
+                              </span>
+                            </div>
+                            {nv?.result != null && (
+                              <p className="text-xs text-muted-foreground mt-1" data-testid={`text-audit-result-${log.id}`}>
+                                Result: {JSON.stringify((nv.result as Record<string, unknown>)?.status ?? nv.result)}
+                              </p>
+                            )}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              ) : (
+                <Card className="w-full border-dashed">
+                  <CardContent className="py-6 flex flex-col items-center text-muted-foreground text-sm">
+                    <History className="w-6 h-6 mb-2 opacity-50" />
+                    No execution history yet.
+                  </CardContent>
+                </Card>
+              )
+            )}
+          </TabsContent>
+        </Tabs>
 
         <Dialog open={showAddAction} onOpenChange={setShowAddAction}>
-          <DialogContent>
+          <DialogContent className="max-h-[85vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Add Action</DialogTitle>
             </DialogHeader>
@@ -718,6 +905,106 @@ export default function WorkflowsPage() {
                   />
                 )}
 
+                <div className="border-t pt-4 space-y-4">
+                  <h4 className="text-sm font-medium flex items-center gap-2">
+                    <GitBranch className="w-4 h-4" /> Branching (Optional)
+                  </h4>
+                  <FormField
+                    control={actionForm.control}
+                    name="parentActionId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Parent Action</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value || ""}>
+                          <FormControl>
+                            <SelectTrigger data-testid="select-parent-action">
+                              <SelectValue placeholder="None (root action)" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="none">None (root action)</SelectItem>
+                            {(actions || []).map((a) => (
+                              <SelectItem key={a.id} value={String(a.id)} data-testid={`option-parent-action-${a.id}`}>
+                                {a.actionName}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={actionForm.control}
+                    name="branchType"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Branch Type</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value || ""}>
+                          <FormControl>
+                            <SelectTrigger data-testid="select-branch-type">
+                              <SelectValue placeholder="None" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="none">None</SelectItem>
+                            {BRANCH_TYPES.map((bt) => (
+                              <SelectItem key={bt} value={bt} data-testid={`option-branch-type-${bt}`}>
+                                {formatType(bt)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={actionForm.control}
+                    name="branchConditionKey"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Condition Key</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="e.g. lifecycleStage" data-testid="input-branch-condition-key" />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={actionForm.control}
+                    name="branchConditionOperator"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Condition Operator</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value || ""}>
+                          <FormControl>
+                            <SelectTrigger data-testid="select-branch-condition-operator">
+                              <SelectValue placeholder="Select operator" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="equals">Equals</SelectItem>
+                            <SelectItem value="contains">Contains</SelectItem>
+                            <SelectItem value="not_equals">Not Equals</SelectItem>
+                            <SelectItem value="greater_than">Greater Than</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={actionForm.control}
+                    name="branchConditionValue"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Condition Value</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="e.g. customer" data-testid="input-branch-condition-value" />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
                 <DialogFooter>
                   <Button type="submit" disabled={addActionMutation.isPending} data-testid="button-submit-action">
                     {addActionMutation.isPending ? "Adding..." : "Add Action"}
@@ -774,6 +1061,121 @@ export default function WorkflowsPage() {
                 <DialogFooter>
                   <Button type="submit" disabled={addTriggerMutation.isPending} data-testid="button-submit-trigger">
                     {addTriggerMutation.isPending ? "Adding..." : "Add Trigger"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={showAddDataTrigger} onOpenChange={setShowAddDataTrigger}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add Data Trigger</DialogTitle>
+            </DialogHeader>
+            <Form {...dataTriggerForm}>
+              <form onSubmit={dataTriggerForm.handleSubmit((v) => addDataTriggerMutation.mutate(v))} className="space-y-4">
+                <FormField
+                  control={dataTriggerForm.control}
+                  name="triggerName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Trigger Name</FormLabel>
+                      <FormControl>
+                        <Input {...field} data-testid="input-data-trigger-name" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={dataTriggerForm.control}
+                  name="triggerEntityType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Entity Type</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger data-testid="select-data-trigger-entity-type">
+                            <SelectValue placeholder="Select entity type" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {ENTITY_TYPES.map((t) => (
+                            <SelectItem key={t} value={t} data-testid={`option-data-trigger-entity-${t}`}>
+                              {formatType(t)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={dataTriggerForm.control}
+                  name="triggerField"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Field</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="e.g. lifecycleStage" data-testid="input-data-trigger-field" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={dataTriggerForm.control}
+                  name="triggerOperator"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Operator</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger data-testid="select-data-trigger-operator">
+                            <SelectValue placeholder="Select operator" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {TRIGGER_OPERATORS.map((op) => (
+                            <SelectItem key={op} value={op} data-testid={`option-data-trigger-operator-${op}`}>
+                              {formatType(op)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={dataTriggerForm.control}
+                  name="triggerNewValue"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Value</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="e.g. customer" data-testid="input-data-trigger-value" />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={dataTriggerForm.control}
+                  name="isEnabled"
+                  render={({ field }) => (
+                    <FormItem className="flex items-center gap-3">
+                      <FormLabel className="!mt-0">Enabled</FormLabel>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          data-testid="switch-data-trigger-enabled"
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <DialogFooter>
+                  <Button type="submit" disabled={addDataTriggerMutation.isPending} data-testid="button-submit-data-trigger">
+                    {addDataTriggerMutation.isPending ? "Adding..." : "Add Data Trigger"}
                   </Button>
                 </DialogFooter>
               </form>

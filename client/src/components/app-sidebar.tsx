@@ -22,6 +22,9 @@ import {
   TrendingUp,
   Target,
   ListTodo,
+  CheckSquare,
+  List,
+  BarChart3,
 } from "lucide-react";
 import {
   Sidebar,
@@ -47,6 +50,8 @@ const salesItems = [
   { title: "Contacts", url: "/crm/contacts", icon: Users },
   { title: "Deals", url: "/crm/deals", icon: Handshake },
   { title: "Activities", url: "/crm/activities", icon: CalendarDays },
+  { title: "Tasks", url: "/crm/tasks", icon: CheckSquare },
+  { title: "Lists", url: "/crm/lists", icon: List },
   { title: "Pipelines", url: "/crm/pipelines", icon: GitBranch },
   { title: "Quotes", url: "/crm/quotes", icon: Receipt },
   { title: "Products", url: "/crm/products", icon: Package },
@@ -60,6 +65,10 @@ const marketingItems = [
   { title: "Segments", url: "/crm/segments", icon: Filter },
   { title: "Workflows", url: "/crm/workflows", icon: Workflow },
   { title: "Lead Scoring", url: "/crm/lead-scoring", icon: Target },
+];
+
+const analyticsItems = [
+  { title: "Dashboard", url: "/crm/analytics", icon: BarChart3 },
 ];
 
 const serviceItems = [
@@ -131,6 +140,15 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {renderItems(marketingItems)}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Analytics</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {renderItems(analyticsItems)}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

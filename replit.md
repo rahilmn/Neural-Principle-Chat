@@ -15,7 +15,8 @@ Preferred communication style: Simple, everyday language.
 -   **UI/UX**: Shadcn/ui (Radix UI, Tailwind CSS), dark-mode-first design.
 -   **State Management**: TanStack Query v5.
 -   **Core Pages**: Workbench (AI query, 3D graph viz), Graph Explorer, Ontology Reference, RSS News Feed, Settings.
--   **CRM Pages**: HubSpot-style interfaces for Sales (Companies, Contacts, Deals, Activities, Pipelines, Quotes, Products, Forecasting), Marketing (Campaigns, Sequences, Templates, Segments, Workflows, Lead Scoring), and Service (Support Tickets, Customer Health).
+-   **CRM Pages**: HubSpot-style interfaces for Sales (Companies, Contacts, Deals, Activities, Tasks, Lists, Pipelines, Quotes, Products, Forecasting), Marketing (Campaigns, Sequences, Templates, Segments, Workflows, Lead Scoring), Analytics (Dashboard), and Service (Support Tickets, Customer Health).
+-   **Apollo.io Pages**: Task Inbox (/crm/tasks), Contact Lists (/crm/lists), Analytics Dashboard (/crm/analytics).
 -   **UI Layout**: Features a sidebar, header, and main content area. Workbench has chat/mode on the left and graph canvas/details on the right. CRM pages maintain a consistent layout with search, card lists, and dialogs, supporting detail views, Kanban boards, and visual workflow builders.
 -   **3D Graph Visualization**: `GraphCanvas3D` uses Three.js, `react-three-fiber`, `drei` with VIBGYOR coloring.
 
@@ -25,41 +26,20 @@ Preferred communication style: Simple, everyday language.
 -   **Real-time**: Server-Sent Events (SSE) for chat responses.
 
 ### Data Layer
--   **Database Schema**: Five-tier architecture with 109 tables using PostgreSQL.
+-   **Database Schema**: Five-tier architecture with 114+ tables using PostgreSQL.
     -   **Tier 1 (System Reference)**: 8 tables including `sysBrands`, `sysProducts`, `sysChannels`, `sysComplianceJurisdictions`, `sysLifecycleStages`, `sysDealStages`, `sysEventTypes`, `sysSourceSystems`.
     -   **Tier 2 (Tenant Core)**: Enriched `companies`, `contacts`, `deals`, `campaigns`, `engagementEvents`, `activities`, `consentRecords`.
-    -   **Tier 3 (Tenant Variable)**: Approximately 60 tables covering Campaign & Segmentation, Extended Business, and Domain Extensions.
+    -   **Tier 3 (Tenant Variable)**: Approximately 65+ tables covering Campaign & Segmentation, Extended Business, Domain Extensions, and Apollo.io features.
     -   **Tier 4 (Access & Auth)**: 8 tables for roles, permissions, API keys, and auditing.
     -   **Tier 5 (Cache & Performance)**: 12 tables for various cached metrics and ETL processes.
+    -   **Apollo.io Tables**: `savedSearches`, `contactLists`, `contactListMembers`, `emailMessages`, `callRecords`.
 
-### CRM Integration
+### CRM Integration (HubSpot Features)
 -   Full CRUD operations for all CRM entities.
 -   Automatic graph node creation linked via `graphNodeIri`.
 -   Multi-source tracking for Onesource, Snowkap, Procure brands.
 -   Supports data import/export, bulk actions, duplicate detection, merging, and owner assignment for CRM entities.
 -   Includes endpoints for lifecycle promotion, deal stage history, and workflow execution.
-
-### RSS News Feed System
--   User-managed RSS feed fetching, auto-ingestion, and deduplication.
--   Automatic processing via a ReACT ingestion agent and CRM company auto-creation.
--   AI Summary Enrichment using GPT-4.1 web search for articles lacking summaries.
--   Periodic fetching every 60 minutes.
-
-### Statement Versioning & Contradiction Resolution
--   `statements` table for versioned facts with temporal bounds and bi-temporal tracking.
--   Confidence scoring, source provenance, and 5-strategy contradiction resolution.
--   Temporal reasoning engine utilizing Allen's 13 interval relations and 5 decay profiles.
-
-### Graph & Ontology Model
--   OWL-inspired 6-layer architecture with 150+ node types and 130+ ontology predicates.
--   VIBGYOR color mapping for 3D graph visualization.
--   AI-powered `parse` endpoint for 6-layer extraction.
--   Chat endpoint uses layer-aware traversal.
--   CRM OWL types: DealStageHistoryRecord, DedupCandidate, CsvImportJob, BulkEditJob, OwnerAssignment.
--   CRM predicates: primaryContactOf, hasContactRole, autoAssociatedWith, stageChangedFrom, stageChangedTo, importedFrom, duplicateOf, assignedTo, ownedBy.
-
-### CRM Integration
--   Full CRUD operations for all CRM entities (Companies, Contacts, Deals).
 -   CSV import/export with deduplication (contacts by email, companies by domain).
 -   Bulk edit/delete operations across entities.
 -   Duplicate detection scanning with merge/dismiss resolution UI.
@@ -73,6 +53,41 @@ Preferred communication style: Simple, everyday language.
 -   Inline activity logging (Call, Email, Meeting, Task, Note) from entity detail views.
 -   All operations create graph nodes/edges for OWL ontology integration.
 
+### Apollo.io Features
+-   **Advanced Search & Filters**: Contacts page filters (persona, title, department, lifecycle, score range, industry, size, region, date range, has email, source). Companies page filters (industry, employee count range, revenue range, status, region, country, founded year, has domain). Filter badge count, clear all, expandable "More Filters".
+-   **Saved Searches**: Save/load filter configurations per entity type. CRUD at `/api/saved-searches`. Graph nodes created with `SavedSearch` OWL type.
+-   **Contact Lists**: Static/dynamic list management. CRUD at `/api/contact-lists`, member management at `/api/contact-lists/:id/members`. Graph nodes created with `ContactList` OWL type.
+-   **Account Scoring & AI Qualification**: Score companies based on firmographics (`POST /api/companies/:id/score`). AI qualification via GPT-4.1 (`POST /api/companies/:id/qualify`). Score badge, factors breakdown, qualification status/reasoning display.
+-   **Enhanced Sequences**: Multi-channel step types (auto_email, manual_email, call, task, linkedin, wait). A/B variant steps with `variantLabel`/`isControl`. Analytics tab with funnel stats. Batch enrollment via `POST /api/campaigns/:id/enroll-batch`.
+-   **Email Tracking & Compose**: `emailMessages` table with full lifecycle (draft/sent/opened/clicked/replied/bounced). Compose dialog from contact/company detail. Timeline with status icons. Endpoints: `POST /api/emails/send`, tracking at `/api/emails/:id/track-open|click`.
+-   **Call Management**: `callRecords` table with direction, outcome, duration, notes, recording URL. Log call dialog from contact detail. Call analytics at `GET /api/calls/analytics`. Graph edges created for calledContact.
+-   **Task Queue & Inbox**: Dedicated task page at `/crm/tasks` with filter tabs (All/Pending/Overdue/Completed). Complete/reschedule actions. Bulk complete. Tasks are activities with type=task.
+-   **Enhanced Notes**: Pin/unpin toggle on activities (`PATCH /api/activities/:id/pin`). Pinned notes shown at top of timeline with visual indicator.
+-   **AI Enrichment**: Enrich contacts (`POST /api/contacts/:id/enrich`) and companies (`POST /api/companies/:id/enrich`) using OpenAI web search. Bulk enrich up to 10 contacts.
+-   **Enhanced Workflows**: Branching with `parentActionId`, `branchType`, `branchCondition` on agent actions. Data triggers with `triggerField`, `triggerEntityType`, `triggerOperator`, `triggerNewValue` on agent triggers. Visual branching display with tree indentation.
+-   **Analytics Dashboard**: Page at `/crm/analytics` with tabs (Overview/Email Funnel/Call Funnel/Pipeline/Sequences/Leaderboard). Endpoints: `/api/analytics/email-funnel`, `/api/analytics/call-funnel`, `/api/analytics/activity-summary`, `/api/analytics/rep-leaderboard`, `/api/analytics/sequence-performance`, `/api/analytics/pipeline-summary`.
+
+### RSS News Feed System
+-   User-managed RSS feed fetching, auto-ingestion, and deduplication.
+-   Automatic processing via a ReACT ingestion agent and CRM company auto-creation.
+-   AI Summary Enrichment using GPT-4.1 web search for articles lacking summaries.
+-   Periodic fetching every 60 minutes.
+
+### Statement Versioning & Contradiction Resolution
+-   `statements` table for versioned facts with temporal bounds and bi-temporal tracking.
+-   Confidence scoring, source provenance, and 5-strategy contradiction resolution.
+-   Temporal reasoning engine utilizing Allen's 13 interval relations and 5 decay profiles.
+
+### Graph & Ontology Model
+-   OWL-inspired 6-layer architecture with 160+ node types and 155+ ontology predicates.
+-   VIBGYOR color mapping for 3D graph visualization.
+-   AI-powered `parse` endpoint for 6-layer extraction.
+-   Chat endpoint uses layer-aware traversal.
+-   HubSpot OWL types: DealStageHistoryRecord, DedupCandidate, CsvImportJob, BulkEditJob, OwnerAssignment.
+-   Apollo.io OWL types: SavedSearch, ContactList, TaskQueue, EmailMessage, CallRecord, EnrichmentRecord, AccountQualification, SequenceVariant, WorkflowBranch, DataTrigger, AnalyticsDashboard, AnalyticsReport.
+-   Apollo.io predicates: hasSavedSearch, savedSearchMatches, belongsToList, hasListMember, qualifiedAs, hasAccountScore, hasVariant, testedAgainst, sentEmailTo, emailOpenedBy, emailClickedBy, calledContact, callOutcome, hasCallRecording, hasTaskAssignment, taskDueDate, taskCompleted, enrichedFrom, enrichmentSource, branchesTo, triggeredByFieldChange, measuresMetric, reportsOn.
+-   Domain groups: "Lead Database", "Email & Calling", "Enrichment" added alongside existing groups.
+
 ### OWL Ingestion Agent (ReACT Framework)
 -   Full ReACT (Reason + Act) cycle with 8 stages: Ontology Query, Entity Extraction & Disambiguation, Relationship Building, Data Property Extraction & Facet Validation, Statement Versioning & Contradiction Resolution, Temporal Reasoning & Signal Decay, SWRL Rule Evaluation & Inference, Database Write-Back.
 -   Features SSE events, 8 intelligence domains, 3-tier personalization context, and web search for entity enrichment.
@@ -80,7 +95,7 @@ Preferred communication style: Simple, everyday language.
 ### AI Integration
 -   **Provider**: OpenAI API.
 -   **Models**: GPT-4.1 for reasoning.
--   **Features**: Chat completions, text parsing, ingestion agent.
+-   **Features**: Chat completions, text parsing, ingestion agent, AI qualification, AI enrichment.
 -   **Web Search**: OpenAI Responses API with `web_search_preview` tool.
 
 ## External Dependencies

@@ -1,12 +1,13 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import type { Company, Contact, Deal, Activity, CacheDedupCandidate } from "@shared/schema";
+import type { Company, Contact, Deal, Activity, CacheDedupCandidate, SavedSearch } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -27,6 +28,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
@@ -57,6 +69,19 @@ import {
   ClipboardList,
   StickyNote,
   CheckCircle,
+  Filter,
+  ChevronDown,
+  ChevronUp,
+  Bookmark,
+  Star,
+  Zap,
+  Shield,
+  Pin,
+  PinOff,
+  Sparkles,
+  Loader2,
+  Target,
+  RefreshCw,
 } from "lucide-react";
 
 const companyFormSchema = z.object({
@@ -831,6 +856,18 @@ function ActivityTimeline({ companyId }: { companyId: number }) {
     },
   });
 
+  const pinMutation = useMutation({
+    mutationFn: async ({ id, isPinned }: { id: number; isPinned: boolean }) => {
+      await apiRequest("PATCH", `/api/activities/${id}/pin`, { isPinned });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/activities", { accountId: companyId }] });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Pin failed", description: err.message, variant: "destructive" });
+    },
+  });
+
   const activityTypes = [
     { type: "call", label: "Call", icon: Phone },
     { type: "email", label: "Email", icon: Mail },
@@ -847,6 +884,13 @@ function ActivityTimeline({ companyId }: { companyId: number }) {
     }
     return <CheckCircle className="h-3.5 w-3.5" />;
   };
+
+  const sortedActivities = useMemo(() => {
+    const sorted = activities.slice().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    const pinned = sorted.filter((a) => a.isPinned);
+    const unpinned = sorted.filter((a) => !a.isPinned);
+    return [...pinned, ...unpinned];
+  }, [activities]);
 
   return (
     <Card>
@@ -875,17 +919,41 @@ function ActivityTimeline({ companyId }: { companyId: number }) {
           <p className="text-sm text-muted-foreground" data-testid="text-no-activities">No activities yet</p>
         ) : (
           <div className="space-y-2">
-            {activities.slice().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map((activity) => (
-              <div key={activity.id} className="flex items-start gap-2 p-2 rounded-md text-sm" data-testid={`activity-${activity.id}`}>
+            {sortedActivities.map((activity) => (
+              <div
+                key={activity.id}
+                className={`flex items-start gap-2 p-2 rounded-md text-sm ${activity.isPinned ? "bg-muted/50" : ""}`}
+                data-testid={`activity-${activity.id}`}
+              >
                 <div className="mt-0.5 text-muted-foreground">{getActivityIcon(activity.activityType)}</div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium text-sm">{activity.subject || activity.activityType}</p>
+                  <div className="flex items-center gap-1 flex-wrap">
+                    <p className="font-medium text-sm">{activity.subject || activity.activityType}</p>
+                    {activity.isPinned && (
+                      <Badge variant="secondary" className="text-[10px]" data-testid={`badge-pinned-${activity.id}`}>
+                        <Pin className="h-2.5 w-2.5 mr-0.5" />
+                        Pinned
+                      </Badge>
+                    )}
+                  </div>
                   {activity.notes && <p className="text-xs text-muted-foreground mt-0.5">{activity.notes}</p>}
                   <p className="text-xs text-muted-foreground mt-0.5">
                     {new Date(activity.createdAt).toLocaleString()}
                   </p>
                 </div>
-                <Badge variant="outline" className="text-[10px] flex-shrink-0">{activity.activityType}</Badge>
+                <div className="flex items-center gap-1 flex-shrink-0">
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => pinMutation.mutate({ id: activity.id, isPinned: !activity.isPinned })}
+                    disabled={pinMutation.isPending}
+                    data-testid={`button-pin-activity-${activity.id}`}
+                    className="toggle-elevate"
+                  >
+                    {activity.isPinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+                  </Button>
+                  <Badge variant="outline" className="text-[10px]">{activity.activityType}</Badge>
+                </div>
               </div>
             ))}
           </div>
@@ -899,6 +967,8 @@ function CompanyDetailView({ companyId }: { companyId: number }) {
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const [editing, setEditing] = useState(false);
+  const [qualifyResult, setQualifyResult] = useState<{ status: string; reasoning: string; score: number } | null>(null);
+  const [enrichResult, setEnrichResult] = useState<{ enriched: boolean; fieldsUpdated?: string[]; message?: string } | null>(null);
 
   const { data: companies = [] } = useQuery<Company[]>({ queryKey: ["/api/companies"] });
   const { data: contacts = [] } = useQuery<Contact[]>({ queryKey: ["/api/contacts"] });
@@ -935,6 +1005,50 @@ function CompanyDetailView({ companyId }: { companyId: number }) {
     },
   });
 
+  const scoreMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", `/api/companies/${companyId}/score`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      toast({ title: "Account scored" });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Scoring failed", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const qualifyMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", `/api/companies/${companyId}/qualify`);
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      setQualifyResult({ status: data.qualificationStatus, reasoning: data.reasoning || "", score: data.accountScore || 0 });
+      toast({ title: "Qualification complete" });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Qualification failed", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const enrichMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", `/api/companies/${companyId}/enrich`);
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
+      setEnrichResult(data);
+      toast({ title: data.enriched ? "Company enriched" : "No new data found" });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Enrichment failed", description: err.message, variant: "destructive" });
+    },
+  });
+
   if (!company) {
     return (
       <div className="p-4 space-y-4">
@@ -958,13 +1072,57 @@ function CompanyDetailView({ companyId }: { companyId: number }) {
 
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
-          <h1 className="text-lg font-semibold" data-testid="text-company-detail-name">{company.name}</h1>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-lg font-semibold" data-testid="text-company-detail-name">{company.name}</h1>
+            {company.accountScore != null && (
+              <Badge variant="secondary" data-testid="badge-account-score">
+                <Star className="h-3 w-3 mr-0.5" />
+                Score: {company.accountScore}
+              </Badge>
+            )}
+            {company.qualificationStatus && (
+              <Badge
+                variant={company.qualificationStatus === "qualified" ? "default" : company.qualificationStatus === "unqualified" ? "destructive" : "outline"}
+                data-testid="badge-qualification-status"
+              >
+                <Shield className="h-3 w-3 mr-0.5" />
+                {company.qualificationStatus}
+              </Badge>
+            )}
+          </div>
           <div className="flex items-center gap-2 mt-1 flex-wrap">
             {company.industry && <Badge variant="secondary" data-testid="text-company-industry">{company.industry}</Badge>}
             {company.accountStatus && <Badge variant="outline" data-testid="text-company-status">{company.accountStatus}</Badge>}
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <Button
+            variant="outline"
+            onClick={() => scoreMutation.mutate()}
+            disabled={scoreMutation.isPending}
+            data-testid="button-score-company"
+          >
+            {scoreMutation.isPending ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Star className="h-4 w-4 mr-1" />}
+            Score
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => qualifyMutation.mutate()}
+            disabled={qualifyMutation.isPending}
+            data-testid="button-qualify-company"
+          >
+            {qualifyMutation.isPending ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Target className="h-4 w-4 mr-1" />}
+            Qualify
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => enrichMutation.mutate()}
+            disabled={enrichMutation.isPending}
+            data-testid="button-enrich-company"
+          >
+            {enrichMutation.isPending ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Sparkles className="h-4 w-4 mr-1" />}
+            Enrich
+          </Button>
           <EnhancedMergeDialog companyId={companyId} company={company} />
           {!editing ? (
             <Button variant="outline" onClick={() => {
@@ -990,6 +1148,81 @@ function CompanyDetailView({ companyId }: { companyId: number }) {
           )}
         </div>
       </div>
+
+      {company.accountScoreFactors && (
+        <Card data-testid="card-score-factors">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium flex items-center gap-1">
+              <Star className="h-4 w-4" />
+              Score Breakdown
+            </CardTitle>
+            <Badge variant="secondary" data-testid="badge-total-score">{company.accountScore ?? 0}</Badge>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+              {Object.entries(company.accountScoreFactors as Record<string, number>).map(([factor, points]) => (
+                <div key={factor} className="flex items-center justify-between gap-2 p-1.5 rounded-md text-sm">
+                  <span className="text-muted-foreground capitalize" data-testid={`text-score-factor-${factor}`}>{factor.replace(/([A-Z])/g, " $1").trim()}</span>
+                  <Badge variant="outline" className="text-[10px]" data-testid={`badge-score-points-${factor}`}>+{points}</Badge>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {qualifyResult && (
+        <Card data-testid="card-qualification-result">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium flex items-center gap-1">
+              <Target className="h-4 w-4" />
+              AI Qualification
+            </CardTitle>
+            <div className="flex items-center gap-2">
+              <Badge
+                variant={qualifyResult.status === "qualified" ? "default" : qualifyResult.status === "unqualified" ? "destructive" : "outline"}
+                data-testid="badge-qualify-result-status"
+              >
+                {qualifyResult.status}
+              </Badge>
+              <Button size="icon" variant="ghost" onClick={() => setQualifyResult(null)} data-testid="button-dismiss-qualify">
+                <X className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground" data-testid="text-qualify-reasoning">{qualifyResult.reasoning}</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {enrichResult && (
+        <Card data-testid="card-enrichment-result">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium flex items-center gap-1">
+              <Sparkles className="h-4 w-4" />
+              Enrichment Results
+            </CardTitle>
+            <Button size="icon" variant="ghost" onClick={() => setEnrichResult(null)} data-testid="button-dismiss-enrich">
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          </CardHeader>
+          <CardContent>
+            {enrichResult.enriched ? (
+              <div className="space-y-1">
+                <p className="text-sm" data-testid="text-enrich-status">Fields updated:</p>
+                <div className="flex items-center gap-1 flex-wrap">
+                  {enrichResult.fieldsUpdated?.map((f) => (
+                    <Badge key={f} variant="secondary" className="text-[10px]" data-testid={`badge-enriched-field-${f}`}>{f}</Badge>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground" data-testid="text-enrich-no-data">{enrichResult.message || "No new data found"}</p>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {editing ? (
         <Card>
@@ -1182,6 +1415,65 @@ function CompanyDetailView({ companyId }: { companyId: number }) {
   );
 }
 
+interface CompanyFilters {
+  industry: string;
+  employeeMin: string;
+  employeeMax: string;
+  revenueMin: string;
+  revenueMax: string;
+  accountStatus: string;
+  region: string;
+  hqCountry: string;
+  foundedYearMin: string;
+  foundedYearMax: string;
+  hasDomain: boolean | null;
+}
+
+const emptyFilters: CompanyFilters = {
+  industry: "",
+  employeeMin: "",
+  employeeMax: "",
+  revenueMin: "",
+  revenueMax: "",
+  accountStatus: "",
+  region: "",
+  hqCountry: "",
+  foundedYearMin: "",
+  foundedYearMax: "",
+  hasDomain: null,
+};
+
+function getActiveFilterCount(filters: CompanyFilters): number {
+  let count = 0;
+  if (filters.industry) count++;
+  if (filters.employeeMin || filters.employeeMax) count++;
+  if (filters.revenueMin || filters.revenueMax) count++;
+  if (filters.accountStatus) count++;
+  if (filters.region) count++;
+  if (filters.hqCountry) count++;
+  if (filters.foundedYearMin || filters.foundedYearMax) count++;
+  if (filters.hasDomain !== null) count++;
+  return count;
+}
+
+function applyFilters(companies: Company[], filters: CompanyFilters): Company[] {
+  return companies.filter((c) => {
+    if (filters.industry && !c.industry?.toLowerCase().includes(filters.industry.toLowerCase())) return false;
+    if (filters.employeeMin && (c.employeeCount == null || c.employeeCount < Number(filters.employeeMin))) return false;
+    if (filters.employeeMax && (c.employeeCount == null || c.employeeCount > Number(filters.employeeMax))) return false;
+    if (filters.revenueMin && (c.annualRevenue == null || c.annualRevenue < Number(filters.revenueMin))) return false;
+    if (filters.revenueMax && (c.annualRevenue == null || c.annualRevenue > Number(filters.revenueMax))) return false;
+    if (filters.accountStatus && c.accountStatus !== filters.accountStatus) return false;
+    if (filters.region && !c.region?.toLowerCase().includes(filters.region.toLowerCase())) return false;
+    if (filters.hqCountry && !c.hqCountry?.toLowerCase().includes(filters.hqCountry.toLowerCase())) return false;
+    if (filters.foundedYearMin && (c.foundedYear == null || c.foundedYear < Number(filters.foundedYearMin))) return false;
+    if (filters.foundedYearMax && (c.foundedYear == null || c.foundedYear > Number(filters.foundedYearMax))) return false;
+    if (filters.hasDomain === true && !c.domain) return false;
+    if (filters.hasDomain === false && c.domain) return false;
+    return true;
+  });
+}
+
 function CompanyListView() {
   const { toast } = useToast();
   const [search, setSearch] = useState("");
@@ -1189,16 +1481,52 @@ function CompanyListView() {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [importResult, setImportResult] = useState<{ created: number; updated: number; skipped: number; total: number } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
+  const [filters, setFilters] = useState<CompanyFilters>({ ...emptyFilters });
+  const [saveSearchOpen, setSaveSearchOpen] = useState(false);
+  const [saveSearchName, setSaveSearchName] = useState("");
 
   const { data: companies = [], isLoading } = useQuery<Company[]>({
     queryKey: ["/api/companies"],
   });
 
-  const filtered = companies.filter((c) =>
+  const { data: savedSearches = [] } = useQuery<SavedSearch[]>({
+    queryKey: ["/api/saved-searches", "company"],
+    queryFn: async () => {
+      const res = await fetch("/api/saved-searches?entityType=company");
+      return res.json();
+    },
+  });
+
+  const saveSearchMutation = useMutation({
+    mutationFn: async (name: string) => {
+      await apiRequest("POST", "/api/saved-searches", {
+        name,
+        entityType: "company",
+        filterCriteria: filters,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/saved-searches", "company"] });
+      toast({ title: "Search saved" });
+      setSaveSearchOpen(false);
+      setSaveSearchName("");
+    },
+    onError: (err: Error) => {
+      toast({ title: "Save failed", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const activeFilterCount = getActiveFilterCount(filters);
+
+  const searchFiltered = companies.filter((c) =>
     !search || c.name.toLowerCase().includes(search.toLowerCase()) ||
     c.industry?.toLowerCase().includes(search.toLowerCase()) ||
     c.domain?.toLowerCase().includes(search.toLowerCase())
   );
+
+  const filtered = applyFilters(searchFiltered, filters);
 
   const allFilteredSelected = filtered.length > 0 && filtered.every((c) => selectedIds.includes(c.id));
 
@@ -1292,6 +1620,13 @@ function CompanyListView() {
     },
   });
 
+  const loadSavedSearch = (ss: SavedSearch) => {
+    const criteria = ss.filterCriteria as unknown as CompanyFilters;
+    setFilters({ ...emptyFilters, ...criteria });
+    setShowFilters(true);
+    toast({ title: `Loaded: ${ss.name}` });
+  };
+
   return (
     <div className="p-4 space-y-4 h-full overflow-auto">
       <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -1334,16 +1669,238 @@ function CompanyListView() {
         </Card>
       )}
 
-      <div className="relative">
-        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder="Search companies..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="pl-9"
-          data-testid="input-search-companies"
-        />
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search companies..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9"
+            data-testid="input-search-companies"
+          />
+        </div>
+        <Button
+          variant="outline"
+          onClick={() => setShowFilters(!showFilters)}
+          data-testid="button-toggle-filters"
+        >
+          <Filter className="h-4 w-4 mr-1" />
+          Filters
+          {activeFilterCount > 0 && (
+            <Badge variant="secondary" className="ml-1 text-[10px]" data-testid="badge-filter-count">
+              {activeFilterCount}
+            </Badge>
+          )}
+        </Button>
+        {savedSearches.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" data-testid="button-load-saved-search">
+                <Bookmark className="h-4 w-4 mr-1" />
+                Saved
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {savedSearches.map((ss) => (
+                <DropdownMenuItem key={ss.id} onClick={() => loadSavedSearch(ss)} data-testid={`saved-search-${ss.id}`}>
+                  {ss.name}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+        {activeFilterCount > 0 && (
+          <Button
+            variant="outline"
+            onClick={() => setSaveSearchOpen(true)}
+            data-testid="button-save-search"
+          >
+            <Save className="h-4 w-4 mr-1" />
+            Save Search
+          </Button>
+        )}
       </div>
+
+      {showFilters && (
+        <Card data-testid="panel-filters">
+          <CardContent className="p-3 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-medium">Filters</span>
+              {activeFilterCount > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setFilters({ ...emptyFilters })}
+                  data-testid="button-clear-all-filters"
+                >
+                  <X className="h-3.5 w-3.5 mr-1" />
+                  Clear All
+                </Button>
+              )}
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <Label className="text-xs text-muted-foreground">Industry</Label>
+                <Input
+                  placeholder="Filter by industry..."
+                  value={filters.industry}
+                  onChange={(e) => setFilters({ ...filters, industry: e.target.value })}
+                  data-testid="input-filter-industry"
+                />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground">Account Status</Label>
+                <Select
+                  value={filters.accountStatus}
+                  onValueChange={(v) => setFilters({ ...filters, accountStatus: v === "_all" ? "" : v })}
+                >
+                  <SelectTrigger data-testid="select-filter-account-status">
+                    <SelectValue placeholder="Any status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="_all">Any status</SelectItem>
+                    <SelectItem value="prospect">Prospect</SelectItem>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="churned">Churned</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground">Region</Label>
+                <Input
+                  placeholder="Filter by region..."
+                  value={filters.region}
+                  onChange={(e) => setFilters({ ...filters, region: e.target.value })}
+                  data-testid="input-filter-region"
+                />
+              </div>
+            </div>
+            <Collapsible open={moreFiltersOpen} onOpenChange={setMoreFiltersOpen}>
+              <CollapsibleTrigger asChild>
+                <Button variant="ghost" size="sm" className="w-full" data-testid="button-more-filters">
+                  {moreFiltersOpen ? <ChevronUp className="h-3.5 w-3.5 mr-1" /> : <ChevronDown className="h-3.5 w-3.5 mr-1" />}
+                  {moreFiltersOpen ? "Less Filters" : "More Filters"}
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent className="space-y-3 pt-2">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <Label className="text-xs text-muted-foreground">HQ Country</Label>
+                    <Input
+                      placeholder="Filter by country..."
+                      value={filters.hqCountry}
+                      onChange={(e) => setFilters({ ...filters, hqCountry: e.target.value })}
+                      data-testid="input-filter-hq-country"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Employee Count Range</Label>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        placeholder="Min"
+                        type="number"
+                        value={filters.employeeMin}
+                        onChange={(e) => setFilters({ ...filters, employeeMin: e.target.value })}
+                        data-testid="input-filter-employee-min"
+                      />
+                      <span className="text-xs text-muted-foreground">-</span>
+                      <Input
+                        placeholder="Max"
+                        type="number"
+                        value={filters.employeeMax}
+                        onChange={(e) => setFilters({ ...filters, employeeMax: e.target.value })}
+                        data-testid="input-filter-employee-max"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Revenue Range</Label>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        placeholder="Min"
+                        type="number"
+                        value={filters.revenueMin}
+                        onChange={(e) => setFilters({ ...filters, revenueMin: e.target.value })}
+                        data-testid="input-filter-revenue-min"
+                      />
+                      <span className="text-xs text-muted-foreground">-</span>
+                      <Input
+                        placeholder="Max"
+                        type="number"
+                        value={filters.revenueMax}
+                        onChange={(e) => setFilters({ ...filters, revenueMax: e.target.value })}
+                        data-testid="input-filter-revenue-max"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Founded Year Range</Label>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        placeholder="From"
+                        type="number"
+                        value={filters.foundedYearMin}
+                        onChange={(e) => setFilters({ ...filters, foundedYearMin: e.target.value })}
+                        data-testid="input-filter-founded-year-min"
+                      />
+                      <span className="text-xs text-muted-foreground">-</span>
+                      <Input
+                        placeholder="To"
+                        type="number"
+                        value={filters.foundedYearMax}
+                        onChange={(e) => setFilters({ ...filters, foundedYearMax: e.target.value })}
+                        data-testid="input-filter-founded-year-max"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Has Domain</Label>
+                    <Select
+                      value={filters.hasDomain === null ? "_any" : filters.hasDomain ? "yes" : "no"}
+                      onValueChange={(v) => setFilters({ ...filters, hasDomain: v === "_any" ? null : v === "yes" })}
+                    >
+                      <SelectTrigger data-testid="select-filter-has-domain">
+                        <SelectValue placeholder="Any" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="_any">Any</SelectItem>
+                        <SelectItem value="yes">Yes</SelectItem>
+                        <SelectItem value="no">No</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </CollapsibleContent>
+            </Collapsible>
+          </CardContent>
+        </Card>
+      )}
+
+      <Dialog open={saveSearchOpen} onOpenChange={setSaveSearchOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Save Search</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <Input
+              placeholder="Search name..."
+              value={saveSearchName}
+              onChange={(e) => setSaveSearchName(e.target.value)}
+              data-testid="input-save-search-name"
+            />
+          </div>
+          <DialogFooter>
+            <Button
+              onClick={() => saveSearchMutation.mutate(saveSearchName)}
+              disabled={!saveSearchName.trim() || saveSearchMutation.isPending}
+              data-testid="button-submit-save-search"
+            >
+              {saveSearchMutation.isPending ? "Saving..." : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {selectedIds.length > 0 && (
         <Card>
@@ -1383,7 +1940,7 @@ function CompanyListView() {
               onCheckedChange={toggleSelectAll}
               data-testid="checkbox-select-all"
             />
-            <span className="text-xs text-muted-foreground">Select All</span>
+            <span className="text-xs text-muted-foreground">Select All ({filtered.length})</span>
           </div>
           {filtered.map((company) => (
             <Card
@@ -1434,6 +1991,21 @@ function CompanyListView() {
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 flex-shrink-0">
+                      {company.accountScore != null && (
+                        <Badge variant="secondary" className="text-[10px]" data-testid={`badge-score-${company.id}`}>
+                          <Star className="h-2.5 w-2.5 mr-0.5" />
+                          {company.accountScore}
+                        </Badge>
+                      )}
+                      {company.qualificationStatus && (
+                        <Badge
+                          variant={company.qualificationStatus === "qualified" ? "default" : "outline"}
+                          className="text-[10px]"
+                          data-testid={`badge-qual-${company.id}`}
+                        >
+                          {company.qualificationStatus}
+                        </Badge>
+                      )}
                       {company.industry && <Badge variant="secondary" className="text-[10px]">{company.industry}</Badge>}
                       {company.sourceSystem && company.sourceSystem !== "manual" && (
                         <Badge variant="outline" className="text-[10px]">{company.sourceSystem}</Badge>

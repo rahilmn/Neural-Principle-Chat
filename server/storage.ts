@@ -23,6 +23,7 @@ import {
   authRoles, authPermissions, auditLog,
   quotes, quoteLineItems, pipelineStageAutomations,
   dealStageHistory, cacheDedupCandidates, users,
+  savedSearches, contactLists, contactListMembers, emailMessages, callRecords,
   type Conversation, type Message, type OntologyDocument,
   type GraphNode, type GraphEdge,
   type Company, type Contact, type Deal, type Campaign, type EngagementEvent,
@@ -308,6 +309,34 @@ export interface IStorage {
   listDedupCandidates(entityType?: string): Promise<CacheDedupCandidate[]>;
   createDedupCandidate(input: any): Promise<CacheDedupCandidate>;
   updateDedupCandidate(id: number, updates: any): Promise<CacheDedupCandidate>;
+
+  listSavedSearches(entityType?: string): Promise<any[]>;
+  getSavedSearch(id: number): Promise<any | undefined>;
+  createSavedSearch(input: any): Promise<any>;
+  updateSavedSearch(id: number, updates: any): Promise<any>;
+  deleteSavedSearch(id: number): Promise<void>;
+
+  listContactLists(): Promise<any[]>;
+  getContactList(id: number): Promise<any | undefined>;
+  createContactList(input: any): Promise<any>;
+  updateContactList(id: number, updates: any): Promise<any>;
+  deleteContactList(id: number): Promise<void>;
+  listContactListMembers(listId: number): Promise<any[]>;
+  addContactListMember(input: any): Promise<any>;
+  removeContactListMember(listId: number, contactId: number): Promise<void>;
+
+  listEmailMessages(filter?: { contactId?: number; companyId?: number; status?: string }): Promise<any[]>;
+  getEmailMessage(id: number): Promise<any | undefined>;
+  createEmailMessage(input: any): Promise<any>;
+  updateEmailMessage(id: number, updates: any): Promise<any>;
+
+  listCallRecords(filter?: { contactId?: number; companyId?: number }): Promise<any[]>;
+  getCallRecord(id: number): Promise<any | undefined>;
+  createCallRecord(input: any): Promise<any>;
+  updateCallRecord(id: number, updates: any): Promise<any>;
+
+  updateAgentAction(id: number, updates: any): Promise<any>;
+  updateAgentTrigger(id: number, updates: any): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -949,6 +978,106 @@ export class DatabaseStorage implements IStorage {
   }
   async updateDedupCandidate(id: number, updates: any): Promise<CacheDedupCandidate> {
     const [row] = await db.update(cacheDedupCandidates).set(updates).where(eq(cacheDedupCandidates.id, id)).returning();
+    return row;
+  }
+
+  async listSavedSearches(entityType?: string): Promise<any[]> {
+    if (entityType) return await db.select().from(savedSearches).where(eq(savedSearches.entityType, entityType)).orderBy(desc(savedSearches.createdAt));
+    return await db.select().from(savedSearches).orderBy(desc(savedSearches.createdAt));
+  }
+  async getSavedSearch(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(savedSearches).where(eq(savedSearches.id, id));
+    return row;
+  }
+  async createSavedSearch(input: any): Promise<any> {
+    const [row] = await db.insert(savedSearches).values(input).returning();
+    return row;
+  }
+  async updateSavedSearch(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(savedSearches).set(updates).where(eq(savedSearches.id, id)).returning();
+    return row;
+  }
+  async deleteSavedSearch(id: number): Promise<void> {
+    await db.delete(savedSearches).where(eq(savedSearches.id, id));
+  }
+
+  async listContactLists(): Promise<any[]> {
+    return await db.select().from(contactLists).orderBy(desc(contactLists.createdAt));
+  }
+  async getContactList(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(contactLists).where(eq(contactLists.id, id));
+    return row;
+  }
+  async createContactList(input: any): Promise<any> {
+    const [row] = await db.insert(contactLists).values(input).returning();
+    return row;
+  }
+  async updateContactList(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(contactLists).set(updates).where(eq(contactLists.id, id)).returning();
+    return row;
+  }
+  async deleteContactList(id: number): Promise<void> {
+    await db.delete(contactListMembers).where(eq(contactListMembers.listId, id));
+    await db.delete(contactLists).where(eq(contactLists.id, id));
+  }
+  async listContactListMembers(listId: number): Promise<any[]> {
+    return await db.select().from(contactListMembers).where(eq(contactListMembers.listId, listId));
+  }
+  async addContactListMember(input: any): Promise<any> {
+    const [row] = await db.insert(contactListMembers).values(input).returning();
+    return row;
+  }
+  async removeContactListMember(listId: number, contactId: number): Promise<void> {
+    await db.delete(contactListMembers).where(and(eq(contactListMembers.listId, listId), eq(contactListMembers.contactId, contactId)));
+  }
+
+  async listEmailMessages(filter?: { contactId?: number; companyId?: number; status?: string }): Promise<any[]> {
+    const conditions = [];
+    if (filter?.contactId) conditions.push(eq(emailMessages.contactId, filter.contactId));
+    if (filter?.companyId) conditions.push(eq(emailMessages.companyId, filter.companyId));
+    if (filter?.status) conditions.push(eq(emailMessages.status, filter.status));
+    if (conditions.length > 0) return await db.select().from(emailMessages).where(and(...conditions)).orderBy(desc(emailMessages.createdAt));
+    return await db.select().from(emailMessages).orderBy(desc(emailMessages.createdAt));
+  }
+  async getEmailMessage(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(emailMessages).where(eq(emailMessages.id, id));
+    return row;
+  }
+  async createEmailMessage(input: any): Promise<any> {
+    const [row] = await db.insert(emailMessages).values(input).returning();
+    return row;
+  }
+  async updateEmailMessage(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(emailMessages).set(updates).where(eq(emailMessages.id, id)).returning();
+    return row;
+  }
+
+  async listCallRecords(filter?: { contactId?: number; companyId?: number }): Promise<any[]> {
+    const conditions = [];
+    if (filter?.contactId) conditions.push(eq(callRecords.contactId, filter.contactId));
+    if (filter?.companyId) conditions.push(eq(callRecords.companyId, filter.companyId));
+    if (conditions.length > 0) return await db.select().from(callRecords).where(and(...conditions)).orderBy(desc(callRecords.createdAt));
+    return await db.select().from(callRecords).orderBy(desc(callRecords.createdAt));
+  }
+  async getCallRecord(id: number): Promise<any | undefined> {
+    const [row] = await db.select().from(callRecords).where(eq(callRecords.id, id));
+    return row;
+  }
+  async createCallRecord(input: any): Promise<any> {
+    const [row] = await db.insert(callRecords).values(input).returning();
+    return row;
+  }
+  async updateCallRecord(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(callRecords).set(updates).where(eq(callRecords.id, id)).returning();
+    return row;
+  }
+
+  async updateAgentAction(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(agentActions).set(updates).where(eq(agentActions.id, id)).returning();
+    return row;
+  }
+  async updateAgentTrigger(id: number, updates: any): Promise<any> {
+    const [row] = await db.update(agentTriggers).set(updates).where(eq(agentTriggers.id, id)).returning();
     return row;
   }
 }

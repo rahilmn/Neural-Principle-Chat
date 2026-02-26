@@ -208,6 +208,9 @@ export const companies = pgTable(
     lastEnrichedAt: timestamp("last_enriched_at"),
     region: text("region"),
     foundedYear: integer("founded_year"),
+    accountScore: integer("account_score"),
+    accountScoreFactors: jsonb("account_score_factors").$type<Record<string, unknown>>(),
+    qualificationStatus: text("qualification_status"),
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   },
@@ -728,6 +731,9 @@ export const activities = pgTable("activities", {
   activityDetails: jsonb("activity_details").$type<Record<string, unknown>>(),
   graphNodeIri: text("graph_node_iri"),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+  isPinned: boolean("is_pinned").default(false),
+  priority: text("priority"),
+  assigneeId: integer("assignee_id"),
   updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 }, (t) => ({
   contactIdx: index("activities_contact_id_idx").on(t.contactId),
@@ -784,6 +790,11 @@ export const campaignSteps = pgTable("campaign_steps", {
   contentAssetId: integer("content_asset_id"),
   abVariantLabel: text("ab_variant_label"),
   abSplitPct: doublePrecision("ab_split_pct"),
+  variantLabel: text("variant_label"),
+  isControl: boolean("is_control").default(false),
+  subject: text("subject"),
+  bodyTemplate: text("body_template"),
+  taskDescription: text("task_description"),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 export const insertCampaignStepSchema = createInsertSchema(campaignSteps).omit({ id: true, createdAt: true });
@@ -795,6 +806,10 @@ export const campaignRecipients = pgTable("campaign_recipients", {
   contactId: integer("contact_id").references(() => contacts.id),
   currentStepId: integer("current_step_id"),
   status: text("status").default("enrolled").notNull(),
+  openCount: integer("open_count").default(0),
+  clickCount: integer("click_count").default(0),
+  replyCount: integer("reply_count").default(0),
+  bounceCount: integer("bounce_count").default(0),
   enrolledAt: timestamp("enrolled_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 }, (t) => ({
   campaignIdx: index("campaign_recipients_campaign_idx").on(t.campaignId),
@@ -1157,6 +1172,9 @@ export const agentActions = pgTable("agent_actions", {
   tokenUsage: integer("token_usage"),
   costUsd: doublePrecision("cost_usd"),
   resultJson: jsonb("result_json").$type<Record<string, unknown>>(),
+  parentActionId: integer("parent_action_id"),
+  branchCondition: jsonb("branch_condition").$type<Record<string, unknown>>(),
+  branchType: text("branch_type"),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 }, (t) => ({
   workflowIdx: index("agent_actions_workflow_id_idx").on(t.workflowId),
@@ -1171,6 +1189,11 @@ export const agentTriggers = pgTable("agent_triggers", {
   triggerCondition: text("trigger_condition"),
   workflowId: integer("workflow_id"),
   isEnabled: boolean("is_enabled").default(true),
+  triggerField: text("trigger_field"),
+  triggerOldValue: text("trigger_old_value"),
+  triggerNewValue: text("trigger_new_value"),
+  triggerEntityType: text("trigger_entity_type"),
+  triggerOperator: text("trigger_operator"),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 export const insertAgentTriggerSchema = createInsertSchema(agentTriggers).omit({ id: true, createdAt: true });
@@ -1967,6 +1990,110 @@ export type PipelineStageAutomation = typeof pipelineStageAutomations.$inferSele
 export type CreatePipelineStageAutomationRequest = z.infer<typeof insertPipelineStageAutomationSchema>;
 
 // =========================
+// Apollo.io: Saved Searches
+// =========================
+export const savedSearches = pgTable("saved_searches", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  entityType: text("entity_type").notNull(),
+  filterCriteria: jsonb("filter_criteria").$type<Record<string, unknown>>().notNull(),
+  notifyOnNew: boolean("notify_on_new").default(false),
+  lastRunAt: timestamp("last_run_at"),
+  resultCount: integer("result_count").default(0),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertSavedSearchSchema = createInsertSchema(savedSearches).omit({ id: true, createdAt: true });
+export type SavedSearch = typeof savedSearches.$inferSelect;
+export type CreateSavedSearchRequest = z.infer<typeof insertSavedSearchSchema>;
+
+// =========================
+// Apollo.io: Contact Lists
+// =========================
+export const contactLists = pgTable("contact_lists", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  listType: text("list_type").default("static").notNull(),
+  filterCriteria: jsonb("filter_criteria").$type<Record<string, unknown>>(),
+  contactCount: integer("contact_count").default(0),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+export const insertContactListSchema = createInsertSchema(contactLists).omit({ id: true, createdAt: true });
+export type ContactList = typeof contactLists.$inferSelect;
+export type CreateContactListRequest = z.infer<typeof insertContactListSchema>;
+
+export const contactListMembers = pgTable("contact_list_members", {
+  id: serial("id").primaryKey(),
+  listId: integer("list_id").references(() => contactLists.id, { onDelete: "cascade" }).notNull(),
+  contactId: integer("contact_id").references(() => contacts.id, { onDelete: "cascade" }).notNull(),
+  addedAt: timestamp("added_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  listIdx: index("contact_list_members_list_idx").on(t.listId),
+  contactIdx: index("contact_list_members_contact_idx").on(t.contactId),
+}));
+export const insertContactListMemberSchema = createInsertSchema(contactListMembers).omit({ id: true, addedAt: true });
+export type ContactListMember = typeof contactListMembers.$inferSelect;
+
+// =========================
+// Apollo.io: Email Messages
+// =========================
+export const emailMessages = pgTable("email_messages", {
+  id: serial("id").primaryKey(),
+  contactId: integer("contact_id").references(() => contacts.id),
+  companyId: integer("company_id").references(() => companies.id),
+  subject: text("subject"),
+  bodyHtml: text("body_html"),
+  bodyText: text("body_text"),
+  sentAt: timestamp("sent_at"),
+  openedAt: timestamp("opened_at"),
+  clickedAt: timestamp("clicked_at"),
+  repliedAt: timestamp("replied_at"),
+  bouncedAt: timestamp("bounced_at"),
+  status: text("status").default("draft").notNull(),
+  trackingId: text("tracking_id"),
+  templateId: integer("template_id"),
+  sequenceStepId: integer("sequence_step_id"),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  contactIdx: index("email_messages_contact_idx").on(t.contactId),
+  companyIdx: index("email_messages_company_idx").on(t.companyId),
+  statusIdx: index("email_messages_status_idx").on(t.status),
+}));
+export const insertEmailMessageSchema = createInsertSchema(emailMessages).omit({ id: true, createdAt: true });
+export type EmailMessage = typeof emailMessages.$inferSelect;
+export type CreateEmailMessageRequest = z.infer<typeof insertEmailMessageSchema>;
+
+// =========================
+// Apollo.io: Call Records
+// =========================
+export const callRecords = pgTable("call_records", {
+  id: serial("id").primaryKey(),
+  contactId: integer("contact_id").references(() => contacts.id),
+  companyId: integer("company_id").references(() => companies.id),
+  direction: text("direction").default("outbound").notNull(),
+  duration: integer("duration"),
+  outcome: text("outcome"),
+  notes: text("notes"),
+  recordingUrl: text("recording_url"),
+  transcriptText: text("transcript_text"),
+  callerNumber: text("caller_number"),
+  calleeNumber: text("callee_number"),
+  startedAt: timestamp("started_at"),
+  endedAt: timestamp("ended_at"),
+  graphNodeIri: text("graph_node_iri"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (t) => ({
+  contactIdx: index("call_records_contact_idx").on(t.contactId),
+  companyIdx: index("call_records_company_idx").on(t.companyId),
+}));
+export const insertCallRecordSchema = createInsertSchema(callRecords).omit({ id: true, createdAt: true });
+export type CallRecord = typeof callRecords.$inferSelect;
+export type CreateCallRecordRequest = z.infer<typeof insertCallRecordSchema>;
+
+// =========================
 // 8-Domain OWL Node Types
 // =========================
 export const OWL_TYPES = [
@@ -2250,6 +2377,24 @@ export const OWL_TYPES = [
   "CsvImportJob",
   "BulkEditJob",
   "OwnerAssignment",
+  // Apollo.io — Lead Database & Search
+  "SavedSearch",
+  "ContactList",
+  "TaskQueue",
+  // Apollo.io — Email & Calling
+  "EmailMessage",
+  "CallRecord",
+  // Apollo.io — Enrichment
+  "EnrichmentRecord",
+  "AccountQualification",
+  // Apollo.io — Sequences
+  "SequenceVariant",
+  // Apollo.io — Workflow Automation
+  "WorkflowBranch",
+  "DataTrigger",
+  // Apollo.io — Analytics
+  "AnalyticsDashboard",
+  "AnalyticsReport",
 ] as const;
 
 export type OwlType = (typeof OWL_TYPES)[number];
@@ -2265,13 +2410,16 @@ export const DOMAIN_GROUPS: Record<string, string[]> = {
   "CRM Execution": ["FunnelStage", "Campaign", "Newsletter", "CampaignSequence", "SequenceStep", "PersonalizationContext", "ChannelExecution", "SendingDomain", "Email", "CallLog", "Deal", "DealStage", "EngagementEvent", "Qualification", "DomainDeliverability", "Contact", "FollowUpRule", "ContactScore", "Collateral", "Task", "Agent", "ActivityRecord", "CampaignStep", "CampaignRecipient", "PipelineRecord", "TerritoryRecord", "EmailDomainRecord", "ContentAssetRecord", "ContentVariantRecord", "ContractRecord", "RenewalRecord", "SupportTicketRecord", "AttributionTouchRecord", "SlaDefinitionRecord", "LinkedinMessageRecord", "WhatsappMessageRecord", "WebinarRecord", "TradeShowRecord", "ReferralProgramRecord", "SuppressionRecord", "NotificationRuleRecord", "PlaybookStageRecord", "StageTransitionRecord", "StageDependencyRecord"],
   "ESG Intelligence": ["ESGDomain", "EsgCategoryGroup", "ESGCategory", "SDGTarget", "AssessmentNode", "AssessmentScore", "CalculatedValue", "ReportingValue", "EsgPerformanceIndicator", "DisclosureStandard", "CategoryMaturity", "DomainMaturity", "MaturityLevel", "MaturityScore", "MaturityIndicator", "ResourceUnit", "WaterUsage", "WasteOutput", "EsgOperationalUnit", "EsgAction", "CausalRelationship", "EsgWeight", "EsgReadinessScore", "PerformanceIndicator", "ImpactMetricRecord", "FinancialOutcomeRecord", "NonFinancialOutcomeRecord"],
   "Quotes & Commerce": ["Quote", "QuoteLineItem", "PricingModelRecord", "ContractRecord"],
-  "Sequences & Outreach": ["Sequence", "SequenceStep", "EmailTemplate", "Snippet", "CampaignStep", "CampaignRecipient"],
+  "Sequences & Outreach": ["Sequence", "SequenceStep", "EmailTemplate", "Snippet", "CampaignStep", "CampaignRecipient", "SequenceVariant"],
   "Forecasting & Scoring": ["Forecast", "ScoringRule", "QualificationSlab", "CachePipelineForecastRecord"],
-  "Pipeline Automation": ["PipelineStageAutomation", "WorkflowExecution", "PipelineRecord"],
+  "Pipeline Automation": ["PipelineStageAutomation", "WorkflowExecution", "PipelineRecord", "WorkflowBranch", "DataTrigger"],
+  "Lead Database": ["SavedSearch", "ContactList", "TaskQueue"],
+  "Email & Calling": ["EmailMessage", "CallRecord"],
+  "Enrichment": ["EnrichmentRecord", "AccountQualification"],
   "AI & Agents": ["AgentWorkflowRecord", "AgentActionRecord", "AgentTriggerRecord", "VectorStoreRecord", "VectorEmbeddingRecord", "RaciEntryRecord", "AiWorkloadRecord", "HumanTimeRecord", "DataQualityRuleRecord", "SeoKeywordRecord"],
   "Multimodal": ["MultimodalAssetRecord", "TranscriptionRecord", "OcrRecord", "MultimodalEmbeddingRecord", "MultimodalAnnotationRecord", "MultimodalProcessingJobRecord"],
   "System & Auth": ["Tenant", "SysBrand", "SysProduct", "SysChannel", "ComplianceJurisdiction", "LeadLifecycleStage", "DealStageValue", "EventType", "SourceSystem", "AuthRoleRecord", "AuthPermissionRecord", "AuditLogRecord", "DataSubjectRequestRecord", "ApiKeyRecord", "ConsentRecord", "EtlTokenMapping", "EtlIngestionJobRecord", "EtlUnresolvedTokenRecord"],
-  "Analytics & Cache": ["CacheLeadScoreRecord", "CacheCampaignMetricRecord", "CacheFunnelMetricRecord", "CachePipelineForecastRecord", "CacheRepMetricRecord", "CacheHealthRecord", "CacheCohortRecord", "CacheDedupRecord", "CacheTokenRecord", "SegmentDriftRecord", "FeedbackSignalRecord", "RefinementActionRecord", "EightQuestionResponseRecord"],
+  "Analytics & Cache": ["CacheLeadScoreRecord", "CacheCampaignMetricRecord", "CacheFunnelMetricRecord", "CachePipelineForecastRecord", "CacheRepMetricRecord", "CacheHealthRecord", "CacheCohortRecord", "CacheDedupRecord", "CacheTokenRecord", "SegmentDriftRecord", "FeedbackSignalRecord", "RefinementActionRecord", "EightQuestionResponseRecord", "AnalyticsDashboard", "AnalyticsReport"],
   "Data Management": ["CsvImportJob", "BulkEditJob", "DedupCandidate", "DealStageHistoryRecord"],
   "Owner & Assignment": ["OwnerAssignment"],
   "Cross-cutting": ["Organization", "Person", "Role", "Process", "Activity", "Metric", "Event", "Signal", "BacklogItem", "PersonalityConstruct", "Statement", "ContradictionLog", "TermVersionLog", "SynonymRedirect", "StatementStatus", "ResolutionStrategy", "TermAction", "TemporalInstant", "TemporalInterval", "AllenRelation", "DecayProfile", "StateTransitionRule", "StateLog", "FunnelStageTenure"],
@@ -2636,6 +2784,37 @@ export const ONTOLOGY_PREDICATES = [
   // B2B CRM Ontology — Owner & Assignment
   "assignedTo",
   "ownedBy",
+  // Apollo.io — Lead Database & Search
+  "hasSavedSearch",
+  "savedSearchMatches",
+  "belongsToList",
+  "hasListMember",
+  // Apollo.io — Account Qualification
+  "qualifiedAs",
+  "hasAccountScore",
+  // Apollo.io — Sequences & A/B Testing
+  "hasVariant",
+  "testedAgainst",
+  // Apollo.io — Email & Calling
+  "sentEmailTo",
+  "emailOpenedBy",
+  "emailClickedBy",
+  "calledContact",
+  "callOutcome",
+  "hasCallRecording",
+  // Apollo.io — Task Management
+  "hasTaskAssignment",
+  "taskDueDate",
+  "taskCompleted",
+  // Apollo.io — Enrichment
+  "enrichedFrom",
+  "enrichmentSource",
+  // Apollo.io — Workflow Automation
+  "branchesTo",
+  "triggeredByFieldChange",
+  // Apollo.io — Analytics
+  "measuresMetric",
+  "reportsOn",
 ] as const;
 
 export type OntologyPredicate = (typeof ONTOLOGY_PREDICATES)[number];

@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import type { Contact, Company, Deal, Activity } from "@shared/schema";
+import type { Contact, Company, Deal, Activity, SavedSearch, EmailMessage, CallRecord } from "@shared/schema";
 import { PERSONA_TYPES } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -28,6 +30,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useRoute, useLocation } from "wouter";
 import {
   Users,
@@ -52,7 +61,24 @@ import {
   Copy,
   UserPlus,
   ChevronRight,
+  ChevronDown,
   Calendar,
+  Filter,
+  X,
+  Bookmark,
+  Pin,
+  PinOff,
+  Send,
+  PhoneCall,
+  PhoneIncoming,
+  PhoneOutgoing,
+  Sparkles,
+  Loader2,
+  Eye,
+  MousePointerClick,
+  Reply,
+  AlertTriangle,
+  Clock,
 } from "lucide-react";
 
 const LIFECYCLE_STAGES = ["lead", "mql", "sal", "sql", "opportunity", "customer", "evangelist"] as const;
@@ -97,6 +123,56 @@ const editContactSchema = z.object({
 });
 
 type EditContactValues = z.infer<typeof editContactSchema>;
+
+interface ContactFilters {
+  personaType: string;
+  designation: string;
+  department: string;
+  lifecycleStage: string;
+  leadScoreMin: string;
+  leadScoreMax: string;
+  companyIndustry: string;
+  companySize: string;
+  region: string;
+  dateFrom: string;
+  dateTo: string;
+  hasEmail: boolean | null;
+  sourceSystem: string;
+}
+
+const emptyFilters: ContactFilters = {
+  personaType: "",
+  designation: "",
+  department: "",
+  lifecycleStage: "",
+  leadScoreMin: "",
+  leadScoreMax: "",
+  companyIndustry: "",
+  companySize: "",
+  region: "",
+  dateFrom: "",
+  dateTo: "",
+  hasEmail: null,
+  sourceSystem: "",
+};
+
+function countActiveFilters(filters: ContactFilters): number {
+  let count = 0;
+  if (filters.personaType) count++;
+  if (filters.designation) count++;
+  if (filters.department) count++;
+  if (filters.lifecycleStage) count++;
+  if (filters.leadScoreMin) count++;
+  if (filters.leadScoreMax) count++;
+  if (filters.companyIndustry) count++;
+  if (filters.companySize) count++;
+  if (filters.region) count++;
+  if (filters.dateFrom) count++;
+  if (filters.dateTo) count++;
+  if (filters.hasEmail !== null) count++;
+  if (filters.sourceSystem) count++;
+  return count;
+}
 
 function convertToCSV(data: any[]): string {
   if (data.length === 0) return "";
@@ -424,6 +500,403 @@ function BulkEditDialog({ ids, onDone }: { ids: number[]; onDone: () => void }) 
   );
 }
 
+function SendEmailDialog({ contactId }: { contactId: number }) {
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+  const [subject, setSubject] = useState("");
+  const [bodyHtml, setBodyHtml] = useState("");
+
+  const mutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest("POST", "/api/emails/send", { contactId, subject, bodyHtml });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/emails", contactId] });
+      toast({ title: "Email sent" });
+      setOpen(false);
+      setSubject("");
+      setBodyHtml("");
+    },
+    onError: (err: Error) => toast({ title: "Failed to send email", description: err.message, variant: "destructive" }),
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" data-testid="button-send-email"><Send className="h-4 w-4 mr-1" />Send Email</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Send Email</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <Label className="text-sm">Subject</Label>
+            <Input value={subject} onChange={e => setSubject(e.target.value)} placeholder="Email subject..." data-testid="input-email-subject" />
+          </div>
+          <div>
+            <Label className="text-sm">Body</Label>
+            <Textarea value={bodyHtml} onChange={e => setBodyHtml(e.target.value)} placeholder="Email body (HTML)..." className="min-h-[120px]" data-testid="input-email-body" />
+          </div>
+          <Button onClick={() => mutation.mutate()} disabled={mutation.isPending || !subject} className="w-full" data-testid="button-submit-email">
+            {mutation.isPending ? "Sending..." : "Send Email"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function LogCallDialog({ contactId }: { contactId: number }) {
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+  const [direction, setDirection] = useState("outbound");
+  const [outcome, setOutcome] = useState("connected");
+  const [duration, setDuration] = useState("");
+  const [notes, setNotes] = useState("");
+
+  const mutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest("POST", "/api/calls", {
+        contactId,
+        direction,
+        outcome,
+        duration: duration ? Number(duration) * 60 : undefined,
+        notes,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/calls", contactId] });
+      toast({ title: "Call logged" });
+      setOpen(false);
+      setDirection("outbound");
+      setOutcome("connected");
+      setDuration("");
+      setNotes("");
+    },
+    onError: (err: Error) => toast({ title: "Failed to log call", description: err.message, variant: "destructive" }),
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" data-testid="button-log-call"><PhoneCall className="h-4 w-4 mr-1" />Log Call</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Log Call</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <Label className="text-sm">Direction</Label>
+            <Select value={direction} onValueChange={setDirection}>
+              <SelectTrigger data-testid="select-call-direction"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="inbound">Inbound</SelectItem>
+                <SelectItem value="outbound">Outbound</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="text-sm">Outcome</Label>
+            <Select value={outcome} onValueChange={setOutcome}>
+              <SelectTrigger data-testid="select-call-outcome"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="connected">Connected</SelectItem>
+                <SelectItem value="no_answer">No Answer</SelectItem>
+                <SelectItem value="voicemail">Voicemail</SelectItem>
+                <SelectItem value="busy">Busy</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="text-sm">Duration (minutes)</Label>
+            <Input type="number" value={duration} onChange={e => setDuration(e.target.value)} placeholder="e.g. 15" data-testid="input-call-duration" />
+          </div>
+          <div>
+            <Label className="text-sm">Notes</Label>
+            <Textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Call notes..." data-testid="input-call-notes" />
+          </div>
+          <Button onClick={() => mutation.mutate()} disabled={mutation.isPending} className="w-full" data-testid="button-submit-call">
+            {mutation.isPending ? "Logging..." : "Log Call"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function EmailTimeline({ contactId }: { contactId: number }) {
+  const { data: emails = [] } = useQuery<EmailMessage[]>({
+    queryKey: ["/api/emails", contactId],
+    queryFn: () => fetch(`/api/emails?contactId=${contactId}`).then(r => r.json()),
+  });
+
+  if (emails.length === 0) return null;
+
+  const statusIcon = (email: EmailMessage) => {
+    if (email.bouncedAt) return <AlertTriangle className="h-3.5 w-3.5 text-red-500" />;
+    if (email.repliedAt) return <Reply className="h-3.5 w-3.5 text-green-500" />;
+    if (email.clickedAt) return <MousePointerClick className="h-3.5 w-3.5 text-blue-500" />;
+    if (email.openedAt) return <Eye className="h-3.5 w-3.5 text-amber-500" />;
+    if (email.sentAt) return <Send className="h-3.5 w-3.5 text-muted-foreground" />;
+    return <Clock className="h-3.5 w-3.5 text-muted-foreground" />;
+  };
+
+  const statusLabel = (email: EmailMessage) => {
+    if (email.bouncedAt) return "Bounced";
+    if (email.repliedAt) return "Replied";
+    if (email.clickedAt) return "Clicked";
+    if (email.openedAt) return "Opened";
+    if (email.sentAt) return "Sent";
+    return "Draft";
+  };
+
+  return (
+    <Card>
+      <CardHeader className="pb-2"><CardTitle className="text-sm font-medium flex items-center gap-2"><Mail className="h-4 w-4" />Email History</CardTitle></CardHeader>
+      <CardContent>
+        <div className="space-y-2">
+          {emails.map(email => (
+            <div key={email.id} className="flex items-start gap-3 p-2 rounded-md bg-muted/30" data-testid={`email-item-${email.id}`}>
+              <div className="flex-shrink-0 mt-0.5" data-testid={`email-status-icon-${email.id}`}>{statusIcon(email)}</div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-sm font-medium truncate" data-testid={`email-subject-${email.id}`}>{email.subject || "(no subject)"}</span>
+                  <Badge variant="outline" className="text-[10px]" data-testid={`email-status-${email.id}`}>{statusLabel(email)}</Badge>
+                </div>
+                {email.sentAt && <span className="text-xs text-muted-foreground">{new Date(email.sentAt).toLocaleString()}</span>}
+              </div>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function CallHistory({ contactId }: { contactId: number }) {
+  const { data: calls = [] } = useQuery<CallRecord[]>({
+    queryKey: ["/api/calls", contactId],
+    queryFn: () => fetch(`/api/calls?contactId=${contactId}`).then(r => r.json()),
+  });
+
+  if (calls.length === 0) return null;
+
+  return (
+    <Card>
+      <CardHeader className="pb-2"><CardTitle className="text-sm font-medium flex items-center gap-2"><Phone className="h-4 w-4" />Call History</CardTitle></CardHeader>
+      <CardContent>
+        <div className="space-y-2">
+          {calls.map(call => (
+            <div key={call.id} className="flex items-start gap-3 p-2 rounded-md bg-muted/30" data-testid={`call-item-${call.id}`}>
+              <div className="flex-shrink-0 mt-0.5">
+                {call.direction === "inbound" ? <PhoneIncoming className="h-3.5 w-3.5 text-blue-500" /> : <PhoneOutgoing className="h-3.5 w-3.5 text-green-500" />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Badge variant="secondary" className="text-[10px]" data-testid={`call-direction-${call.id}`}>{call.direction}</Badge>
+                    {call.outcome && <Badge variant="outline" className="text-[10px]" data-testid={`call-outcome-${call.id}`}>{call.outcome}</Badge>}
+                    {call.duration && <span className="text-xs text-muted-foreground" data-testid={`call-duration-${call.id}`}>{Math.round(call.duration / 60)}m</span>}
+                  </div>
+                  <span className="text-xs text-muted-foreground">{new Date(call.createdAt).toLocaleString()}</span>
+                </div>
+                {call.notes && <p className="text-xs text-muted-foreground mt-1 line-clamp-2" data-testid={`call-notes-${call.id}`}>{call.notes}</p>}
+              </div>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function FilterPanel({
+  filters,
+  setFilters,
+  companies,
+}: {
+  filters: ContactFilters;
+  setFilters: (f: ContactFilters) => void;
+  companies: Company[];
+}) {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const activeCount = countActiveFilters(filters);
+
+  const industries = Array.from(new Set(companies.map(c => c.industry).filter(Boolean))) as string[];
+
+  return (
+    <Card data-testid="filter-panel">
+      <CardContent className="p-3 space-y-3">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Filter className="h-4 w-4 text-muted-foreground" />
+            <span className="text-sm font-medium">Filters</span>
+            {activeCount > 0 && <Badge variant="secondary" className="text-[10px]" data-testid="badge-filter-count">{activeCount}</Badge>}
+          </div>
+          {activeCount > 0 && (
+            <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setFilters({ ...emptyFilters })} data-testid="button-clear-filters">
+              <X className="h-3 w-3 mr-1" />Clear All
+            </Button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+          <Select value={filters.personaType} onValueChange={v => setFilters({ ...filters, personaType: v === "__all__" ? "" : v })}>
+            <SelectTrigger className="h-8 text-xs" data-testid="filter-persona-type"><SelectValue placeholder="Persona Type" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__all__">All Personas</SelectItem>
+              {PERSONA_TYPES.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+            </SelectContent>
+          </Select>
+
+          <Input placeholder="Designation..." value={filters.designation} onChange={e => setFilters({ ...filters, designation: e.target.value })} className="h-8 text-xs" data-testid="filter-designation" />
+
+          <Input placeholder="Department..." value={filters.department} onChange={e => setFilters({ ...filters, department: e.target.value })} className="h-8 text-xs" data-testid="filter-department" />
+
+          <Select value={filters.lifecycleStage} onValueChange={v => setFilters({ ...filters, lifecycleStage: v === "__all__" ? "" : v })}>
+            <SelectTrigger className="h-8 text-xs" data-testid="filter-lifecycle-stage"><SelectValue placeholder="Lifecycle Stage" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__all__">All Stages</SelectItem>
+              {LIFECYCLE_STAGES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <Collapsible open={moreOpen} onOpenChange={setMoreOpen}>
+          <CollapsibleTrigger asChild>
+            <Button variant="ghost" size="sm" className="h-7 text-xs w-full" data-testid="button-more-filters">
+              {moreOpen ? <ChevronDown className="h-3 w-3 mr-1" /> : <ChevronRight className="h-3 w-3 mr-1" />}
+              More Filters
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2">
+              <Input placeholder="Min Score" type="number" value={filters.leadScoreMin} onChange={e => setFilters({ ...filters, leadScoreMin: e.target.value })} className="h-8 text-xs" data-testid="filter-lead-score-min" />
+              <Input placeholder="Max Score" type="number" value={filters.leadScoreMax} onChange={e => setFilters({ ...filters, leadScoreMax: e.target.value })} className="h-8 text-xs" data-testid="filter-lead-score-max" />
+
+              <Select value={filters.companyIndustry} onValueChange={v => setFilters({ ...filters, companyIndustry: v === "__all__" ? "" : v })}>
+                <SelectTrigger className="h-8 text-xs" data-testid="filter-company-industry"><SelectValue placeholder="Industry" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all__">All Industries</SelectItem>
+                  {industries.map(i => <SelectItem key={i} value={i}>{i}</SelectItem>)}
+                </SelectContent>
+              </Select>
+
+              <Input placeholder="Company Size..." value={filters.companySize} onChange={e => setFilters({ ...filters, companySize: e.target.value })} className="h-8 text-xs" data-testid="filter-company-size" />
+
+              <Input placeholder="Region..." value={filters.region} onChange={e => setFilters({ ...filters, region: e.target.value })} className="h-8 text-xs" data-testid="filter-region" />
+
+              <Input type="date" value={filters.dateFrom} onChange={e => setFilters({ ...filters, dateFrom: e.target.value })} className="h-8 text-xs" data-testid="filter-date-from" />
+              <Input type="date" value={filters.dateTo} onChange={e => setFilters({ ...filters, dateTo: e.target.value })} className="h-8 text-xs" data-testid="filter-date-to" />
+
+              <Input placeholder="Source System..." value={filters.sourceSystem} onChange={e => setFilters({ ...filters, sourceSystem: e.target.value })} className="h-8 text-xs" data-testid="filter-source-system" />
+            </div>
+
+            <div className="flex items-center gap-2 mt-2">
+              <Label className="text-xs text-muted-foreground">Has Email:</Label>
+              <Select value={filters.hasEmail === null ? "__any__" : filters.hasEmail ? "yes" : "no"} onValueChange={v => setFilters({ ...filters, hasEmail: v === "__any__" ? null : v === "yes" })}>
+                <SelectTrigger className="h-8 w-28 text-xs" data-testid="filter-has-email"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__any__">Any</SelectItem>
+                  <SelectItem value="yes">Yes</SelectItem>
+                  <SelectItem value="no">No</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SavedSearchSection({
+  filters,
+  setFilters,
+}: {
+  filters: ContactFilters;
+  setFilters: (f: ContactFilters) => void;
+}) {
+  const { toast } = useToast();
+  const [saveName, setSaveName] = useState("");
+  const [saveOpen, setSaveOpen] = useState(false);
+
+  const { data: savedSearches = [] } = useQuery<SavedSearch[]>({
+    queryKey: ["/api/saved-searches", "contact"],
+    queryFn: () => fetch("/api/saved-searches?entityType=contact").then(r => r.json()),
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest("POST", "/api/saved-searches", {
+        name: saveName,
+        entityType: "contact",
+        filterCriteria: filters,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/saved-searches", "contact"] });
+      toast({ title: "Search saved" });
+      setSaveOpen(false);
+      setSaveName("");
+    },
+    onError: (err: Error) => toast({ title: "Failed to save search", description: err.message, variant: "destructive" }),
+  });
+
+  const loadSearch = (search: SavedSearch) => {
+    const fc = search.filterCriteria as any;
+    if (fc) {
+      setFilters({
+        personaType: fc.personaType || "",
+        designation: fc.designation || "",
+        department: fc.department || "",
+        lifecycleStage: fc.lifecycleStage || "",
+        leadScoreMin: fc.leadScoreMin || "",
+        leadScoreMax: fc.leadScoreMax || "",
+        companyIndustry: fc.companyIndustry || "",
+        companySize: fc.companySize || "",
+        region: fc.region || "",
+        dateFrom: fc.dateFrom || "",
+        dateTo: fc.dateTo || "",
+        hasEmail: fc.hasEmail ?? null,
+        sourceSystem: fc.sourceSystem || "",
+      });
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-2 flex-wrap">
+      <Dialog open={saveOpen} onOpenChange={setSaveOpen}>
+        <DialogTrigger asChild>
+          <Button variant="outline" size="sm" data-testid="button-save-search"><Bookmark className="h-4 w-4 mr-1" />Save Search</Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Save Current Search</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <Input value={saveName} onChange={e => setSaveName(e.target.value)} placeholder="Search name..." data-testid="input-saved-search-name" />
+            <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending || !saveName} className="w-full" data-testid="button-confirm-save-search">
+              {saveMutation.isPending ? "Saving..." : "Save"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {savedSearches.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" data-testid="button-load-saved-search"><Bookmark className="h-4 w-4 mr-1" />Saved ({savedSearches.length})</Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            {savedSearches.map(ss => (
+              <DropdownMenuItem key={ss.id} onClick={() => loadSearch(ss)} data-testid={`saved-search-item-${ss.id}`}>
+                {ss.name}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </div>
+  );
+}
+
 function ContactDetailView({ contactId }: { contactId: number }) {
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -482,6 +955,27 @@ function ContactDetailView({ contactId }: { contactId: number }) {
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/deals"] }); toast({ title: "Deal created" }); },
   });
 
+  const pinMutation = useMutation({
+    mutationFn: async ({ activityId, isPinned }: { activityId: number; isPinned: boolean }) => {
+      await apiRequest("PATCH", `/api/activities/${activityId}/pin`, { isPinned });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/activities"] });
+    },
+  });
+
+  const enrichMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", `/api/contacts/${contactId}/enrich`);
+      return res;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
+      toast({ title: "Contact enriched" });
+    },
+    onError: (err: Error) => toast({ title: "Enrichment failed", description: err.message, variant: "destructive" }),
+  });
+
   const [newDealTitle, setNewDealTitle] = useState("");
   const [showCreateDeal, setShowCreateDeal] = useState(false);
 
@@ -494,6 +988,10 @@ function ContactDetailView({ contactId }: { contactId: number }) {
     );
   }
 
+  const pinnedActivities = contactActivities.filter(a => a.isPinned).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const unpinnedActivities = contactActivities.filter(a => !a.isPinned).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const sortedActivities = [...pinnedActivities, ...unpinnedActivities];
+
   return (
     <div className="p-4 space-y-4 h-full overflow-auto">
       <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -504,6 +1002,12 @@ function ContactDetailView({ contactId }: { contactId: number }) {
           {contact.leadScore != null && contact.leadScore > 0 && <Badge variant="outline" data-testid="badge-lead-score">Score: {contact.leadScore}</Badge>}
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <SendEmailDialog contactId={contactId} />
+          <LogCallDialog contactId={contactId} />
+          <Button variant="outline" size="sm" onClick={() => enrichMutation.mutate()} disabled={enrichMutation.isPending} data-testid="button-enrich-contact">
+            {enrichMutation.isPending ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Sparkles className="h-4 w-4 mr-1" />}
+            {enrichMutation.isPending ? "Enriching..." : "Enrich"}
+          </Button>
           <EnhancedMergeDialog contactId={contactId} />
           {!isEditing && (
             <Button variant="outline" size="sm" onClick={() => { editForm.reset({ name: contact.name, email: contact.email || "", phone: contact.phone || "", designation: contact.designation || "", department: contact.department || "", personaType: contact.personaType || "" }); setIsEditing(true); }} data-testid="button-edit-contact">Edit</Button>
@@ -511,7 +1015,17 @@ function ContactDetailView({ contactId }: { contactId: number }) {
         </div>
       </div>
 
-      {/* Lifecycle Stage Progression */}
+      {enrichMutation.isSuccess && (
+        <Card data-testid="enrichment-result">
+          <CardContent className="p-3">
+            <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
+              <Sparkles className="h-4 w-4" />
+              <span>Contact enriched with latest data</span>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardContent className="p-3">
           <div className="flex items-center gap-1 overflow-x-auto">
@@ -562,12 +1076,13 @@ function ContactDetailView({ contactId }: { contactId: number }) {
                   <PropertyRow label="Persona" value={contact.personaType} icon={<User className="h-3.5 w-3.5" />} />
                   <PropertyRow label="Lifecycle" value={contact.lifecycleStage} />
                   <PropertyRow label="Lead Score" value={contact.leadScore != null ? String(contact.leadScore) : null} />
+                  <PropertyRow label="Source" value={contact.sourceSystem} />
+                  <PropertyRow label="LinkedIn" value={contact.linkedinUrl} />
                 </div>
               )}
             </CardContent>
           </Card>
 
-          {/* Owner Assignment */}
           <Card>
             <CardHeader className="pb-2"><CardTitle className="text-sm font-medium flex items-center gap-2"><UserPlus className="h-4 w-4" />Assigned Rep</CardTitle></CardHeader>
             <CardContent>
@@ -662,6 +1177,9 @@ function ContactDetailView({ contactId }: { contactId: number }) {
             </CardContent>
           </Card>
 
+          <EmailTimeline contactId={contactId} />
+          <CallHistory contactId={contactId} />
+
           <Card>
             <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Activity Timeline</CardTitle></CardHeader>
             <CardContent>
@@ -669,18 +1187,30 @@ function ContactDetailView({ contactId }: { contactId: number }) {
                 <p className="text-sm text-muted-foreground text-center py-4" data-testid="text-no-activities">No activities recorded</p>
               ) : (
                 <div className="space-y-3">
-                  {contactActivities.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map((activity) => {
+                  {sortedActivities.map((activity) => {
                     const IconComponent = activityIcons[activity.activityType] || StickyNote;
                     return (
-                      <div key={activity.id} className="flex gap-3 p-3 rounded-md bg-muted/30" data-testid={`card-activity-${activity.id}`}>
+                      <div key={activity.id} className={`flex gap-3 p-3 rounded-md ${activity.isPinned ? "bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800" : "bg-muted/30"}`} data-testid={`card-activity-${activity.id}`}>
                         <div className="flex-shrink-0 mt-0.5"><div className="p-1.5 rounded-md bg-muted"><IconComponent className="h-4 w-4" /></div></div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-2 flex-wrap">
                             <div className="flex items-center gap-2 flex-wrap">
+                              {activity.isPinned && <Pin className="h-3 w-3 text-amber-500" data-testid={`pin-icon-${activity.id}`} />}
                               <span className="text-sm font-medium">{activity.subject || activity.activityType}</span>
                               <Badge variant="secondary" className="text-[10px]">{activity.activityType}</Badge>
                             </div>
-                            <span className="text-xs text-muted-foreground">{new Date(activity.createdAt).toLocaleDateString()}</span>
+                            <div className="flex items-center gap-1 flex-wrap">
+                              <span className="text-xs text-muted-foreground">{new Date(activity.createdAt).toLocaleDateString()}</span>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6"
+                                onClick={() => pinMutation.mutate({ activityId: activity.id, isPinned: !activity.isPinned })}
+                                data-testid={`button-pin-activity-${activity.id}`}
+                              >
+                                {activity.isPinned ? <PinOff className="h-3 w-3" /> : <Pin className="h-3 w-3" />}
+                              </Button>
+                            </div>
                           </div>
                           {activity.notes && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{activity.notes}</p>}
                           {activity.outcome && <Badge variant="outline" className="text-[10px] mt-1">{activity.outcome}</Badge>}
@@ -709,11 +1239,62 @@ function PropertyRow({ label, value, icon }: { label: string; value?: string | n
   );
 }
 
+function applyFilters(contacts: Contact[], filters: ContactFilters, companies: Company[]): Contact[] {
+  const companyMap = new Map(companies.map(c => [c.id, c]));
+
+  return contacts.filter(c => {
+    if (filters.personaType && c.personaType !== filters.personaType) return false;
+    if (filters.designation && !c.designation?.toLowerCase().includes(filters.designation.toLowerCase())) return false;
+    if (filters.department && !c.department?.toLowerCase().includes(filters.department.toLowerCase())) return false;
+    if (filters.lifecycleStage && c.lifecycleStage !== filters.lifecycleStage) return false;
+    if (filters.leadScoreMin && (c.leadScore == null || c.leadScore < Number(filters.leadScoreMin))) return false;
+    if (filters.leadScoreMax && (c.leadScore == null || c.leadScore > Number(filters.leadScoreMax))) return false;
+    if (filters.hasEmail === true && !c.email) return false;
+    if (filters.hasEmail === false && c.email) return false;
+    if (filters.sourceSystem && c.sourceSystem !== filters.sourceSystem) return false;
+
+    if (filters.companyIndustry && c.companyId) {
+      const comp = companyMap.get(c.companyId);
+      if (!comp || comp.industry !== filters.companyIndustry) return false;
+    } else if (filters.companyIndustry && !c.companyId) {
+      return false;
+    }
+
+    if (filters.companySize && c.companyId) {
+      const comp = companyMap.get(c.companyId);
+      if (!comp || !String(comp.employeeCount || "").includes(filters.companySize)) return false;
+    } else if (filters.companySize && !c.companyId) {
+      return false;
+    }
+
+    if (filters.region && c.companyId) {
+      const comp = companyMap.get(c.companyId);
+      if (!comp || !comp.region?.toLowerCase().includes(filters.region.toLowerCase())) return false;
+    } else if (filters.region && !c.companyId) {
+      return false;
+    }
+
+    if (filters.dateFrom) {
+      const from = new Date(filters.dateFrom);
+      if (new Date(c.createdAt) < from) return false;
+    }
+    if (filters.dateTo) {
+      const to = new Date(filters.dateTo);
+      to.setHours(23, 59, 59, 999);
+      if (new Date(c.createdAt) > to) return false;
+    }
+
+    return true;
+  });
+}
+
 export default function ContactsPage() {
   const [match, params] = useRoute("/crm/contacts/:id");
   const [, navigate] = useLocation();
   const [search, setSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [filters, setFilters] = useState<ContactFilters>({ ...emptyFilters });
+  const [showFilters, setShowFilters] = useState(false);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -741,7 +1322,9 @@ export default function ContactsPage() {
   }
 
   const companyMap = new Map(companies.map((c) => [c.id, c.name]));
-  const filtered = contacts.filter((c) => !search || c.name.toLowerCase().includes(search.toLowerCase()) || c.email?.toLowerCase().includes(search.toLowerCase()) || c.designation?.toLowerCase().includes(search.toLowerCase()));
+  const searchFiltered = contacts.filter((c) => !search || c.name.toLowerCase().includes(search.toLowerCase()) || c.email?.toLowerCase().includes(search.toLowerCase()) || c.designation?.toLowerCase().includes(search.toLowerCase()));
+  const filtered = applyFilters(searchFiltered, filters, companies);
+  const activeFilterCount = countActiveFilters(filters);
 
   const toggleSelection = (id: number) => {
     const next = new Set(selectedIds);
@@ -782,9 +1365,14 @@ export default function ContactsPage() {
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div>
           <h1 className="text-lg font-semibold" data-testid="text-page-title">Contacts</h1>
-          <p className="text-sm text-muted-foreground" data-testid="text-contact-count">{contacts.length} total</p>
+          <p className="text-sm text-muted-foreground" data-testid="text-contact-count">{contacts.length} total{activeFilterCount > 0 ? ` (${filtered.length} filtered)` : ""}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <Button variant="outline" size="sm" onClick={() => setShowFilters(!showFilters)} data-testid="button-toggle-filters">
+            <Filter className="h-4 w-4 mr-1" />Filters
+            {activeFilterCount > 0 && <Badge variant="secondary" className="ml-1 text-[10px]" data-testid="badge-active-filters">{activeFilterCount}</Badge>}
+          </Button>
+          <SavedSearchSection filters={filters} setFilters={setFilters} />
           <DuplicatesDialog />
           <Button variant="outline" size="sm" onClick={handleExport} data-testid="button-export-contacts"><Download className="h-4 w-4 mr-1" />Export</Button>
           <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} data-testid="button-import-contacts"><Upload className="h-4 w-4 mr-1" />Import</Button>
@@ -792,6 +1380,8 @@ export default function ContactsPage() {
           <CreateContactDialog onCreated={() => {}} />
         </div>
       </div>
+
+      {showFilters && <FilterPanel filters={filters} setFilters={setFilters} companies={companies} />}
 
       <div className="relative">
         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />

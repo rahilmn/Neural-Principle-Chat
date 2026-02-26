@@ -27,6 +27,9 @@ import QuotesPage from "@/pages/crm/QuotesPage";
 import ForecastingPage from "@/pages/crm/ForecastingPage";
 import LeadScoringPage from "@/pages/crm/LeadScoringPage";
 import RssNewsFeed from "@/pages/RssNewsFeed";
+import TasksPage from "@/pages/crm/TasksPage";
+import ListsPage from "@/pages/crm/ListsPage";
+import AnalyticsDashboardPage from "@/pages/crm/AnalyticsDashboardPage";
 
 function Router() {
   return (
@@ -55,6 +58,9 @@ function Router() {
       <Route path="/crm/quotes" component={QuotesPage} />
       <Route path="/crm/forecasting" component={ForecastingPage} />
       <Route path="/crm/lead-scoring" component={LeadScoringPage} />
+      <Route path="/crm/tasks" component={TasksPage} />
+      <Route path="/crm/lists" component={ListsPage} />
+      <Route path="/crm/analytics" component={AnalyticsDashboardPage} />
       <Route component={NotFound} />
     </Switch>
   );

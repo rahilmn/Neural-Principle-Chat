@@ -42,6 +42,11 @@ import {
   insertCampaignStepSchema,
   insertCampaignRecipientSchema,
   parseIntoOwlRequestSchema,
+  insertSavedSearchSchema,
+  insertContactListSchema,
+  insertContactListMemberSchema,
+  insertEmailMessageSchema,
+  insertCallRecordSchema,
   type OwlType,
   owlTypeSchema,
   DOMAIN_GROUPS,
@@ -2674,6 +2679,513 @@ INSTRUCTIONS:
   app.get("/api/ontology/stats", async (_req, res) => {
     const { getSerializationStats } = await import("./turtle");
     res.json(getSerializationStats());
+  });
+
+  // ==================== Saved Searches ====================
+  app.get("/api/saved-searches", async (req, res) => {
+    const entityType = req.query.entityType as string | undefined;
+    const results = await storage.listSavedSearches(entityType);
+    res.json(results);
+  });
+
+  app.get("/api/saved-searches/:id", async (req, res) => {
+    const search = await storage.getSavedSearch(Number(req.params.id));
+    if (!search) return res.status(404).json({ message: "Not found" });
+    res.json(search);
+  });
+
+  app.post("/api/saved-searches", async (req, res) => {
+    const parsed = insertSavedSearchSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json(zodErrorTo400(parsed.error));
+    const iri = `urn:pw:SavedSearch:${crypto.randomBytes(8).toString("hex")}`;
+    const search = await storage.createSavedSearch({ ...parsed.data, graphNodeIri: iri });
+    await storage.createNode({ iri, label: search.name, type: "SavedSearch" as OwlType, description: `Saved search for ${search.entityType}`, domainModule: "pw-crm", data: { savedSearchId: search.id } });
+    res.status(201).json(search);
+  });
+
+  app.patch("/api/saved-searches/:id", async (req, res) => {
+    const search = await storage.updateSavedSearch(Number(req.params.id), req.body);
+    res.json(search);
+  });
+
+  app.delete("/api/saved-searches/:id", async (req, res) => {
+    await storage.deleteSavedSearch(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  app.post("/api/saved-searches/:id/run", async (req, res) => {
+    const search = await storage.getSavedSearch(Number(req.params.id));
+    if (!search) return res.status(404).json({ message: "Not found" });
+    const filters = search.filterCriteria as Record<string, any>;
+    let results: any[] = [];
+    if (search.entityType === "contact") {
+      results = await storage.listContacts();
+    } else if (search.entityType === "company") {
+      results = await storage.listCompanies();
+    }
+    await storage.updateSavedSearch(search.id, { lastRunAt: new Date(), resultCount: results.length });
+    res.json({ results, count: results.length });
+  });
+
+  // ==================== Contact Lists ====================
+  app.get("/api/contact-lists", async (_req, res) => {
+    const lists = await storage.listContactLists();
+    res.json(lists);
+  });
+
+  app.get("/api/contact-lists/:id", async (req, res) => {
+    const list = await storage.getContactList(Number(req.params.id));
+    if (!list) return res.status(404).json({ message: "Not found" });
+    res.json(list);
+  });
+
+  app.post("/api/contact-lists", async (req, res) => {
+    const parsed = insertContactListSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json(zodErrorTo400(parsed.error));
+    const iri = `urn:pw:ContactList:${crypto.randomBytes(8).toString("hex")}`;
+    const list = await storage.createContactList({ ...parsed.data, graphNodeIri: iri });
+    await storage.createNode({ iri, label: list.name, type: "ContactList" as OwlType, description: list.description || "", domainModule: "pw-crm", data: { contactListId: list.id } });
+    res.status(201).json(list);
+  });
+
+  app.patch("/api/contact-lists/:id", async (req, res) => {
+    const list = await storage.updateContactList(Number(req.params.id), req.body);
+    res.json(list);
+  });
+
+  app.delete("/api/contact-lists/:id", async (req, res) => {
+    await storage.deleteContactList(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  app.get("/api/contact-lists/:id/members", async (req, res) => {
+    const members = await storage.listContactListMembers(Number(req.params.id));
+    const contactIds = members.map(m => m.contactId);
+    const allContacts = await storage.listContacts();
+    const memberContacts = allContacts.filter(c => contactIds.includes(c.id));
+    res.json(memberContacts);
+  });
+
+  app.post("/api/contact-lists/:id/members", async (req, res) => {
+    const listId = Number(req.params.id);
+    const { contactIds } = req.body;
+    if (!Array.isArray(contactIds)) return res.status(400).json({ message: "contactIds array required" });
+    const added = [];
+    for (const contactId of contactIds) {
+      try {
+        const member = await storage.addContactListMember({ listId, contactId });
+        added.push(member);
+      } catch (e) {}
+    }
+    const list = await storage.getContactList(listId);
+    if (list) {
+      const members = await storage.listContactListMembers(listId);
+      await storage.updateContactList(listId, { contactCount: members.length });
+    }
+    res.status(201).json({ added: added.length });
+  });
+
+  app.delete("/api/contact-lists/:id/members/:contactId", async (req, res) => {
+    const listId = Number(req.params.id);
+    await storage.removeContactListMember(listId, Number(req.params.contactId));
+    const members = await storage.listContactListMembers(listId);
+    await storage.updateContactList(listId, { contactCount: members.length });
+    res.status(204).end();
+  });
+
+  // ==================== Email Messages ====================
+  app.get("/api/emails", async (req, res) => {
+    const filter: any = {};
+    if (req.query.contactId) filter.contactId = Number(req.query.contactId);
+    if (req.query.companyId) filter.companyId = Number(req.query.companyId);
+    if (req.query.status) filter.status = req.query.status as string;
+    const emails = await storage.listEmailMessages(Object.keys(filter).length ? filter : undefined);
+    res.json(emails);
+  });
+
+  app.get("/api/emails/:id", async (req, res) => {
+    const email = await storage.getEmailMessage(Number(req.params.id));
+    if (!email) return res.status(404).json({ message: "Not found" });
+    res.json(email);
+  });
+
+  app.post("/api/emails/send", async (req, res) => {
+    const parsed = insertEmailMessageSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json(zodErrorTo400(parsed.error));
+    const trackingId = crypto.randomBytes(16).toString("hex");
+    const iri = `urn:pw:EmailMessage:${crypto.randomBytes(8).toString("hex")}`;
+    const email = await storage.createEmailMessage({
+      ...parsed.data,
+      trackingId,
+      graphNodeIri: iri,
+      status: "sent",
+      sentAt: new Date(),
+    });
+    await storage.createNode({ iri, label: email.subject || "Email", type: "EmailMessage" as OwlType, description: `Email to contact ${email.contactId}`, domainModule: "pw-crm", data: { emailMessageId: email.id } });
+    if (email.contactId) {
+      const contactNode = (await storage.listNodes({ type: "Contact" })).find((n: any) => n.data?.contactId === email.contactId);
+      if (contactNode) {
+        await storage.createEdge({ fromIri: iri, toIri: contactNode.iri, predicate: "sentEmailTo" as any, weight: 1, data: {} });
+      }
+    }
+    res.status(201).json(email);
+  });
+
+  app.post("/api/emails/:id/track-open", async (req, res) => {
+    const email = await storage.updateEmailMessage(Number(req.params.id), { openedAt: new Date(), status: "opened" });
+    res.json(email);
+  });
+
+  app.post("/api/emails/:id/track-click", async (req, res) => {
+    const email = await storage.updateEmailMessage(Number(req.params.id), { clickedAt: new Date(), status: "clicked" });
+    res.json(email);
+  });
+
+  // ==================== Call Records ====================
+  app.get("/api/calls", async (req, res) => {
+    const filter: any = {};
+    if (req.query.contactId) filter.contactId = Number(req.query.contactId);
+    if (req.query.companyId) filter.companyId = Number(req.query.companyId);
+    const calls = await storage.listCallRecords(Object.keys(filter).length ? filter : undefined);
+    res.json(calls);
+  });
+
+  app.get("/api/calls/analytics", async (req, res) => {
+    const calls = await storage.listCallRecords();
+    const total = calls.length;
+    const connected = calls.filter(c => c.outcome === "connected").length;
+    const noAnswer = calls.filter(c => c.outcome === "no_answer").length;
+    const voicemail = calls.filter(c => c.outcome === "voicemail").length;
+    const busy = calls.filter(c => c.outcome === "busy").length;
+    const avgDuration = total > 0 ? calls.reduce((s, c) => s + (c.duration || 0), 0) / total : 0;
+    res.json({ total, connected, noAnswer, voicemail, busy, avgDuration });
+  });
+
+  app.get("/api/calls/:id", async (req, res) => {
+    const call = await storage.getCallRecord(Number(req.params.id));
+    if (!call) return res.status(404).json({ message: "Not found" });
+    res.json(call);
+  });
+
+  app.post("/api/calls", async (req, res) => {
+    const parsed = insertCallRecordSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json(zodErrorTo400(parsed.error));
+    const iri = `urn:pw:CallRecord:${crypto.randomBytes(8).toString("hex")}`;
+    const call = await storage.createCallRecord({ ...parsed.data, graphNodeIri: iri });
+    await storage.createNode({ iri, label: `Call ${call.direction}`, type: "CallRecord" as OwlType, description: `Call outcome: ${call.outcome || "unknown"}`, domainModule: "pw-crm", data: { callRecordId: call.id } });
+    if (call.contactId) {
+      const contactNode = (await storage.listNodes({ type: "Contact" })).find((n: any) => n.data?.contactId === call.contactId);
+      if (contactNode) {
+        await storage.createEdge({ fromIri: iri, toIri: contactNode.iri, predicate: "calledContact" as any, weight: 1, data: {} });
+      }
+    }
+    res.status(201).json(call);
+  });
+
+  app.patch("/api/calls/:id", async (req, res) => {
+    const call = await storage.updateCallRecord(Number(req.params.id), req.body);
+    res.json(call);
+  });
+
+  // ==================== Tasks ====================
+  app.get("/api/tasks", async (req, res) => {
+    const allActivities = await storage.listActivities();
+    let tasks = allActivities.filter(a => a.activityType === "task");
+    if (req.query.status === "completed") tasks = tasks.filter(t => t.completedAt !== null);
+    else if (req.query.status === "pending") tasks = tasks.filter(t => t.completedAt === null);
+    else if (req.query.status === "overdue") tasks = tasks.filter(t => t.completedAt === null && t.dueDate && new Date(t.dueDate) < new Date());
+    if (req.query.priority) tasks = tasks.filter(t => t.priority === req.query.priority);
+    res.json(tasks);
+  });
+
+  app.patch("/api/activities/:id/complete", async (req, res) => {
+    const activity = await storage.updateActivity(Number(req.params.id), { completedAt: new Date() } as any);
+    res.json(activity);
+  });
+
+  app.patch("/api/activities/:id/reschedule", async (req, res) => {
+    const { dueDate } = req.body;
+    const activity = await storage.updateActivity(Number(req.params.id), { dueDate: new Date(dueDate) } as any);
+    res.json(activity);
+  });
+
+  app.post("/api/tasks/bulk-complete", async (req, res) => {
+    const { ids } = req.body;
+    if (!Array.isArray(ids)) return res.status(400).json({ message: "ids array required" });
+    let completed = 0;
+    for (const id of ids) {
+      await storage.updateActivity(id, { completedAt: new Date() } as any);
+      completed++;
+    }
+    res.json({ completed });
+  });
+
+  // ==================== Activity Pinning ====================
+  app.patch("/api/activities/:id/pin", async (req, res) => {
+    const activity = await storage.getActivity(Number(req.params.id));
+    if (!activity) return res.status(404).json({ message: "Not found" });
+    const updated = await storage.updateActivity(Number(req.params.id), { isPinned: !activity.isPinned } as any);
+    res.json(updated);
+  });
+
+  // ==================== Account Scoring & Qualification ====================
+  app.post("/api/companies/:id/score", async (req, res) => {
+    const company = await storage.getCompany(Number(req.params.id));
+    if (!company) return res.status(404).json({ message: "Not found" });
+    let score = 0;
+    const factors: Record<string, number> = {};
+    if (company.industry) { factors.industry = 15; score += 15; }
+    if (company.employeeCount && company.employeeCount > 50) { factors.companySize = 20; score += 20; }
+    if (company.annualRevenue && company.annualRevenue > 1000000) { factors.revenue = 25; score += 25; }
+    if (company.domain) { factors.hasDomain = 10; score += 10; }
+    if (company.linkedinUrl) { factors.hasLinkedin = 10; score += 10; }
+    if (company.hqCountry) { factors.hasLocation = 10; score += 10; }
+    if (company.region) { factors.hasRegion = 10; score += 10; }
+    const updated = await storage.updateCompany(Number(req.params.id), { accountScore: score, accountScoreFactors: factors } as any);
+    res.json(updated);
+  });
+
+  app.post("/api/companies/:id/qualify", async (req, res) => {
+    const company = await storage.getCompany(Number(req.params.id));
+    if (!company) return res.status(404).json({ message: "Not found" });
+    try {
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4.1",
+        messages: [
+          { role: "system", content: "You are an AI sales analyst. Analyze this company and determine its qualification status. Return a JSON object with 'status' (qualified/unqualified/needs_review), 'reasoning' (string), and 'score' (0-100)." },
+          { role: "user", content: `Company: ${company.name}\nIndustry: ${company.industry || 'Unknown'}\nRevenue: ${company.annualRevenue || 'Unknown'}\nEmployees: ${company.employeeCount || 'Unknown'}\nCountry: ${company.hqCountry || 'Unknown'}\nDomain: ${company.domain || 'Unknown'}\nStatus: ${company.accountStatus || 'Unknown'}` },
+        ],
+        response_format: { type: "json_object" },
+        max_tokens: 500,
+      });
+      const result = JSON.parse(completion.choices[0]?.message?.content || "{}");
+      const updated = await storage.updateCompany(Number(req.params.id), {
+        qualificationStatus: result.status || "needs_review",
+        accountScore: result.score || company.accountScore,
+        accountScoreFactors: { ...((company.accountScoreFactors as any) || {}), aiReasoning: result.reasoning },
+      } as any);
+      const iri = `urn:pw:AccountQualification:${crypto.randomBytes(8).toString("hex")}`;
+      await storage.createNode({ iri, label: `Qualification: ${company.name}`, type: "AccountQualification" as OwlType, description: result.reasoning || "", domainModule: "pw-crm", data: { companyId: company.id, status: result.status, score: result.score } });
+      res.json({ company: updated, qualification: result });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // ==================== Enrichment ====================
+  app.post("/api/contacts/:id/enrich", async (req, res) => {
+    const contact = await storage.getContact(Number(req.params.id));
+    if (!contact) return res.status(404).json({ message: "Not found" });
+    try {
+      const response = await openai.responses.create({
+        model: "gpt-4.1",
+        tools: [{ type: "web_search_preview" }],
+        input: `Find current professional information about ${contact.firstName} ${contact.lastName}${contact.email ? ` (${contact.email})` : ""}. Return JSON with: title, company, email, phone, linkedin, location. Only include fields you find with high confidence.`,
+      });
+      const textOutput = response.output.find((o: any) => o.type === "message");
+      const content = textOutput?.content?.[0]?.text || "{}";
+      const jsonMatch = content.match(/\{[\s\S]*\}/);
+      const enriched = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
+      const updates: any = {};
+      if (enriched.title && !contact.designation) updates.designation = enriched.title;
+      if (enriched.company && !contact.companyName) updates.companyName = enriched.company;
+      if (enriched.phone && !contact.phone) updates.phone = enriched.phone;
+      if (enriched.linkedin && !contact.linkedinUrl) updates.linkedinUrl = enriched.linkedin;
+      if (Object.keys(updates).length > 0) {
+        const updated = await storage.updateContact(Number(req.params.id), updates);
+        res.json({ enriched: true, fieldsUpdated: Object.keys(updates), contact: updated });
+      } else {
+        res.json({ enriched: false, message: "No new data found" });
+      }
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/companies/:id/enrich", async (req, res) => {
+    const company = await storage.getCompany(Number(req.params.id));
+    if (!company) return res.status(404).json({ message: "Not found" });
+    try {
+      const response = await openai.responses.create({
+        model: "gpt-4.1",
+        tools: [{ type: "web_search_preview" }],
+        input: `Find current information about ${company.name}${company.domain ? ` (${company.domain})` : ""}. Return JSON with: industry, employeeCount, annualRevenue, hqCountry, hqCity, foundedYear, linkedinUrl, description. Only include fields you find with high confidence.`,
+      });
+      const textOutput = response.output.find((o: any) => o.type === "message");
+      const content = textOutput?.content?.[0]?.text || "{}";
+      const jsonMatch = content.match(/\{[\s\S]*\}/);
+      const enriched = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
+      const updates: any = {};
+      if (enriched.industry && !company.industry) updates.industry = enriched.industry;
+      if (enriched.employeeCount && !company.employeeCount) updates.employeeCount = Number(enriched.employeeCount);
+      if (enriched.annualRevenue && !company.annualRevenue) updates.annualRevenue = Number(enriched.annualRevenue);
+      if (enriched.hqCountry && !company.hqCountry) updates.hqCountry = enriched.hqCountry;
+      if (enriched.hqCity && !company.hqCity) updates.hqCity = enriched.hqCity;
+      if (enriched.foundedYear && !company.foundedYear) updates.foundedYear = Number(enriched.foundedYear);
+      if (enriched.linkedinUrl && !company.linkedinUrl) updates.linkedinUrl = enriched.linkedinUrl;
+      if (Object.keys(updates).length > 0) {
+        updates.lastEnrichedAt = new Date();
+        const updated = await storage.updateCompany(Number(req.params.id), updates);
+        res.json({ enriched: true, fieldsUpdated: Object.keys(updates), company: updated });
+      } else {
+        res.json({ enriched: false, message: "No new data found" });
+      }
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/contacts/bulk-enrich", async (req, res) => {
+    const { ids } = req.body;
+    if (!Array.isArray(ids)) return res.status(400).json({ message: "ids array required" });
+    const results: any[] = [];
+    for (const id of ids.slice(0, 10)) {
+      try {
+        const contact = await storage.getContact(id);
+        if (contact) results.push({ id, status: "queued" });
+      } catch (e) {
+        results.push({ id, status: "error" });
+      }
+    }
+    res.json({ queued: results.length, results });
+  });
+
+  // ==================== Enhanced Sequences ====================
+  app.post("/api/campaigns/:id/enroll-batch", async (req, res) => {
+    const { contactIds } = req.body;
+    if (!Array.isArray(contactIds)) return res.status(400).json({ message: "contactIds array required" });
+    const campaignId = Number(req.params.id);
+    let enrolled = 0;
+    for (const contactId of contactIds) {
+      try {
+        await storage.createCampaignRecipient({ campaignId, contactId, status: "enrolled" });
+        enrolled++;
+      } catch (e) {}
+    }
+    res.json({ enrolled });
+  });
+
+  app.get("/api/campaigns/:id/analytics", async (req, res) => {
+    const campaignId = Number(req.params.id);
+    const recipients = await storage.listCampaignRecipients(campaignId);
+    const steps = await storage.listCampaignSteps(campaignId);
+    const totalEnrolled = recipients.length;
+    const totalOpens = recipients.reduce((s, r) => s + (r.openCount || 0), 0);
+    const totalClicks = recipients.reduce((s, r) => s + (r.clickCount || 0), 0);
+    const totalReplies = recipients.reduce((s, r) => s + (r.replyCount || 0), 0);
+    const totalBounces = recipients.reduce((s, r) => s + (r.bounceCount || 0), 0);
+    const completed = recipients.filter(r => r.status === "completed").length;
+    const active = recipients.filter(r => r.status === "enrolled").length;
+    res.json({
+      totalEnrolled,
+      active,
+      completed,
+      funnel: { sent: totalEnrolled, opened: totalOpens, clicked: totalClicks, replied: totalReplies, bounced: totalBounces },
+      stepCount: steps.length,
+      steps: steps.map(s => ({ id: s.id, stepType: s.stepType, stepOrder: s.stepOrder, variantLabel: s.variantLabel })),
+    });
+  });
+
+  // ==================== Analytics Dashboard ====================
+  app.get("/api/analytics/email-funnel", async (req, res) => {
+    const emails = await storage.listEmailMessages();
+    res.json({
+      sent: emails.filter(e => e.sentAt).length,
+      opened: emails.filter(e => e.openedAt).length,
+      clicked: emails.filter(e => e.clickedAt).length,
+      replied: emails.filter(e => e.repliedAt).length,
+      bounced: emails.filter(e => e.bouncedAt).length,
+    });
+  });
+
+  app.get("/api/analytics/call-funnel", async (req, res) => {
+    const calls = await storage.listCallRecords();
+    res.json({
+      total: calls.length,
+      connected: calls.filter(c => c.outcome === "connected").length,
+      noAnswer: calls.filter(c => c.outcome === "no_answer").length,
+      voicemail: calls.filter(c => c.outcome === "voicemail").length,
+      busy: calls.filter(c => c.outcome === "busy").length,
+    });
+  });
+
+  app.get("/api/analytics/activity-summary", async (req, res) => {
+    const allActivities = await storage.listActivities();
+    const summary: Record<string, number> = {};
+    allActivities.forEach(a => { summary[a.activityType] = (summary[a.activityType] || 0) + 1; });
+    res.json({ total: allActivities.length, byType: summary });
+  });
+
+  app.get("/api/analytics/rep-leaderboard", async (req, res) => {
+    const allActivities = await storage.listActivities();
+    const byRep: Record<number, { count: number; types: Record<string, number> }> = {};
+    allActivities.forEach(a => {
+      const rep = a.assigneeId || 0;
+      if (!byRep[rep]) byRep[rep] = { count: 0, types: {} };
+      byRep[rep].count++;
+      byRep[rep].types[a.activityType] = (byRep[rep].types[a.activityType] || 0) + 1;
+    });
+    const leaderboard = Object.entries(byRep).map(([repId, data]) => ({ repId: Number(repId), ...data })).sort((a, b) => b.count - a.count);
+    res.json(leaderboard);
+  });
+
+  app.get("/api/analytics/sequence-performance", async (req, res) => {
+    const campaigns = await storage.listCampaigns();
+    const results = [];
+    for (const campaign of campaigns) {
+      const recipients = await storage.listCampaignRecipients(campaign.id);
+      const totalEnrolled = recipients.length;
+      if (totalEnrolled === 0) continue;
+      const opens = recipients.reduce((s, r) => s + (r.openCount || 0), 0);
+      const replies = recipients.reduce((s, r) => s + (r.replyCount || 0), 0);
+      results.push({
+        campaignId: campaign.id,
+        name: campaign.campaignName,
+        enrolled: totalEnrolled,
+        openRate: totalEnrolled > 0 ? opens / totalEnrolled : 0,
+        replyRate: totalEnrolled > 0 ? replies / totalEnrolled : 0,
+      });
+    }
+    res.json(results);
+  });
+
+  app.get("/api/analytics/pipeline-summary", async (req, res) => {
+    const allDeals = await storage.listDeals();
+    const byStage: Record<string, { count: number; totalValue: number }> = {};
+    allDeals.forEach(d => {
+      const stage = d.dealStage || "unknown";
+      if (!byStage[stage]) byStage[stage] = { count: 0, totalValue: 0 };
+      byStage[stage].count++;
+      byStage[stage].totalValue += d.amount || 0;
+    });
+    res.json({ totalDeals: allDeals.length, byStage });
+  });
+
+  // ==================== Enhanced Workflows — Branching & Data Triggers ====================
+  app.get("/api/agent-triggers", async (req, res) => {
+    const workflowId = req.query.workflowId ? Number(req.query.workflowId) : undefined;
+    const triggers = await storage.listAgentTriggers(workflowId);
+    res.json(triggers);
+  });
+
+  app.post("/api/agent-triggers", async (req, res) => {
+    const trigger = await storage.createAgentTrigger(req.body);
+    res.status(201).json(trigger);
+  });
+
+  app.patch("/api/agent-triggers/:id", async (req, res) => {
+    const trigger = await storage.updateAgentTrigger(Number(req.params.id), req.body);
+    res.json(trigger);
+  });
+
+  app.delete("/api/agent-triggers/:id", async (req, res) => {
+    await storage.deleteAgentTrigger(Number(req.params.id));
+    res.status(204).end();
+  });
+
+  app.patch("/api/agent-actions/:id", async (req, res) => {
+    const action = await storage.updateAgentAction(Number(req.params.id), req.body);
+    res.json(action);
   });
 
   return httpServer;
