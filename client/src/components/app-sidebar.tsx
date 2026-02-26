@@ -4,6 +4,7 @@ import {
   Network,
   Building2,
   Users,
+  UsersRound,
   Handshake,
   Megaphone,
   Settings,
@@ -100,6 +101,7 @@ const serviceItems = [
 
 const systemItems = [
   { title: "Settings", url: "/settings", icon: Settings },
+  { title: "Workspace", url: "/settings/workspace", icon: UsersRound },
 ];
 
 export function AppSidebar() {

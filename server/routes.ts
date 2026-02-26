@@ -70,6 +70,8 @@ import {
 import { storage } from "./storage";
 import OpenAI from "openai";
 import crypto from "node:crypto";
+import passport from "passport";
+import { hashPassword, requireAuth, requireWorkspaceMember, requireWorkspaceRole } from "./auth";
 import { runIngestionAgent } from "./ingestion-agent";
 import { fetchAllFeeds, embedNewArticles, fetchAndEmbed, getFeedStatus, startPeriodicFetch, seedDefaultFeeds } from "./rss-feed";
 
@@ -301,6 +303,261 @@ async function llmDescribeImage(base64Data: string): Promise<string> {
 
 export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
   await seedIfEmpty();
+
+  // ==================== Auth Routes (public) ====================
+  app.post("/api/auth/signup", async (req, res) => {
+    try {
+      const { email, password, displayName } = req.body;
+      if (!email || !password) return res.status(400).json({ message: "Email and password are required" });
+      if (password.length < 6) return res.status(400).json({ message: "Password must be at least 6 characters" });
+      const existing = await storage.getUserByEmail(email);
+      if (existing) return res.status(409).json({ message: "An account with this email already exists" });
+      const hashed = await hashPassword(password);
+      const user = await storage.createAuthUser({ email, password: hashed, displayName: displayName || email.split("@")[0], authProvider: "local" });
+      const slug = `workspace-${crypto.randomBytes(4).toString("hex")}`;
+      const workspace = await storage.createWorkspace({ name: "My Workspace", slug, ownerId: user.id });
+      await storage.addWorkspaceMember({ workspaceId: workspace.id, userId: user.id, role: "admin" });
+      await storage.updateAuthUser(user.id, { lastLoginAt: new Date() });
+      req.login({ id: user.id, email: user.email, displayName: user.displayName, avatarUrl: user.avatarUrl, authProvider: user.authProvider, isActive: user.isActive }, (err) => {
+        if (err) return res.status(500).json({ message: "Login failed after signup" });
+        res.status(201).json({ user: { id: user.id, email: user.email, displayName: user.displayName, avatarUrl: user.avatarUrl, authProvider: user.authProvider }, workspace });
+      });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message || "Signup failed" });
+    }
+  });
+
+  app.post("/api/auth/login", (req, res, next) => {
+    passport.authenticate("local", (err: any, user: Express.User | false, info: { message: string }) => {
+      if (err) return next(err);
+      if (!user) return res.status(401).json({ message: info?.message || "Invalid credentials" });
+      req.login(user, async (loginErr) => {
+        if (loginErr) return next(loginErr);
+        await storage.updateAuthUser(user.id, { lastLoginAt: new Date() });
+        res.json({ user: { id: user.id, email: user.email, displayName: user.displayName, avatarUrl: user.avatarUrl, authProvider: user.authProvider } });
+      });
+    })(req, res, next);
+  });
+
+  app.post("/api/auth/logout", (req, res) => {
+    req.logout((err) => {
+      if (err) return res.status(500).json({ message: "Logout failed" });
+      req.session.destroy(() => {
+        res.clearCookie("connect.sid");
+        res.json({ message: "Logged out" });
+      });
+    });
+  });
+
+  app.get("/api/auth/me", async (req, res) => {
+    if (!req.isAuthenticated() || !req.user) return res.json({ user: null });
+    const userFull = await storage.getUserById(req.user.id);
+    if (!userFull) return res.json({ user: null });
+    const userWorkspaces = await storage.getWorkspacesByUserId(req.user.id);
+    const memberships = await Promise.all(
+      userWorkspaces.map(async (ws) => {
+        const member = await storage.getWorkspaceMember(ws.id, req.user!.id);
+        return { workspace: ws, role: member?.role || "member" };
+      })
+    );
+    res.json({
+      user: { id: userFull.id, email: userFull.email, displayName: userFull.displayName, avatarUrl: userFull.avatarUrl, authProvider: userFull.authProvider, emailVerified: userFull.emailVerified },
+      workspaces: memberships,
+    });
+  });
+
+  app.post("/api/auth/otp/send", async (req, res) => {
+    try {
+      const { email } = req.body;
+      if (!email) return res.status(400).json({ message: "Email is required" });
+      let user = await storage.getUserByEmail(email);
+      if (!user) {
+        user = await storage.createAuthUser({ email, displayName: email.split("@")[0], authProvider: "local" });
+        const slug = `workspace-${crypto.randomBytes(4).toString("hex")}`;
+        const workspace = await storage.createWorkspace({ name: "My Workspace", slug, ownerId: user.id });
+        await storage.addWorkspaceMember({ workspaceId: workspace.id, userId: user.id, role: "admin" });
+      }
+      const code = Math.floor(100000 + Math.random() * 900000).toString();
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+      await storage.setOtp(user.id, code, expiresAt);
+      console.log(`[OTP] Code for ${email}: ${code}`);
+      res.json({ message: "OTP sent", email });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message || "Failed to send OTP" });
+    }
+  });
+
+  app.post("/api/auth/otp/verify", async (req, res) => {
+    try {
+      const { email, code } = req.body;
+      if (!email || !code) return res.status(400).json({ message: "Email and code are required" });
+      const user = await storage.getUserByEmail(email);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      const valid = await storage.verifyOtp(user.id, code);
+      if (!valid) return res.status(401).json({ message: "Invalid or expired OTP" });
+      await storage.updateAuthUser(user.id, { lastLoginAt: new Date() });
+      req.login({ id: user.id, email: user.email, displayName: user.displayName, avatarUrl: user.avatarUrl, authProvider: user.authProvider, isActive: user.isActive }, (err) => {
+        if (err) return res.status(500).json({ message: "Login failed" });
+        res.json({ user: { id: user.id, email: user.email, displayName: user.displayName, avatarUrl: user.avatarUrl, authProvider: user.authProvider } });
+      });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message || "OTP verification failed" });
+    }
+  });
+
+  app.post("/api/auth/google", async (req, res) => {
+    try {
+      const { credential } = req.body;
+      if (!credential) return res.status(400).json({ message: "Google credential required" });
+      const clientId = process.env.GOOGLE_CLIENT_ID;
+      if (!clientId) return res.status(501).json({ message: "Google sign-in not configured" });
+      const { OAuth2Client } = await import("google-auth-library");
+      const client = new OAuth2Client(clientId);
+      const ticket = await client.verifyIdToken({ idToken: credential, audience: clientId });
+      const payload = ticket.getPayload();
+      if (!payload || !payload.email) return res.status(401).json({ message: "Invalid Google token" });
+      let user = await storage.getUserByGoogleId(payload.sub);
+      if (!user) {
+        user = await storage.getUserByEmail(payload.email);
+        if (user) {
+          user = await storage.updateAuthUser(user.id, { googleId: payload.sub, avatarUrl: payload.picture || user.avatarUrl });
+        } else {
+          user = await storage.createAuthUser({ email: payload.email, displayName: payload.name || payload.email.split("@")[0], authProvider: "google", googleId: payload.sub, avatarUrl: payload.picture || null });
+          const slug = `workspace-${crypto.randomBytes(4).toString("hex")}`;
+          const workspace = await storage.createWorkspace({ name: "My Workspace", slug, ownerId: user.id });
+          await storage.addWorkspaceMember({ workspaceId: workspace.id, userId: user.id, role: "admin" });
+        }
+      }
+      await storage.updateAuthUser(user.id, { lastLoginAt: new Date(), emailVerified: true });
+      req.login({ id: user.id, email: user.email, displayName: user.displayName, avatarUrl: user.avatarUrl, authProvider: user.authProvider, isActive: user.isActive }, (err) => {
+        if (err) return res.status(500).json({ message: "Login failed" });
+        res.json({ user: { id: user!.id, email: user!.email, displayName: user!.displayName, avatarUrl: user!.avatarUrl, authProvider: user!.authProvider } });
+      });
+    } catch (err: any) {
+      res.status(401).json({ message: err.message || "Google authentication failed" });
+    }
+  });
+
+  // ==================== Workspace Routes ====================
+  app.get("/api/workspaces", requireAuth, async (req, res) => {
+    const ws = await storage.getWorkspacesByUserId(req.user!.id);
+    res.json(ws);
+  });
+
+  app.post("/api/workspaces", requireAuth, async (req, res) => {
+    try {
+      const { name } = req.body;
+      if (!name) return res.status(400).json({ message: "Workspace name required" });
+      const slug = `ws-${crypto.randomBytes(4).toString("hex")}`;
+      const ws = await storage.createWorkspace({ name, slug, ownerId: req.user!.id });
+      await storage.addWorkspaceMember({ workspaceId: ws.id, userId: req.user!.id, role: "admin" });
+      res.status(201).json(ws);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get("/api/workspaces/:id", requireAuth, requireWorkspaceMember, async (req, res) => {
+    const ws = await storage.getWorkspace(Number(req.params.id));
+    if (!ws) return res.status(404).json({ message: "Workspace not found" });
+    res.json(ws);
+  });
+
+  app.patch("/api/workspaces/:id", requireAuth, requireWorkspaceRole("admin"), async (req, res) => {
+    const ws = await storage.updateWorkspace(Number(req.params.id), req.body);
+    res.json(ws);
+  });
+
+  app.delete("/api/workspaces/:id", requireAuth, requireWorkspaceRole("admin"), async (req, res) => {
+    await storage.deleteWorkspace(Number(req.params.id));
+    res.json({ message: "Workspace deleted" });
+  });
+
+  app.get("/api/workspaces/:id/members", requireAuth, requireWorkspaceMember, async (req, res) => {
+    const wsId = Number(req.params.id);
+    const members = await storage.getWorkspaceMembers(wsId);
+    const enriched = await Promise.all(members.map(async (m) => {
+      const u = await storage.getUserById(m.userId);
+      return { ...m, user: u ? { id: u.id, email: u.email, displayName: u.displayName, avatarUrl: u.avatarUrl } : null };
+    }));
+    res.json(enriched);
+  });
+
+  app.post("/api/workspaces/:id/invite", requireAuth, requireWorkspaceRole("admin"), async (req, res) => {
+    try {
+      const wsId = Number(req.params.id);
+      const { email, role } = req.body;
+      if (!email) return res.status(400).json({ message: "Email required" });
+      const validRoles = ["admin", "member", "guest"];
+      if (role && !validRoles.includes(role)) return res.status(400).json({ message: "Invalid role" });
+      const token = crypto.randomBytes(32).toString("hex");
+      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      const invite = await storage.createInvite({ workspaceId: wsId, email, role: role || "member", invitedBy: req.user!.id, token, expiresAt });
+      console.log(`[INVITE] Workspace ${wsId} invite for ${email}: token=${token}`);
+      res.status(201).json(invite);
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post("/api/invite/accept/:token", requireAuth, async (req, res) => {
+    try {
+      const invite = await storage.getInviteByToken(req.params.token);
+      if (!invite) return res.status(404).json({ message: "Invite not found" });
+      if (invite.acceptedAt) return res.status(409).json({ message: "Invite already accepted" });
+      if (new Date() > invite.expiresAt) return res.status(410).json({ message: "Invite expired" });
+      const existing = await storage.getWorkspaceMember(invite.workspaceId, req.user!.id);
+      if (existing) return res.status(409).json({ message: "Already a member" });
+      await storage.addWorkspaceMember({ workspaceId: invite.workspaceId, userId: req.user!.id, role: invite.role, invitedBy: invite.invitedBy });
+      await storage.acceptInvite(req.params.token, new Date());
+      res.json({ message: "Invite accepted" });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.patch("/api/workspaces/:id/members/:userId", requireAuth, requireWorkspaceRole("admin"), async (req, res) => {
+    const wsId = Number(req.params.id);
+    const { role } = req.body;
+    if (!role || !["admin", "member", "guest"].includes(role)) return res.status(400).json({ message: "Valid role required" });
+    const member = await storage.updateMemberRole(wsId, req.params.userId, role);
+    res.json(member);
+  });
+
+  app.delete("/api/workspaces/:id/members/:userId", requireAuth, requireWorkspaceRole("admin"), async (req, res) => {
+    const wsId = Number(req.params.id);
+    if (req.params.userId === req.user!.id) {
+      const members = await storage.getWorkspaceMembers(wsId);
+      const admins = members.filter(m => m.role === "admin" && m.status === "active");
+      if (admins.length <= 1) return res.status(400).json({ message: "Cannot remove the last admin" });
+    }
+    await storage.removeWorkspaceMember(wsId, req.params.userId);
+    res.json({ message: "Member removed" });
+  });
+
+  app.post("/api/workspaces/:id/leave", requireAuth, async (req, res) => {
+    const wsId = Number(req.params.id);
+    const member = await storage.getWorkspaceMember(wsId, req.user!.id);
+    if (!member) return res.status(404).json({ message: "Not a member" });
+    if (member.role === "admin") {
+      const members = await storage.getWorkspaceMembers(wsId);
+      const admins = members.filter(m => m.role === "admin" && m.status === "active");
+      if (admins.length <= 1) return res.status(400).json({ message: "Cannot leave as the last admin. Transfer ownership first." });
+    }
+    await storage.removeWorkspaceMember(wsId, req.user!.id);
+    res.json({ message: "Left workspace" });
+  });
+
+  app.get("/api/workspaces/:id/invites", requireAuth, requireWorkspaceRole("admin"), async (req, res) => {
+    const invites = await storage.getInvitesByWorkspace(Number(req.params.id));
+    res.json(invites);
+  });
+
+  // ==================== Auth middleware for all other API routes ====================
+  app.use("/api", (req, res, next) => {
+    if (req.path.startsWith("/auth/") || req.path.startsWith("/invite/")) return next();
+    requireAuth(req, res, next);
+  });
 
   // ==================== Conversations ====================
   app.get(api.conversations.list.path, async (req, res) => {

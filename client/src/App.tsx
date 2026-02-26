@@ -1,15 +1,21 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, useLocation, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
+import { AuthProvider, useAuth } from "@/lib/auth";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { LogOut, Loader2 } from "lucide-react";
 import NotFound from "@/pages/not-found";
+import AuthPage from "@/pages/AuthPage";
 import Workbench from "@/pages/Workbench";
 import GraphExplorer from "@/pages/GraphExplorer";
 import OntologyPage from "@/pages/OntologyPage";
 import SettingsPage from "@/pages/SettingsPage";
+import WorkspaceSettingsPage from "@/pages/WorkspaceSettingsPage";
 import CompaniesPage from "@/pages/crm/CompaniesPage";
 import ContactsPage from "@/pages/crm/ContactsPage";
 import DealsPage from "@/pages/crm/DealsPage";
@@ -42,76 +48,130 @@ import TagsPage from "@/pages/crm/TagsPage";
 import ColdCallingPage from "@/pages/crm/ColdCallingPage";
 import MeetingsPage from "@/pages/crm/MeetingsPage";
 
-function Router() {
+function ProtectedRoute({ component: Component }: { component: React.ComponentType<any> }) {
+  const { isAuthenticated, isLoading } = useAuth();
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+  if (!isAuthenticated) return <Redirect to="/auth" />;
+  return <Component />;
+}
+
+function AppRouter() {
   return (
     <Switch>
-      <Route path="/" component={Workbench} />
-      <Route path="/graph" component={GraphExplorer} />
-      <Route path="/ontology" component={OntologyPage} />
-      <Route path="/rss" component={RssNewsFeed} />
-      <Route path="/settings" component={SettingsPage} />
-      <Route path="/crm/companies/:id" component={CompaniesPage} />
-      <Route path="/crm/companies" component={CompaniesPage} />
-      <Route path="/crm/contacts/:id" component={ContactsPage} />
-      <Route path="/crm/contacts" component={ContactsPage} />
-      <Route path="/crm/deals/:id" component={DealsPage} />
-      <Route path="/crm/deals" component={DealsPage} />
-      <Route path="/crm/campaigns" component={CampaignsPage} />
-      <Route path="/crm/activities" component={ActivitiesPage} />
-      <Route path="/crm/segments" component={SegmentsPage} />
-      <Route path="/crm/pipelines" component={PipelinesPage} />
-      <Route path="/crm/support-tickets" component={SupportTicketsPage} />
-      <Route path="/crm/customer-health" component={CustomerHealthPage} />
-      <Route path="/crm/workflows" component={WorkflowsPage} />
-      <Route path="/crm/sequences" component={SequencesPage} />
-      <Route path="/crm/templates" component={TemplatesPage} />
-      <Route path="/crm/products" component={ProductsPage} />
-      <Route path="/crm/quotes" component={QuotesPage} />
-      <Route path="/crm/forecasting" component={ForecastingPage} />
-      <Route path="/crm/lead-scoring" component={LeadScoringPage} />
-      <Route path="/crm/tasks" component={TasksPage} />
-      <Route path="/crm/lists" component={ListsPage} />
-      <Route path="/crm/analytics" component={AnalyticsDashboardPage} />
-      <Route path="/crm/leads" component={LeadsInboxPage} />
-      <Route path="/crm/calendar" component={CalendarPage} />
-      <Route path="/crm/goals" component={GoalsPage} />
-      <Route path="/crm/reports" component={ReportsPage} />
-      <Route path="/crm/signup-forms" component={SignupFormsPage} />
-      <Route path="/crm/ecommerce" component={EcommercePage} />
-      <Route path="/crm/landing-pages" component={LandingPagesPage} />
-      <Route path="/crm/journeys" component={JourneysPage} />
-      <Route path="/crm/tags" component={TagsPage} />
-      <Route path="/crm/cold-calling" component={ColdCallingPage} />
-      <Route path="/crm/meetings" component={MeetingsPage} />
+      <Route path="/auth" component={AuthPage} />
+      <Route path="/">{() => <ProtectedRoute component={Workbench} />}</Route>
+      <Route path="/graph">{() => <ProtectedRoute component={GraphExplorer} />}</Route>
+      <Route path="/ontology">{() => <ProtectedRoute component={OntologyPage} />}</Route>
+      <Route path="/rss">{() => <ProtectedRoute component={RssNewsFeed} />}</Route>
+      <Route path="/settings">{() => <ProtectedRoute component={SettingsPage} />}</Route>
+      <Route path="/settings/workspace">{() => <ProtectedRoute component={WorkspaceSettingsPage} />}</Route>
+      <Route path="/crm/companies/:id">{() => <ProtectedRoute component={CompaniesPage} />}</Route>
+      <Route path="/crm/companies">{() => <ProtectedRoute component={CompaniesPage} />}</Route>
+      <Route path="/crm/contacts/:id">{() => <ProtectedRoute component={ContactsPage} />}</Route>
+      <Route path="/crm/contacts">{() => <ProtectedRoute component={ContactsPage} />}</Route>
+      <Route path="/crm/deals/:id">{() => <ProtectedRoute component={DealsPage} />}</Route>
+      <Route path="/crm/deals">{() => <ProtectedRoute component={DealsPage} />}</Route>
+      <Route path="/crm/campaigns">{() => <ProtectedRoute component={CampaignsPage} />}</Route>
+      <Route path="/crm/activities">{() => <ProtectedRoute component={ActivitiesPage} />}</Route>
+      <Route path="/crm/segments">{() => <ProtectedRoute component={SegmentsPage} />}</Route>
+      <Route path="/crm/pipelines">{() => <ProtectedRoute component={PipelinesPage} />}</Route>
+      <Route path="/crm/support-tickets">{() => <ProtectedRoute component={SupportTicketsPage} />}</Route>
+      <Route path="/crm/customer-health">{() => <ProtectedRoute component={CustomerHealthPage} />}</Route>
+      <Route path="/crm/workflows">{() => <ProtectedRoute component={WorkflowsPage} />}</Route>
+      <Route path="/crm/sequences">{() => <ProtectedRoute component={SequencesPage} />}</Route>
+      <Route path="/crm/templates">{() => <ProtectedRoute component={TemplatesPage} />}</Route>
+      <Route path="/crm/products">{() => <ProtectedRoute component={ProductsPage} />}</Route>
+      <Route path="/crm/quotes">{() => <ProtectedRoute component={QuotesPage} />}</Route>
+      <Route path="/crm/forecasting">{() => <ProtectedRoute component={ForecastingPage} />}</Route>
+      <Route path="/crm/lead-scoring">{() => <ProtectedRoute component={LeadScoringPage} />}</Route>
+      <Route path="/crm/tasks">{() => <ProtectedRoute component={TasksPage} />}</Route>
+      <Route path="/crm/lists">{() => <ProtectedRoute component={ListsPage} />}</Route>
+      <Route path="/crm/analytics">{() => <ProtectedRoute component={AnalyticsDashboardPage} />}</Route>
+      <Route path="/crm/leads">{() => <ProtectedRoute component={LeadsInboxPage} />}</Route>
+      <Route path="/crm/calendar">{() => <ProtectedRoute component={CalendarPage} />}</Route>
+      <Route path="/crm/goals">{() => <ProtectedRoute component={GoalsPage} />}</Route>
+      <Route path="/crm/reports">{() => <ProtectedRoute component={ReportsPage} />}</Route>
+      <Route path="/crm/signup-forms">{() => <ProtectedRoute component={SignupFormsPage} />}</Route>
+      <Route path="/crm/ecommerce">{() => <ProtectedRoute component={EcommercePage} />}</Route>
+      <Route path="/crm/landing-pages">{() => <ProtectedRoute component={LandingPagesPage} />}</Route>
+      <Route path="/crm/journeys">{() => <ProtectedRoute component={JourneysPage} />}</Route>
+      <Route path="/crm/tags">{() => <ProtectedRoute component={TagsPage} />}</Route>
+      <Route path="/crm/cold-calling">{() => <ProtectedRoute component={ColdCallingPage} />}</Route>
+      <Route path="/crm/meetings">{() => <ProtectedRoute component={MeetingsPage} />}</Route>
       <Route component={NotFound} />
     </Switch>
   );
 }
 
-function App() {
+function AuthenticatedLayout() {
+  const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const [location] = useLocation();
+
+  if (location === "/auth") return <AppRouter />;
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-background">
+        <Loader2 className="h-10 w-10 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) return <AppRouter />;
+
   const style = {
     "--sidebar-width": "14rem",
     "--sidebar-width-icon": "3rem",
   };
 
+  const initials = user?.displayName
+    ? user.displayName.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)
+    : user?.email?.[0]?.toUpperCase() || "?";
+
+  return (
+    <SidebarProvider style={style as React.CSSProperties}>
+      <div className="flex h-screen w-full">
+        <AppSidebar />
+        <div className="flex flex-col flex-1 min-w-0">
+          <header className="flex items-center h-10 px-2 border-b border-border gap-2 flex-shrink-0">
+            <SidebarTrigger data-testid="button-sidebar-toggle" />
+            <span className="text-xs text-muted-foreground">Powerweave Ontology Workbench</span>
+            <div className="ml-auto flex items-center gap-2">
+              <Avatar className="h-6 w-6" data-testid="avatar-user">
+                <AvatarImage src={user?.avatarUrl || undefined} />
+                <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
+              </Avatar>
+              <span className="text-xs text-muted-foreground hidden sm:inline" data-testid="text-user-name">
+                {user?.displayName || user?.email}
+              </span>
+              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={logout} data-testid="button-logout" title="Log out">
+                <LogOut className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </header>
+          <main className="flex-1 overflow-hidden">
+            <AppRouter />
+          </main>
+        </div>
+      </div>
+    </SidebarProvider>
+  );
+}
+
+function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <SidebarProvider style={style as React.CSSProperties}>
-          <div className="flex h-screen w-full">
-            <AppSidebar />
-            <div className="flex flex-col flex-1 min-w-0">
-              <header className="flex items-center h-10 px-2 border-b border-border gap-2 flex-shrink-0">
-                <SidebarTrigger data-testid="button-sidebar-toggle" />
-                <span className="text-xs text-muted-foreground">Powerweave Ontology Workbench</span>
-              </header>
-              <main className="flex-1 overflow-hidden">
-                <Router />
-              </main>
-            </div>
-          </div>
-        </SidebarProvider>
-        <Toaster />
+        <AuthProvider>
+          <AuthenticatedLayout />
+          <Toaster />
+        </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );

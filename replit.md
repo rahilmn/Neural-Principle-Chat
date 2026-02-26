@@ -10,11 +10,22 @@ Preferred communication style: Simple, everyday language.
 
 ## System Architecture
 
+### Authentication & Authorization
+-   **Auth Methods**: Email/password (bcryptjs), OTP (6-digit email code), Google Sign-In (google-auth-library).
+-   **Session**: express-session with connect-pg-simple (PostgreSQL), Passport.js Local strategy.
+-   **Workspace Model (Notion-style)**: Workspace → Members with roles (admin/member/guest).
+-   **Tables**: `users` (extended with auth fields), `workspaces`, `workspaceMembers`, `workspaceInvites`.
+-   **Key Files**: `server/auth.ts` (setup, middleware), `client/src/lib/auth.tsx` (AuthProvider context), `client/src/pages/AuthPage.tsx`, `client/src/pages/WorkspaceSettingsPage.tsx`.
+-   **Routes**: `/api/auth/signup`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`, `/api/auth/otp/send`, `/api/auth/otp/verify`, `/api/auth/google`.
+-   **Workspace Routes**: `/api/workspaces`, `/api/workspaces/:id`, `/api/workspaces/:id/members`, `/api/workspaces/:id/invite`, `/api/invite/accept/:token`.
+-   **Middleware**: `requireAuth` (all /api/* except /api/auth/*), `requireWorkspaceMember` (workspace read routes), `requireWorkspaceRole("admin")` (workspace admin routes).
+-   **Frontend**: AuthProvider wraps app, ProtectedRoute redirects to /auth, user avatar/name in header, logout button.
+
 ### Frontend
 -   **Technology**: React 18, TypeScript, Vite, Wouter for routing.
 -   **UI/UX**: Shadcn/ui (Radix UI, Tailwind CSS) with a dark-mode-first design, featuring consistent layouts across Workbench and CRM pages.
 -   **State Management**: TanStack Query v5.
--   **Core Pages**: Workbench (AI query, 3D graph visualization), Graph Explorer, Ontology Reference, RSS News Feed, Settings.
+-   **Core Pages**: Auth (login/signup/OTP), Workbench (AI query, 3D graph visualization), Graph Explorer, Ontology Reference, RSS News Feed, Settings, Workspace Settings.
 -   **CRM Pages**: HubSpot, Apollo.io, and Pipedrive-inspired interfaces for Sales, Marketing, Analytics, and Service functionalities.
 -   **3D Graph Visualization**: `GraphCanvas3D` uses Three.js, `react-three-fiber`, `drei` with VIBGYOR coloring.
 

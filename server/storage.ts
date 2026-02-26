@@ -31,6 +31,8 @@ import {
   ecommerceStores, ecommerceProducts, ecommerceOrders, abandonedCarts,
   coldCallProspects, coldCallLogs, telecallerPerformance,
   meetingProspects, meetingLogs, repMeetingPerformance,
+  workspaces, workspaceMembers, workspaceInvites,
+  type Workspace, type WorkspaceMember, type WorkspaceInvite,
   type Conversation, type Message, type OntologyDocument,
   type GraphNode, type GraphEdge,
   type Company, type Contact, type Deal, type Campaign, type EngagementEvent,
@@ -480,6 +482,31 @@ export interface IStorage {
   listEmailDomains(): Promise<any[]>;
   createEmailDomain(input: any): Promise<any>;
   deleteEmailDomain(id: number): Promise<void>;
+
+  getUserById(id: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  getUserByGoogleId(googleId: string): Promise<User | undefined>;
+  createAuthUser(data: { email: string; password?: string | null; displayName?: string | null; authProvider?: string; googleId?: string | null; avatarUrl?: string | null }): Promise<User>;
+  updateAuthUser(id: string, data: Partial<User>): Promise<User>;
+  setOtp(userId: string, code: string, expiresAt: Date): Promise<void>;
+  verifyOtp(userId: string, code: string): Promise<boolean>;
+
+  createWorkspace(data: { name: string; slug: string; ownerId: string }): Promise<Workspace>;
+  getWorkspace(id: number): Promise<Workspace | undefined>;
+  getWorkspacesByUserId(userId: string): Promise<Workspace[]>;
+  updateWorkspace(id: number, updates: Partial<Workspace>): Promise<Workspace>;
+  deleteWorkspace(id: number): Promise<void>;
+
+  addWorkspaceMember(data: { workspaceId: number; userId: string; role: string; invitedBy?: string }): Promise<WorkspaceMember>;
+  getWorkspaceMembers(workspaceId: number): Promise<WorkspaceMember[]>;
+  getWorkspaceMember(workspaceId: number, userId: string): Promise<WorkspaceMember | undefined>;
+  updateMemberRole(workspaceId: number, userId: string, role: string): Promise<WorkspaceMember>;
+  removeWorkspaceMember(workspaceId: number, userId: string): Promise<void>;
+
+  createInvite(data: { workspaceId: number; email: string; role: string; invitedBy: string; token: string; expiresAt: Date }): Promise<WorkspaceInvite>;
+  getInviteByToken(token: string): Promise<WorkspaceInvite | undefined>;
+  getInvitesByWorkspace(workspaceId: number): Promise<WorkspaceInvite[]>;
+  acceptInvite(token: string, acceptedAt: Date): Promise<WorkspaceInvite>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1843,6 +1870,109 @@ export class DatabaseStorage implements IStorage {
       return row;
     }
     const [row] = await db.insert(repMeetingPerformance).values({ repId, periodStart, periodEnd, totalMeetings, completedMeetings, noShows, proposalsGenerated, avgMeetingDuration, completionRate, proposalConversionRate }).returning();
+    return row;
+  }
+
+  async getUserById(id: string): Promise<User | undefined> {
+    const [row] = await db.select().from(users).where(eq(users.id, id));
+    return row;
+  }
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [row] = await db.select().from(users).where(eq(users.email, email));
+    return row;
+  }
+  async getUserByGoogleId(googleId: string): Promise<User | undefined> {
+    const [row] = await db.select().from(users).where(eq(users.googleId, googleId));
+    return row;
+  }
+  async createAuthUser(data: { email: string; password?: string | null; displayName?: string | null; authProvider?: string; googleId?: string | null; avatarUrl?: string | null }): Promise<User> {
+    const [row] = await db.insert(users).values({
+      email: data.email,
+      password: data.password || null,
+      displayName: data.displayName || null,
+      authProvider: data.authProvider || "local",
+      googleId: data.googleId || null,
+      avatarUrl: data.avatarUrl || null,
+    }).returning();
+    return row;
+  }
+  async updateAuthUser(id: string, data: Partial<User>): Promise<User> {
+    const [row] = await db.update(users).set({ ...data, updatedAt: new Date() }).where(eq(users.id, id)).returning();
+    return row;
+  }
+  async setOtp(userId: string, code: string, expiresAt: Date): Promise<void> {
+    await db.update(users).set({ otpCode: code, otpExpiresAt: expiresAt }).where(eq(users.id, userId));
+  }
+  async verifyOtp(userId: string, code: string): Promise<boolean> {
+    const user = await this.getUserById(userId);
+    if (!user || !user.otpCode || !user.otpExpiresAt) return false;
+    if (user.otpCode !== code) return false;
+    if (new Date() > user.otpExpiresAt) return false;
+    await db.update(users).set({ otpCode: null, otpExpiresAt: null, emailVerified: true }).where(eq(users.id, userId));
+    return true;
+  }
+
+  async createWorkspace(data: { name: string; slug: string; ownerId: string }): Promise<Workspace> {
+    const [row] = await db.insert(workspaces).values(data).returning();
+    return row;
+  }
+  async getWorkspace(id: number): Promise<Workspace | undefined> {
+    const [row] = await db.select().from(workspaces).where(eq(workspaces.id, id));
+    return row;
+  }
+  async getWorkspacesByUserId(userId: string): Promise<Workspace[]> {
+    const members = await db.select().from(workspaceMembers).where(and(eq(workspaceMembers.userId, userId), eq(workspaceMembers.status, "active")));
+    if (members.length === 0) return [];
+    const wsIds = members.map(m => m.workspaceId);
+    return await db.select().from(workspaces).where(inArray(workspaces.id, wsIds));
+  }
+  async updateWorkspace(id: number, updates: Partial<Workspace>): Promise<Workspace> {
+    const [row] = await db.update(workspaces).set({ ...updates, updatedAt: new Date() }).where(eq(workspaces.id, id)).returning();
+    return row;
+  }
+  async deleteWorkspace(id: number): Promise<void> {
+    await db.delete(workspaces).where(eq(workspaces.id, id));
+  }
+
+  async addWorkspaceMember(data: { workspaceId: number; userId: string; role: string; invitedBy?: string }): Promise<WorkspaceMember> {
+    const [row] = await db.insert(workspaceMembers).values({
+      workspaceId: data.workspaceId,
+      userId: data.userId,
+      role: data.role,
+      invitedBy: data.invitedBy || null,
+      joinedAt: new Date(),
+      status: "active",
+    }).returning();
+    return row;
+  }
+  async getWorkspaceMembers(workspaceId: number): Promise<WorkspaceMember[]> {
+    return await db.select().from(workspaceMembers).where(eq(workspaceMembers.workspaceId, workspaceId));
+  }
+  async getWorkspaceMember(workspaceId: number, userId: string): Promise<WorkspaceMember | undefined> {
+    const [row] = await db.select().from(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, userId)));
+    return row;
+  }
+  async updateMemberRole(workspaceId: number, userId: string, role: string): Promise<WorkspaceMember> {
+    const [row] = await db.update(workspaceMembers).set({ role }).where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, userId))).returning();
+    return row;
+  }
+  async removeWorkspaceMember(workspaceId: number, userId: string): Promise<void> {
+    await db.delete(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, userId)));
+  }
+
+  async createInvite(data: { workspaceId: number; email: string; role: string; invitedBy: string; token: string; expiresAt: Date }): Promise<WorkspaceInvite> {
+    const [row] = await db.insert(workspaceInvites).values(data).returning();
+    return row;
+  }
+  async getInviteByToken(token: string): Promise<WorkspaceInvite | undefined> {
+    const [row] = await db.select().from(workspaceInvites).where(eq(workspaceInvites.token, token));
+    return row;
+  }
+  async getInvitesByWorkspace(workspaceId: number): Promise<WorkspaceInvite[]> {
+    return await db.select().from(workspaceInvites).where(and(eq(workspaceInvites.workspaceId, workspaceId), isNull(workspaceInvites.acceptedAt)));
+  }
+  async acceptInvite(token: string, acceptedAt: Date): Promise<WorkspaceInvite> {
+    const [row] = await db.update(workspaceInvites).set({ acceptedAt }).where(eq(workspaceInvites.token, token)).returning();
     return row;
   }
 }
