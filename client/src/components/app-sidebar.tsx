@@ -52,6 +52,8 @@ import {
   Shield,
   ShieldOff,
   FolderOpen,
+  Activity,
+  Server,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -157,6 +159,8 @@ const executionSubGroups: NavSubGroup[] = [
       { title: "Tasks", url: "/crm/tasks", icon: CheckSquare },
       { title: "Forecasting", url: "/crm/forecasting", icon: TrendingUp },
       { title: "Suppression Lists", url: "/crm/suppression", icon: ShieldOff },
+      { title: "Sync Conflicts", url: "/crm/sync-conflicts", icon: RefreshCw },
+      { title: "ISP Config", url: "/crm/isp-config", icon: Server },
     ],
   },
   {
@@ -168,6 +172,8 @@ const executionSubGroups: NavSubGroup[] = [
       { title: "Goals", url: "/crm/goals", icon: Goal },
       { title: "Refinement Loop", url: "/playbook/refinement", icon: RefreshCw },
       { title: "Enrichment Queue", url: "/crm/enrichment-queue", icon: Layers },
+      { title: "Engagement", url: "/crm/engagement", icon: Activity },
+      { title: "Data Quality", url: "/crm/data-quality", icon: BarChart3 },
     ],
   },
 ];

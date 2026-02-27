@@ -58,6 +58,10 @@ import WebhooksPage from "@/pages/crm/WebhooksPage";
 import EnrichmentQueuePage from "@/pages/crm/EnrichmentQueuePage";
 import SuppressionPage from "@/pages/crm/SuppressionPage";
 import EmailLogPage from "@/pages/crm/EmailLogPage";
+import SyncConflictsPage from "@/pages/crm/SyncConflictsPage";
+import EngagementPage from "@/pages/crm/EngagementPage";
+import DataQualityPage from "@/pages/crm/DataQualityPage";
+import IspConfigPage from "@/pages/crm/IspConfigPage";
 import ProductDefinitionPage from "@/pages/playbook/ProductDefinitionPage";
 import MarketDefinitionPage from "@/pages/playbook/MarketDefinitionPage";
 import PmfMatrixPage from "@/pages/playbook/PmfMatrixPage";
@@ -126,6 +130,10 @@ function AppRouter() {
       <Route path="/crm/enrichment-queue">{() => <ProtectedRoute component={EnrichmentQueuePage} />}</Route>
       <Route path="/crm/suppression">{() => <ProtectedRoute component={SuppressionPage} />}</Route>
       <Route path="/crm/email-log">{() => <ProtectedRoute component={EmailLogPage} />}</Route>
+      <Route path="/crm/sync-conflicts">{() => <ProtectedRoute component={SyncConflictsPage} />}</Route>
+      <Route path="/crm/engagement">{() => <ProtectedRoute component={EngagementPage} />}</Route>
+      <Route path="/crm/data-quality">{() => <ProtectedRoute component={DataQualityPage} />}</Route>
+      <Route path="/crm/isp-config">{() => <ProtectedRoute component={IspConfigPage} />}</Route>
       <Route path="/playbook/product">{() => <ProtectedRoute component={ProductDefinitionPage} />}</Route>
       <Route path="/playbook/market">{() => <ProtectedRoute component={MarketDefinitionPage} />}</Route>
       <Route path="/playbook/pmf">{() => <ProtectedRoute component={PmfMatrixPage} />}</Route>

@@ -5847,3 +5847,120 @@ export const workflowExecutionLogs = pgTable("workflow_execution_logs", {
 export const insertWorkflowExecutionLogSchema = createInsertSchema(workflowExecutionLogs).omit({ id: true, createdAt: true });
 export type InsertWorkflowExecutionLog = z.infer<typeof insertWorkflowExecutionLogSchema>;
 export type WorkflowExecutionLog = typeof workflowExecutionLogs.$inferSelect;
+
+// =========================
+// Conflict Detection (US-006)
+// =========================
+export const conflictDetection = pgTable("conflict_detection", {
+  id: serial("id").primaryKey(),
+  workspaceId: integer("workspace_id"),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  externalSystem: text("external_system").notNull(),
+  conflictType: text("conflict_type").notNull(),
+  crmValue: jsonb("crm_value"),
+  externalValue: jsonb("external_value"),
+  resolutionStrategy: text("resolution_strategy"),
+  resolvedAt: timestamp("resolved_at"),
+  resolvedBy: text("resolved_by"),
+  status: text("status").notNull().default("pending"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("sync-engine"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (t) => ({
+  statusIdx: index("conflict_detection_status_idx").on(t.status),
+  entityIdx: index("conflict_detection_entity_idx").on(t.entityType, t.entityId),
+  workspaceIdx: index("conflict_detection_workspace_idx").on(t.workspaceId),
+}));
+
+export const insertConflictDetectionSchema = createInsertSchema(conflictDetection).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertConflictDetection = z.infer<typeof insertConflictDetectionSchema>;
+export type ConflictDetection = typeof conflictDetection.$inferSelect;
+
+// =========================
+// Enrichment Confidence (US-007, US-009)
+// =========================
+export const enrichmentConfidence = pgTable("enrichment_confidence", {
+  id: serial("id").primaryKey(),
+  workspaceId: integer("workspace_id"),
+  contactId: integer("contact_id"),
+  companyId: integer("company_id"),
+  fieldName: text("field_name").notNull(),
+  fieldValue: text("field_value"),
+  confidenceScore: real("confidence_score").default(0.5),
+  enrichmentSource: text("enrichment_source").notNull(),
+  enrichedAt: timestamp("enriched_at").defaultNow(),
+  isHighConfidence: boolean("is_high_confidence").default(false),
+  graphNodeIri: text("graph_node_iri"),
+  sourceSystem: text("source_system").default("enrichment-api"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (t) => ({
+  contactIdx: index("enrichment_confidence_contact_idx").on(t.contactId),
+  companyIdx: index("enrichment_confidence_company_idx").on(t.companyId),
+  fieldIdx: index("enrichment_confidence_field_idx").on(t.fieldName),
+  workspaceIdx: index("enrichment_confidence_workspace_idx").on(t.workspaceId),
+}));
+
+export const insertEnrichmentConfidenceSchema = createInsertSchema(enrichmentConfidence).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertEnrichmentConfidence = z.infer<typeof insertEnrichmentConfidenceSchema>;
+export type EnrichmentConfidence = typeof enrichmentConfidence.$inferSelect;
+
+// =========================
+// Data Quality Scores (US-009)
+// =========================
+export const dataQualityScores = pgTable("data_quality_scores", {
+  id: serial("id").primaryKey(),
+  workspaceId: integer("workspace_id"),
+  entityType: text("entity_type").notNull(),
+  entityId: integer("entity_id").notNull(),
+  overallScore: real("overall_score").default(0),
+  completenessScore: real("completeness_score").default(0),
+  freshnessScore: real("freshness_score").default(0),
+  accuracyScore: real("accuracy_score").default(0),
+  fieldScores: jsonb("field_scores"),
+  lastEvaluatedAt: timestamp("last_evaluated_at").defaultNow(),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("data-quality"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (t) => ({
+  entityIdx: index("data_quality_scores_entity_idx").on(t.entityType, t.entityId),
+  workspaceIdx: index("data_quality_scores_workspace_idx").on(t.workspaceId),
+  overallIdx: index("data_quality_scores_overall_idx").on(t.overallScore),
+}));
+
+export const insertDataQualityScoresSchema = createInsertSchema(dataQualityScores).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertDataQualityScores = z.infer<typeof insertDataQualityScoresSchema>;
+export type DataQualityScores = typeof dataQualityScores.$inferSelect;
+
+// =========================
+// ISP Sending Config (US-010)
+// =========================
+export const ispSendingConfig = pgTable("isp_sending_config", {
+  id: serial("id").primaryKey(),
+  workspaceId: integer("workspace_id"),
+  provider: text("provider").notNull(),
+  dailyLimit: integer("daily_limit").default(500),
+  hourlyLimit: integer("hourly_limit").default(100),
+  warmupEnabled: boolean("warmup_enabled").default(false),
+  warmupDays: integer("warmup_days").default(14),
+  warmupIncrementPercent: integer("warmup_increment_percent").default(20),
+  throttleDelayMs: integer("throttle_delay_ms").default(0),
+  isActive: boolean("is_active").default(true),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("isp-config"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (t) => ({
+  providerIdx: index("isp_sending_config_provider_idx").on(t.provider),
+  workspaceIdx: index("isp_sending_config_workspace_idx").on(t.workspaceId),
+}));
+
+export const insertIspSendingConfigSchema = createInsertSchema(ispSendingConfig).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertIspSendingConfig = z.infer<typeof insertIspSendingConfigSchema>;
+export type IspSendingConfig = typeof ispSendingConfig.$inferSelect;

@@ -133,6 +133,10 @@ import {
   suppressionLists, type SuppressionLists, type InsertSuppressionLists,
   bounceHistory, type BounceHistory, type InsertBounceHistory,
   workflowExecutionLogs, type WorkflowExecutionLog, type InsertWorkflowExecutionLog,
+  conflictDetection, type ConflictDetection, type InsertConflictDetection,
+  enrichmentConfidence, type EnrichmentConfidence, type InsertEnrichmentConfidence,
+  dataQualityScores, type DataQualityScores, type InsertDataQualityScores,
+  ispSendingConfig, type IspSendingConfig, type InsertIspSendingConfig,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -839,6 +843,31 @@ export interface IStorage {
   getWorkflowExecutionLog(id: number): Promise<WorkflowExecutionLog | undefined>;
   listWorkflowExecutionLogs(workspaceId?: number | null): Promise<WorkflowExecutionLog[]>;
   updateWorkflowExecutionLog(id: number, updates: Partial<InsertWorkflowExecutionLog> & { completedAt?: Date }): Promise<WorkflowExecutionLog>;
+
+  createConflict(input: InsertConflictDetection): Promise<ConflictDetection>;
+  getConflict(id: number): Promise<ConflictDetection | undefined>;
+  listConflicts(workspaceId?: number | null, filters?: { status?: string; entityType?: string }): Promise<ConflictDetection[]>;
+  updateConflictResolution(id: number, resolution: { resolutionStrategy: string; resolvedBy: string; status: string }): Promise<ConflictDetection>;
+  listPendingConflicts(workspaceId: number): Promise<ConflictDetection[]>;
+
+  createEnrichmentConfidence(input: InsertEnrichmentConfidence): Promise<EnrichmentConfidence>;
+  getEnrichmentConfidence(id: number): Promise<EnrichmentConfidence | undefined>;
+  listEnrichmentConfidenceByContact(contactId: number, workspaceId?: number | null): Promise<EnrichmentConfidence[]>;
+  listEnrichmentConfidenceByCompany(companyId: number, workspaceId?: number | null): Promise<EnrichmentConfidence[]>;
+  getHighConfidenceFields(contactId: number, workspaceId?: number | null): Promise<EnrichmentConfidence[]>;
+  updateEnrichmentConfidence(id: number, updates: Partial<InsertEnrichmentConfidence>): Promise<EnrichmentConfidence>;
+
+  createDataQualityScore(input: InsertDataQualityScores): Promise<DataQualityScores>;
+  getDataQualityScore(id: number): Promise<DataQualityScores | undefined>;
+  getDataQualityByEntity(entityType: string, entityId: number, workspaceId?: number | null): Promise<DataQualityScores | undefined>;
+  listDataQualityScores(workspaceId?: number | null, filters?: { entityType?: string; minScore?: number }): Promise<DataQualityScores[]>;
+  upsertDataQualityScore(input: InsertDataQualityScores): Promise<DataQualityScores>;
+
+  createIspConfig(input: InsertIspSendingConfig): Promise<IspSendingConfig>;
+  getIspConfig(id: number): Promise<IspSendingConfig | undefined>;
+  getIspConfigByProvider(provider: string, workspaceId: number): Promise<IspSendingConfig | undefined>;
+  listIspConfigs(workspaceId?: number | null): Promise<IspSendingConfig[]>;
+  updateIspConfig(id: number, updates: Partial<InsertIspSendingConfig>): Promise<IspSendingConfig>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -3292,6 +3321,110 @@ export class DatabaseStorage implements IStorage {
   }
   async updateWorkflowExecutionLog(id: number, updates: Partial<InsertWorkflowExecutionLog> & { completedAt?: Date }): Promise<WorkflowExecutionLog> {
     const [row] = await db.update(workflowExecutionLogs).set(updates).where(eq(workflowExecutionLogs.id, id)).returning();
+    return row;
+  }
+
+  async createConflict(input: InsertConflictDetection): Promise<ConflictDetection> {
+    const [row] = await db.insert(conflictDetection).values(input).returning();
+    return row;
+  }
+  async getConflict(id: number): Promise<ConflictDetection | undefined> {
+    const [row] = await db.select().from(conflictDetection).where(eq(conflictDetection.id, id));
+    return row;
+  }
+  async listConflicts(workspaceId?: number | null, filters?: { status?: string; entityType?: string }): Promise<ConflictDetection[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(conflictDetection.workspaceId, workspaceId));
+    if (filters?.status) conditions.push(eq(conflictDetection.status, filters.status));
+    if (filters?.entityType) conditions.push(eq(conflictDetection.entityType, filters.entityType));
+    return await db.select().from(conflictDetection).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(conflictDetection.createdAt)).limit(500);
+  }
+  async updateConflictResolution(id: number, resolution: { resolutionStrategy: string; resolvedBy: string; status: string }): Promise<ConflictDetection> {
+    const [row] = await db.update(conflictDetection).set({ ...resolution, resolvedAt: new Date(), updatedAt: new Date() }).where(eq(conflictDetection.id, id)).returning();
+    return row;
+  }
+  async listPendingConflicts(workspaceId: number): Promise<ConflictDetection[]> {
+    return await db.select().from(conflictDetection).where(and(eq(conflictDetection.workspaceId, workspaceId), eq(conflictDetection.status, "pending"))).orderBy(conflictDetection.createdAt);
+  }
+
+  async createEnrichmentConfidence(input: InsertEnrichmentConfidence): Promise<EnrichmentConfidence> {
+    const [row] = await db.insert(enrichmentConfidence).values(input).returning();
+    return row;
+  }
+  async getEnrichmentConfidence(id: number): Promise<EnrichmentConfidence | undefined> {
+    const [row] = await db.select().from(enrichmentConfidence).where(eq(enrichmentConfidence.id, id));
+    return row;
+  }
+  async listEnrichmentConfidenceByContact(contactId: number, workspaceId?: number | null): Promise<EnrichmentConfidence[]> {
+    const conditions: any[] = [eq(enrichmentConfidence.contactId, contactId)];
+    if (workspaceId != null) conditions.push(eq(enrichmentConfidence.workspaceId, workspaceId));
+    return await db.select().from(enrichmentConfidence).where(and(...conditions)).orderBy(desc(enrichmentConfidence.enrichedAt));
+  }
+  async listEnrichmentConfidenceByCompany(companyId: number, workspaceId?: number | null): Promise<EnrichmentConfidence[]> {
+    const conditions: any[] = [eq(enrichmentConfidence.companyId, companyId)];
+    if (workspaceId != null) conditions.push(eq(enrichmentConfidence.workspaceId, workspaceId));
+    return await db.select().from(enrichmentConfidence).where(and(...conditions)).orderBy(desc(enrichmentConfidence.enrichedAt));
+  }
+  async getHighConfidenceFields(contactId: number, workspaceId?: number | null): Promise<EnrichmentConfidence[]> {
+    const conditions: any[] = [eq(enrichmentConfidence.contactId, contactId), eq(enrichmentConfidence.isHighConfidence, true)];
+    if (workspaceId != null) conditions.push(eq(enrichmentConfidence.workspaceId, workspaceId));
+    return await db.select().from(enrichmentConfidence).where(and(...conditions));
+  }
+  async updateEnrichmentConfidence(id: number, updates: Partial<InsertEnrichmentConfidence>): Promise<EnrichmentConfidence> {
+    const [row] = await db.update(enrichmentConfidence).set({ ...updates, updatedAt: new Date() }).where(eq(enrichmentConfidence.id, id)).returning();
+    return row;
+  }
+
+  async createDataQualityScore(input: InsertDataQualityScores): Promise<DataQualityScores> {
+    const [row] = await db.insert(dataQualityScores).values(input).returning();
+    return row;
+  }
+  async getDataQualityScore(id: number): Promise<DataQualityScores | undefined> {
+    const [row] = await db.select().from(dataQualityScores).where(eq(dataQualityScores.id, id));
+    return row;
+  }
+  async getDataQualityByEntity(entityType: string, entityId: number, workspaceId?: number | null): Promise<DataQualityScores | undefined> {
+    const conditions: any[] = [eq(dataQualityScores.entityType, entityType), eq(dataQualityScores.entityId, entityId)];
+    if (workspaceId != null) conditions.push(eq(dataQualityScores.workspaceId, workspaceId));
+    const [row] = await db.select().from(dataQualityScores).where(and(...conditions));
+    return row;
+  }
+  async listDataQualityScores(workspaceId?: number | null, filters?: { entityType?: string; minScore?: number }): Promise<DataQualityScores[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(dataQualityScores.workspaceId, workspaceId));
+    if (filters?.entityType) conditions.push(eq(dataQualityScores.entityType, filters.entityType));
+    const rows = await db.select().from(dataQualityScores).where(conditions.length ? and(...conditions) : undefined).orderBy(dataQualityScores.overallScore).limit(500);
+    if (filters?.minScore != null) return rows.filter(r => (r.overallScore ?? 0) >= filters.minScore!);
+    return rows;
+  }
+  async upsertDataQualityScore(input: InsertDataQualityScores): Promise<DataQualityScores> {
+    const existing = await this.getDataQualityByEntity(input.entityType, input.entityId!, input.workspaceId);
+    if (existing) {
+      const [row] = await db.update(dataQualityScores).set({ ...input, updatedAt: new Date(), lastEvaluatedAt: new Date() }).where(eq(dataQualityScores.id, existing.id)).returning();
+      return row;
+    }
+    return this.createDataQualityScore(input);
+  }
+
+  async createIspConfig(input: InsertIspSendingConfig): Promise<IspSendingConfig> {
+    const [row] = await db.insert(ispSendingConfig).values(input).returning();
+    return row;
+  }
+  async getIspConfig(id: number): Promise<IspSendingConfig | undefined> {
+    const [row] = await db.select().from(ispSendingConfig).where(eq(ispSendingConfig.id, id));
+    return row;
+  }
+  async getIspConfigByProvider(provider: string, workspaceId: number): Promise<IspSendingConfig | undefined> {
+    const [row] = await db.select().from(ispSendingConfig).where(and(eq(ispSendingConfig.provider, provider), eq(ispSendingConfig.workspaceId, workspaceId)));
+    return row;
+  }
+  async listIspConfigs(workspaceId?: number | null): Promise<IspSendingConfig[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(ispSendingConfig.workspaceId, workspaceId));
+    return await db.select().from(ispSendingConfig).where(conditions.length ? and(...conditions) : undefined).orderBy(ispSendingConfig.provider);
+  }
+  async updateIspConfig(id: number, updates: Partial<InsertIspSendingConfig>): Promise<IspSendingConfig> {
+    const [row] = await db.update(ispSendingConfig).set({ ...updates, updatedAt: new Date() }).where(eq(ispSendingConfig.id, id)).returning();
     return row;
   }
 }
