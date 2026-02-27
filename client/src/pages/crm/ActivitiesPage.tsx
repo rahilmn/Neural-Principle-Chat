@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ImportWizard from "@/components/ImportWizard";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { Activity, Contact, Company, Deal } from "@shared/schema";
@@ -38,6 +39,7 @@ import {
   MapPin,
   User,
   CalendarDays,
+  Upload,
 } from "lucide-react";
 
 const ACTIVITY_TYPES = ["note", "call", "meeting", "task", "email"] as const;
@@ -621,6 +623,7 @@ function ActivityCard({ activity, contacts, companies }: { activity: Activity; c
 export default function ActivitiesPage() {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<ActivityType | "all">("all");
+  const [importOpen, setImportOpen] = useState(false);
 
   const { data: activities = [], isLoading } = useQuery<Activity[]>({
     queryKey: ["/api/activities"],
@@ -651,7 +654,11 @@ export default function ActivitiesPage() {
           <h1 className="text-2xl font-bold font-heading" data-testid="text-page-title">Activities</h1>
           <p className="text-sm text-muted-foreground" data-testid="text-activity-count">{activities.length} total</p>
         </div>
-        <CreateActivityDialog onCreated={() => {}} />
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setImportOpen(true)} data-testid="button-import-activities"><Upload className="h-4 w-4 mr-1" />Import</Button>
+          <ImportWizard open={importOpen} onOpenChange={setImportOpen} entityType="activities" entityLabel="Activities" invalidateKeys={["/api/activities"]} />
+          <CreateActivityDialog onCreated={() => {}} />
+        </div>
       </div>
 
       <div className="flex items-center gap-1 flex-wrap">

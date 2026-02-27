@@ -12097,5 +12097,208 @@ INSTRUCTIONS:
     }
   });
 
+  // ==================== ETL / CSV Import Pipeline ====================
+  const { uploadMiddleware, handleUpload, handleValidate, getStoredUpload, clearStoredUpload, getEntityFields } = await import("./etl/csv-parser");
+
+  app.get("/api/etl/entity-fields", (_req, res) => {
+    res.json(getEntityFields());
+  });
+
+  app.post("/api/etl/upload", (req, res, next) => {
+    uploadMiddleware(req, res, (err: any) => {
+      if (err) {
+        if (err.code === "LIMIT_FILE_SIZE") {
+          return res.status(413).json({ message: "File too large. Maximum size is 50MB." });
+        }
+        return res.status(400).json({ message: err.message || "Upload failed" });
+      }
+      handleUpload(req, res);
+    });
+  });
+
+  app.post("/api/etl/validate", (req, res) => {
+    handleValidate(req, res);
+  });
+
+  app.post("/api/etl/import", async (req, res) => {
+    try {
+      const { uploadId, entityType, columnMapping, duplicateHandling, skipErrors } = req.body;
+      if (!uploadId || !entityType) return res.status(400).json({ message: "uploadId and entityType required" });
+
+      const stored = getStoredUpload(uploadId);
+      if (!stored) return res.status(404).json({ message: "Upload not found or expired. Please upload again." });
+
+      const workspaceId = await getActiveWorkspaceId(req);
+      const userId = (req as any).user?.id ?? null;
+
+      if (stored.userId && stored.userId !== userId) {
+        return res.status(403).json({ message: "Upload belongs to a different user" });
+      }
+
+      const mapping: Record<string, string> = columnMapping || {};
+      const hasMapping = Object.keys(mapping).length > 0;
+      const dupStrategy = duplicateHandling || "update";
+      const rows = stored.rows;
+
+      const iri = stableIri("ImportJob", stored.fileName + Date.now());
+      const job = await storage.createImportJob({
+        fileName: stored.fileName,
+        entityType,
+        status: "importing",
+        totalRows: rows.length,
+        processedRows: 0,
+        columnMapping: mapping as any,
+        duplicateHandling: dupStrategy,
+        userId,
+        workspaceId,
+        graphNodeIri: iri,
+      });
+
+      let created = 0, updated = 0, skipped = 0, errorCount = 0;
+      const errors: { row: number; message: string }[] = [];
+
+      const entityFieldDefs = getEntityFields();
+      const entityDef = entityFieldDefs[entityType];
+      const allowedFields = entityDef ? new Set([...entityDef.required, ...entityDef.optional]) : null;
+
+      for (let i = 0; i < rows.length; i++) {
+        try {
+          const rawRow = rows[i];
+          let rec: any = rawRow;
+
+          if (hasMapping) {
+            rec = {};
+            for (const [sourceCol, targetCol] of Object.entries(mapping)) {
+              if (rawRow[sourceCol] !== undefined && rawRow[sourceCol] !== null && rawRow[sourceCol] !== "") {
+                rec[targetCol] = rawRow[sourceCol];
+              }
+            }
+          }
+
+          if (allowedFields) {
+            const filtered: any = {};
+            for (const key of Object.keys(rec)) {
+              if (allowedFields.has(key)) filtered[key] = rec[key];
+            }
+            rec = filtered;
+          }
+
+          if (entityType === "contacts") {
+            if (!rec.name) { if (skipErrors) { skipped++; continue; } errors.push({ row: i + 1, message: "Missing required field: name" }); errorCount++; continue; }
+            if (rec.email && dupStrategy !== "create_new") {
+              const existing = await storage.getContactByEmail(rec.email);
+              if (existing) {
+                if (dupStrategy === "update") { await storage.updateContact(existing.id, rec); updated++; }
+                else { skipped++; }
+                continue;
+              }
+            }
+            const contactIri = stableIri("Contact", rec.name + (rec.email || ""));
+            let autoCompanyId = rec.companyId;
+            if (!autoCompanyId && rec.email) {
+              const domain = rec.email.split("@")[1];
+              if (domain) { const co = await storage.getCompanyByDomain(domain); if (co) autoCompanyId = co.id; }
+            }
+            const contact = await storage.createContact({ ...rec, companyId: autoCompanyId, graphNodeIri: contactIri, lifecycleStage: rec.lifecycleStage || "lead", workspaceId });
+            try { await storage.createNode({ iri: contactIri, label: rec.name, type: "Contact", description: rec.designation || "", domainModule: "pw-crm", data: { contactId: contact.id } }); } catch {}
+            await applyIntelligenceLayer({ entityType: "contact", entityId: String(contact.id), action: "create", data: rec, workspaceId, sourceSystem: "csv-import", domainModule: "pw-crm" }).catch(() => {});
+            created++;
+          } else if (entityType === "companies") {
+            if (!rec.name) { if (skipErrors) { skipped++; continue; } errors.push({ row: i + 1, message: "Missing required field: name" }); errorCount++; continue; }
+            if (rec.domain && dupStrategy !== "create_new") {
+              const existing = await storage.getCompanyByDomain(rec.domain);
+              if (existing) {
+                if (dupStrategy === "update") { await storage.updateCompany(existing.id, rec); updated++; }
+                else { skipped++; }
+                continue;
+              }
+            }
+            const companyIri = stableIri("Company", rec.name);
+            const company = await storage.createCompany({ ...rec, graphNodeIri: companyIri, workspaceId });
+            try { await storage.createNode({ iri: companyIri, label: rec.name, type: "Company", description: rec.industry || "", domainModule: "pw-core", data: { companyId: company.id } }); } catch {}
+            await applyIntelligenceLayer({ entityType: "company", entityId: String(company.id), action: "create", data: rec, workspaceId, sourceSystem: "csv-import", domainModule: "pw-crm" }).catch(() => {});
+            created++;
+          } else if (entityType === "deals") {
+            if (!rec.title) { if (skipErrors) { skipped++; continue; } errors.push({ row: i + 1, message: "Missing required field: title" }); errorCount++; continue; }
+            const dealIri = stableIri("Deal", rec.title);
+            if (rec.amount) rec.amount = Number(rec.amount) || 0;
+            const deal = await storage.createDeal({ ...rec, graphNodeIri: dealIri, workspaceId });
+            try { await storage.createNode({ iri: dealIri, label: rec.title, type: "Deal", description: rec.stage || "discovery", domainModule: "pw-crm", data: { dealId: deal.id } }); } catch {}
+            await applyIntelligenceLayer({ entityType: "deal", entityId: String(deal.id), action: "create", data: rec, workspaceId, sourceSystem: "csv-import", domainModule: "pw-crm" }).catch(() => {});
+            created++;
+          } else if (entityType === "products") {
+            if (!rec.name) { if (skipErrors) { skipped++; continue; } errors.push({ row: i + 1, message: "Missing required field: name" }); errorCount++; continue; }
+            if (rec.unitPrice) rec.unitPrice = Number(rec.unitPrice) || 0;
+            const prodIri = stableIri("Product", rec.name);
+            const product = await storage.createProduct({ ...rec, graphNodeIri: prodIri, workspaceId });
+            try { await storage.createNode({ iri: prodIri, label: rec.name, type: "Product" as any, description: rec.description || "", domainModule: "pw-crm", data: { productId: product.id } }); } catch {}
+            await applyIntelligenceLayer({ entityType: "product", entityId: String(product.id), action: "create", data: rec, workspaceId, sourceSystem: "csv-import", domainModule: "pw-crm" }).catch(() => {});
+            created++;
+          } else if (entityType === "activities") {
+            if (!rec.activityType) { if (skipErrors) { skipped++; continue; } errors.push({ row: i + 1, message: "Missing required field: activityType" }); errorCount++; continue; }
+            const actIri = stableIri("Activity", rec.subject || rec.activityType + Date.now());
+            const activity = await storage.createActivity({ ...rec, graphNodeIri: actIri, workspaceId });
+            try { await storage.createNode({ iri: actIri, label: rec.subject || rec.activityType, type: "Activity" as any, description: rec.notes || "", domainModule: "pw-crm", data: { activityId: activity.id } }); } catch {}
+            await applyIntelligenceLayer({ entityType: "activity", entityId: String(activity.id), action: "create", data: rec, workspaceId, sourceSystem: "csv-import", domainModule: "pw-crm" }).catch(() => {});
+            created++;
+          } else {
+            errors.push({ row: i + 1, message: `Unsupported entity type: ${entityType}` });
+            errorCount++;
+          }
+        } catch (err: any) {
+          errors.push({ row: i + 1, message: err.message || "Unknown error" });
+          errorCount++;
+          if (!skipErrors && errorCount > 50) break;
+        }
+      }
+
+      await storage.updateImportJob(job.id, {
+        status: "complete",
+        processedRows: rows.length,
+        createdCount: created,
+        updatedCount: updated,
+        skippedCount: skipped,
+        errorCount,
+        errors: errors.length > 0 ? errors.slice(0, 200) as any : null,
+        completedAt: new Date(),
+      });
+
+      await applyIntelligenceLayer({
+        entityType: "import_job", entityId: String(job.id), action: "create",
+        data: { fileName: stored.fileName, entityType, totalRows: rows.length, created, updated, skipped, errorCount },
+        workspaceId, sourceSystem: "csv-import", domainModule: "pw-crm",
+        skipSteps: [5, 6, 7],
+      }).catch(() => {});
+
+      clearStoredUpload(uploadId);
+
+      res.json({
+        jobId: job.id,
+        status: "complete",
+        totalRows: rows.length,
+        created,
+        updated,
+        skipped,
+        errorCount,
+        errors: errors.slice(0, 50),
+      });
+    } catch (e: any) {
+      try { clearStoredUpload(uploadId); } catch {}
+      res.status(500).json({ message: e.message });
+    }
+  });
+
+  app.get("/api/etl/jobs", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const jobs = await storage.listImportJobs(workspaceId);
+    res.json(jobs);
+  });
+
+  app.get("/api/etl/jobs/:id", async (req, res) => {
+    const job = await storage.getImportJob(Number(req.params.id));
+    if (!job) return res.status(404).json({ message: "Import job not found" });
+    res.json(job);
+  });
+
   return httpServer;
 }

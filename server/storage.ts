@@ -123,6 +123,7 @@ import {
   type RecordFollower, type InsertRecordFollower,
   type SubscriptionPreference, type InsertSubscriptionPreference,
   type MarketingStatusRecord, type InsertMarketingStatus,
+  importJobs, type ImportJob as ImportJobRecord, type InsertImportJob,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -3024,6 +3025,24 @@ export class DatabaseStorage implements IStorage {
   async updateMarketingStatus(id: number, updates: Partial<InsertMarketingStatus>): Promise<MarketingStatusRecord> {
     const [row] = await db.update(marketingStatus).set(updates).where(eq(marketingStatus.id, id)).returning();
     return row;
+  }
+
+  async createImportJob(input: InsertImportJob): Promise<ImportJobRecord> {
+    const [row] = await db.insert(importJobs).values(input).returning();
+    return row;
+  }
+  async getImportJob(id: number): Promise<ImportJobRecord | undefined> {
+    const [row] = await db.select().from(importJobs).where(eq(importJobs.id, id));
+    return row;
+  }
+  async updateImportJob(id: number, updates: Partial<InsertImportJob> & { completedAt?: Date }): Promise<ImportJobRecord> {
+    const [row] = await db.update(importJobs).set(updates).where(eq(importJobs.id, id)).returning();
+    return row;
+  }
+  async listImportJobs(workspaceId?: number | null): Promise<ImportJobRecord[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(importJobs.workspaceId, workspaceId));
+    return await db.select().from(importJobs).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(importJobs.createdAt));
   }
 }
 

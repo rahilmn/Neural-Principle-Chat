@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useMemo } from "react";
+import ImportWizard from "@/components/ImportWizard";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { Company, Contact, Deal, Activity, CacheDedupCandidate, SavedSearch } from "@shared/schema";
@@ -1479,8 +1480,7 @@ function CompanyListView() {
   const [search, setSearch] = useState("");
   const [, navigate] = useLocation();
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  const [importResult, setImportResult] = useState<{ created: number; updated: number; skipped: number; total: number } | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importOpen, setImportOpen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<CompanyFilters>({ ...emptyFilters });
@@ -1575,36 +1575,6 @@ function CompanyListView() {
     }
   }, [toast]);
 
-  const handleImportFile = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const lines = text.split("\n").filter((l) => l.trim());
-      if (lines.length < 2) {
-        toast({ title: "CSV must have a header row and at least one data row", variant: "destructive" });
-        return;
-      }
-      const headers = lines[0].split(",").map((h) => h.trim().replace(/^"|"$/g, ""));
-      const records: Record<string, string>[] = [];
-      for (let i = 1; i < lines.length; i++) {
-        const vals = lines[i].split(",").map((v) => v.trim().replace(/^"|"$/g, ""));
-        const rec: Record<string, string> = {};
-        headers.forEach((h, idx) => {
-          if (vals[idx]) rec[h] = vals[idx];
-        });
-        if (rec.name) records.push(rec);
-      }
-      const res = await apiRequest("POST", "/api/companies/import", { records });
-      const result = await res.json();
-      setImportResult(result);
-      queryClient.invalidateQueries({ queryKey: ["/api/companies"] });
-      toast({ title: `Import complete: ${result.created} created, ${result.updated} updated, ${result.skipped} skipped` });
-    } catch (err: any) {
-      toast({ title: "Import failed", description: err.message, variant: "destructive" });
-    }
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  }, [toast]);
 
   const bulkDeleteMutation = useMutation({
     mutationFn: async () => {
@@ -1639,35 +1609,16 @@ function CompanyListView() {
             <Download className="h-4 w-4 mr-1" />
             Export
           </Button>
-          <Button variant="outline" onClick={() => fileInputRef.current?.click()} data-testid="button-import-csv">
+          <Button variant="outline" onClick={() => setImportOpen(true)} data-testid="button-import-csv">
             <Upload className="h-4 w-4 mr-1" />
             Import
           </Button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".csv"
-            className="hidden"
-            onChange={handleImportFile}
-            data-testid="input-import-file"
-          />
+          <ImportWizard open={importOpen} onOpenChange={setImportOpen} entityType="companies" entityLabel="Companies" invalidateKeys={["/api/companies"]} />
           <DuplicatesDialog />
           <CreateCompanyDialog onCreated={() => {}} />
         </div>
       </div>
 
-      {importResult && (
-        <Card>
-          <CardContent className="p-3 flex items-center justify-between gap-2 flex-wrap">
-            <div className="text-sm" data-testid="text-import-result">
-              Import results: {importResult.created} created, {importResult.updated} updated, {importResult.skipped} skipped (total: {importResult.total})
-            </div>
-            <Button size="sm" variant="ghost" onClick={() => setImportResult(null)} data-testid="button-dismiss-import">
-              <X className="h-4 w-4" />
-            </Button>
-          </CardContent>
-        </Card>
-      )}
 
       <div className="flex items-center gap-2">
         <div className="relative flex-1">

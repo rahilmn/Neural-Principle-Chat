@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import ImportWizard from "@/components/ImportWizard";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { Contact, Company, Deal, Activity, SavedSearch, EmailMessage, CallRecord } from "@shared/schema";
@@ -1296,7 +1297,7 @@ export default function ContactsPage() {
   const [filters, setFilters] = useState<ContactFilters>({ ...emptyFilters });
   const [showFilters, setShowFilters] = useState(false);
   const { toast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importOpen, setImportOpen] = useState(false);
 
   const { data: contacts = [], isLoading } = useQuery<Contact[]>({ queryKey: ["/api/contacts"] });
   const { data: companies = [] } = useQuery<Company[]>({ queryKey: ["/api/companies"] });
@@ -1304,17 +1305,6 @@ export default function ContactsPage() {
   const bulkDeleteMutation = useMutation({
     mutationFn: async () => { await apiRequest("POST", "/api/contacts/bulk-delete", { ids: Array.from(selectedIds) }); },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/contacts"] }); toast({ title: `Deleted ${selectedIds.size} contacts` }); setSelectedIds(new Set()); },
-  });
-
-  const importMutation = useMutation({
-    mutationFn: async (records: any[]) => {
-      const res = await apiRequest("POST", "/api/contacts/import", { records });
-      return res;
-    },
-    onSuccess: (data: any) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/contacts"] });
-      toast({ title: "Import complete", description: `Created: ${data.created}, Updated: ${data.updated}, Skipped: ${data.skipped}` });
-    },
   });
 
   if (match && params?.id) {
@@ -1347,18 +1337,6 @@ export default function ContactsPage() {
     URL.revokeObjectURL(url);
   };
 
-  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const text = ev.target?.result as string;
-      const records = parseCSV(text);
-      if (records.length > 0) importMutation.mutate(records);
-    };
-    reader.readAsText(file);
-    e.target.value = "";
-  };
 
   return (
     <div className="p-4 space-y-4 h-full overflow-auto">
@@ -1375,8 +1353,8 @@ export default function ContactsPage() {
           <SavedSearchSection filters={filters} setFilters={setFilters} />
           <DuplicatesDialog />
           <Button variant="outline" size="sm" onClick={handleExport} data-testid="button-export-contacts"><Download className="h-4 w-4 mr-1" />Export</Button>
-          <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} data-testid="button-import-contacts"><Upload className="h-4 w-4 mr-1" />Import</Button>
-          <input ref={fileInputRef} type="file" accept=".csv" className="hidden" onChange={handleImport} />
+          <Button variant="outline" size="sm" onClick={() => setImportOpen(true)} data-testid="button-import-contacts"><Upload className="h-4 w-4 mr-1" />Import</Button>
+          <ImportWizard open={importOpen} onOpenChange={setImportOpen} entityType="contacts" entityLabel="Contacts" invalidateKeys={["/api/contacts"]} />
           <CreateContactDialog onCreated={() => {}} />
         </div>
       </div>

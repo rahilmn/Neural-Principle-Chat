@@ -5518,4 +5518,32 @@ export const DEFAULT_OWL_TYPE_MAPPINGS: OwlTypeMappingSeed[] = [
   { entityTable: "record_followers", owlType: "RecordFollower", predicateOnCreate: "followsRecord", predicateOnUpdate: "followsRecord", predicateOnDelete: "unfollowedRecord" },
   { entityTable: "subscription_preferences", owlType: "SubscriptionPreference", predicateOnCreate: "hasSubscriptionPreference", predicateOnUpdate: "updatedSubscriptionPreference", predicateOnDelete: "hasSubscriptionPreference" },
   { entityTable: "marketing_status", owlType: "MarketingStatusRecord", predicateOnCreate: "hasMarketingStatus", predicateOnUpdate: "updatedMarketingStatus", predicateOnDelete: "hasMarketingStatus" },
+  { entityTable: "import_jobs", owlType: "ImportJob", predicateOnCreate: "startedImportJob", predicateOnUpdate: "updatedImportJob", predicateOnDelete: "hasImportJob" },
 ];
+
+export const importJobs = pgTable("import_jobs", {
+  id: serial("id").primaryKey(),
+  fileName: text("file_name").notNull(),
+  entityType: text("entity_type").notNull(),
+  status: text("status").notNull().default("pending"),
+  totalRows: integer("total_rows").default(0),
+  processedRows: integer("processed_rows").default(0),
+  createdCount: integer("created_count").default(0),
+  updatedCount: integer("updated_count").default(0),
+  skippedCount: integer("skipped_count").default(0),
+  errorCount: integer("error_count").default(0),
+  errors: jsonb("errors"),
+  columnMapping: jsonb("column_mapping"),
+  duplicateHandling: text("duplicate_handling").default("update"),
+  userId: text("user_id"),
+  workspaceId: integer("workspace_id"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("csv-import"),
+  createdAt: timestamp("created_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+});
+
+export const insertImportJobSchema = createInsertSchema(importJobs).omit({ id: true, createdAt: true });
+export type InsertImportJob = z.infer<typeof insertImportJobSchema>;
+export type ImportJob = typeof importJobs.$inferSelect;

@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import ImportWizard from "@/components/ImportWizard";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { Deal, Company, Pipeline, Activity, Contact, DealStageHistory } from "@shared/schema";
@@ -1354,7 +1355,7 @@ function DealsListPage({
 }) {
   const [, navigate] = useLocation();
   const { toast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importOpen, setImportOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
 
   const { data: deals = [], isLoading } = useQuery<Deal[]>({
@@ -1420,36 +1421,6 @@ function DealsListPage({
     }
   };
 
-  const importMutation = useMutation({
-    mutationFn: async (records: Record<string, string>[]) => {
-      const res = await apiRequest("POST", "/api/deals/import", { records });
-      return res.json();
-    },
-    onSuccess: (data: any) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/deals"] });
-      toast({ title: `Imported: ${data.created} created, ${data.skipped} skipped` });
-    },
-    onError: (err: Error) => {
-      toast({ title: "Import failed", description: err.message, variant: "destructive" });
-    },
-  });
-
-  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const text = ev.target?.result as string;
-      const records = parseCSV(text);
-      if (records.length === 0) {
-        toast({ title: "No records found in CSV", variant: "destructive" });
-        return;
-      }
-      importMutation.mutate(records);
-    };
-    reader.readAsText(file);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
 
   return (
     <div className="p-4 space-y-4 h-full overflow-auto">
@@ -1466,21 +1437,13 @@ function DealsListPage({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={importMutation.isPending}
+            onClick={() => setImportOpen(true)}
             data-testid="button-import-deals"
           >
             <Upload className="h-3.5 w-3.5 mr-1" />
-            {importMutation.isPending ? "Importing..." : "Import"}
+            Import
           </Button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".csv"
-            className="hidden"
-            onChange={handleImport}
-            data-testid="input-import-file"
-          />
+          <ImportWizard open={importOpen} onOpenChange={setImportOpen} entityType="deals" entityLabel="Deals" invalidateKeys={["/api/deals"]} />
           <CreateDealDialog onCreated={() => {}} />
         </div>
       </div>

@@ -93,6 +93,17 @@ Every endpoint, table, and feature in the CRM is enhanced through a mandatory 14
 - `audience_segments`, `payment_links`
 - `association_labels`, `record_followers`
 - `subscription_preferences`, `marketing_status`
+- `import_jobs` — ETL job tracking with full audit trail
+
+### CSV ETL Pipeline
+
+A production-grade CSV import pipeline built with Papa Parse (server-side) and Multer (multipart upload):
+-   **Backend**: `server/etl/csv-parser.ts` — file upload, robust CSV parsing (handles quoted fields, multiline values, auto-detect delimiters, encoding), validation, and import processing
+-   **Endpoints**: `POST /api/etl/upload` (multipart), `POST /api/etl/validate`, `POST /api/etl/import`, `GET /api/etl/jobs`, `GET /api/etl/jobs/:id`
+-   **Frontend**: `client/src/components/ImportWizard.tsx` — 4-step wizard dialog (Upload → Column Mapping → Settings → Results) with drag-and-drop, auto-mapping, validation preview, duplicate handling, progress tracking, and error reporting
+-   **Supported entity types**: contacts, companies, deals, products, activities
+-   **Pages with Import button**: ContactsPage, CompaniesPage, DealsPage, ActivitiesPage
+-   **Intelligence layer**: Every imported record goes through the full 14-step SOP via `applyIntelligenceLayer()`, import jobs tracked in `import_jobs` table with OWL graph nodes
 
 ## QA / Testing Accounts
 
