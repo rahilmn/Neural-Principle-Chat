@@ -124,6 +124,15 @@ import {
   type SubscriptionPreference, type InsertSubscriptionPreference,
   type MarketingStatusRecord, type InsertMarketingStatus,
   importJobs, type ImportJob as ImportJobRecord, type InsertImportJob,
+  emailSendLog, type EmailSendLog, type InsertEmailSendLog,
+  deliverabilityMetrics, type DeliverabilityMetrics, type InsertDeliverabilityMetrics,
+  lifecycleState, type LifecycleState, type InsertLifecycleState,
+  enrichmentQueue, type EnrichmentQueue, type InsertEnrichmentQueue,
+  personalizationCache, type PersonalizationCache, type InsertPersonalizationCache,
+  validationResults, type ValidationResults, type InsertValidationResults,
+  suppressionLists, type SuppressionLists, type InsertSuppressionLists,
+  bounceHistory, type BounceHistory, type InsertBounceHistory,
+  workflowExecutionLogs, type WorkflowExecutionLog, type InsertWorkflowExecutionLog,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -781,6 +790,55 @@ export interface IStorage {
   listMarketingStatuses(contactId: number): Promise<MarketingStatusRecord[]>;
   createMarketingStatus(input: InsertMarketingStatus): Promise<MarketingStatusRecord>;
   updateMarketingStatus(id: number, updates: Partial<InsertMarketingStatus>): Promise<MarketingStatusRecord>;
+
+  createEmailSendLog(input: InsertEmailSendLog): Promise<EmailSendLog>;
+  getEmailSendLog(id: number): Promise<EmailSendLog | undefined>;
+  getEmailSendLogByMessageId(messageId: string, workspaceId?: number | null): Promise<EmailSendLog | undefined>;
+  listEmailSendLogs(workspaceId?: number | null, filters?: { campaignId?: number; contactId?: number; status?: string; recipient?: string }): Promise<EmailSendLog[]>;
+  updateEmailSendLog(id: number, updates: Partial<InsertEmailSendLog>): Promise<EmailSendLog>;
+
+  createDeliverabilityMetrics(input: InsertDeliverabilityMetrics): Promise<DeliverabilityMetrics>;
+  getDeliverabilityMetrics(id: number): Promise<DeliverabilityMetrics | undefined>;
+  listDeliverabilityMetrics(workspaceId?: number | null): Promise<DeliverabilityMetrics[]>;
+  updateDeliverabilityMetrics(id: number, updates: Partial<InsertDeliverabilityMetrics>): Promise<DeliverabilityMetrics>;
+
+  createLifecycleState(input: InsertLifecycleState): Promise<LifecycleState>;
+  getLifecycleState(id: number): Promise<LifecycleState | undefined>;
+  listLifecycleStatesByContact(contactId: number): Promise<LifecycleState[]>;
+  listLifecycleStates(workspaceId?: number | null): Promise<LifecycleState[]>;
+
+  createEnrichmentQueueJob(input: InsertEnrichmentQueue): Promise<EnrichmentQueue>;
+  getEnrichmentQueueJob(id: number): Promise<EnrichmentQueue | undefined>;
+  listEnrichmentQueue(workspaceId?: number | null, status?: string): Promise<EnrichmentQueue[]>;
+  updateEnrichmentQueueJob(id: number, updates: Partial<InsertEnrichmentQueue>): Promise<EnrichmentQueue>;
+  getNextPendingEnrichment(workspaceId?: number | null): Promise<EnrichmentQueue | undefined>;
+
+  createPersonalizationCache(input: InsertPersonalizationCache): Promise<PersonalizationCache>;
+  getPersonalizationCacheByContact(contactId: number): Promise<PersonalizationCache[]>;
+  invalidatePersonalizationCache(contactId: number): Promise<void>;
+
+  createValidationResult(input: InsertValidationResults): Promise<ValidationResults>;
+  getValidationResult(id: number): Promise<ValidationResults | undefined>;
+  getValidationResultByEmail(email: string, workspaceId?: number | null): Promise<ValidationResults | undefined>;
+  getValidationResultByContact(contactId: number): Promise<ValidationResults | undefined>;
+  listValidationResults(workspaceId?: number | null, status?: string): Promise<ValidationResults[]>;
+
+  createSuppressionEntry(input: InsertSuppressionLists): Promise<SuppressionLists>;
+  getSuppressionEntry(id: number): Promise<SuppressionLists | undefined>;
+  getSuppressionByEmail(email: string, workspaceId?: number | null): Promise<SuppressionLists | undefined>;
+  listSuppressionEntries(workspaceId?: number | null): Promise<SuppressionLists[]>;
+  removeSuppressionEntry(id: number, removedBy: string): Promise<SuppressionLists>;
+
+  createBounceHistory(input: InsertBounceHistory): Promise<BounceHistory>;
+  getBounceHistory(id: number): Promise<BounceHistory | undefined>;
+  listBounceHistoryByContact(contactId: number, workspaceId?: number | null): Promise<BounceHistory[]>;
+  countBouncesByContact(contactId: number, bounceType?: string, workspaceId?: number | null): Promise<number>;
+  listBounceHistory(workspaceId?: number | null): Promise<BounceHistory[]>;
+
+  createWorkflowExecutionLog(input: InsertWorkflowExecutionLog): Promise<WorkflowExecutionLog>;
+  getWorkflowExecutionLog(id: number): Promise<WorkflowExecutionLog | undefined>;
+  listWorkflowExecutionLogs(workspaceId?: number | null): Promise<WorkflowExecutionLog[]>;
+  updateWorkflowExecutionLog(id: number, updates: Partial<InsertWorkflowExecutionLog> & { completedAt?: Date }): Promise<WorkflowExecutionLog>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -3043,6 +3101,198 @@ export class DatabaseStorage implements IStorage {
     const conditions: any[] = [];
     if (workspaceId != null) conditions.push(eq(importJobs.workspaceId, workspaceId));
     return await db.select().from(importJobs).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(importJobs.createdAt));
+  }
+
+  async createEmailSendLog(input: InsertEmailSendLog): Promise<EmailSendLog> {
+    const [row] = await db.insert(emailSendLog).values(input).returning();
+    return row;
+  }
+  async getEmailSendLog(id: number): Promise<EmailSendLog | undefined> {
+    const [row] = await db.select().from(emailSendLog).where(eq(emailSendLog.id, id));
+    return row;
+  }
+  async getEmailSendLogByMessageId(messageId: string, workspaceId?: number | null): Promise<EmailSendLog | undefined> {
+    const conditions: any[] = [eq(emailSendLog.messageId, messageId)];
+    if (workspaceId != null) conditions.push(eq(emailSendLog.workspaceId, workspaceId));
+    const [row] = await db.select().from(emailSendLog).where(and(...conditions));
+    return row;
+  }
+  async listEmailSendLogs(workspaceId?: number | null, filters?: { campaignId?: number; contactId?: number; status?: string; recipient?: string }): Promise<EmailSendLog[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(emailSendLog.workspaceId, workspaceId));
+    if (filters?.campaignId) conditions.push(eq(emailSendLog.campaignId, filters.campaignId));
+    if (filters?.contactId) conditions.push(eq(emailSendLog.contactId, filters.contactId));
+    if (filters?.status) conditions.push(eq(emailSendLog.status, filters.status));
+    if (filters?.recipient) conditions.push(ilike(emailSendLog.recipientEmail, `%${filters.recipient}%`));
+    return await db.select().from(emailSendLog).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(emailSendLog.createdAt)).limit(500);
+  }
+  async updateEmailSendLog(id: number, updates: Partial<InsertEmailSendLog>): Promise<EmailSendLog> {
+    const [row] = await db.update(emailSendLog).set({ ...updates, updatedAt: new Date() }).where(eq(emailSendLog.id, id)).returning();
+    return row;
+  }
+
+  async createDeliverabilityMetrics(input: InsertDeliverabilityMetrics): Promise<DeliverabilityMetrics> {
+    const [row] = await db.insert(deliverabilityMetrics).values(input).returning();
+    return row;
+  }
+  async getDeliverabilityMetrics(id: number): Promise<DeliverabilityMetrics | undefined> {
+    const [row] = await db.select().from(deliverabilityMetrics).where(eq(deliverabilityMetrics.id, id));
+    return row;
+  }
+  async listDeliverabilityMetrics(workspaceId?: number | null): Promise<DeliverabilityMetrics[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(deliverabilityMetrics.workspaceId, workspaceId));
+    return await db.select().from(deliverabilityMetrics).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(deliverabilityMetrics.periodDate));
+  }
+  async updateDeliverabilityMetrics(id: number, updates: Partial<InsertDeliverabilityMetrics>): Promise<DeliverabilityMetrics> {
+    const [row] = await db.update(deliverabilityMetrics).set({ ...updates, updatedAt: new Date() }).where(eq(deliverabilityMetrics.id, id)).returning();
+    return row;
+  }
+
+  async createLifecycleState(input: InsertLifecycleState): Promise<LifecycleState> {
+    const [row] = await db.insert(lifecycleState).values(input).returning();
+    return row;
+  }
+  async getLifecycleState(id: number): Promise<LifecycleState | undefined> {
+    const [row] = await db.select().from(lifecycleState).where(eq(lifecycleState.id, id));
+    return row;
+  }
+  async listLifecycleStatesByContact(contactId: number): Promise<LifecycleState[]> {
+    return await db.select().from(lifecycleState).where(eq(lifecycleState.contactId, contactId)).orderBy(desc(lifecycleState.transitionedAt));
+  }
+  async listLifecycleStates(workspaceId?: number | null): Promise<LifecycleState[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(lifecycleState.workspaceId, workspaceId));
+    return await db.select().from(lifecycleState).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(lifecycleState.transitionedAt)).limit(500);
+  }
+
+  async createEnrichmentQueueJob(input: InsertEnrichmentQueue): Promise<EnrichmentQueue> {
+    const [row] = await db.insert(enrichmentQueue).values(input).returning();
+    return row;
+  }
+  async getEnrichmentQueueJob(id: number): Promise<EnrichmentQueue | undefined> {
+    const [row] = await db.select().from(enrichmentQueue).where(eq(enrichmentQueue.id, id));
+    return row;
+  }
+  async listEnrichmentQueue(workspaceId?: number | null, status?: string): Promise<EnrichmentQueue[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(enrichmentQueue.workspaceId, workspaceId));
+    if (status) conditions.push(eq(enrichmentQueue.status, status));
+    return await db.select().from(enrichmentQueue).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(enrichmentQueue.createdAt)).limit(500);
+  }
+  async updateEnrichmentQueueJob(id: number, updates: Partial<InsertEnrichmentQueue>): Promise<EnrichmentQueue> {
+    const [row] = await db.update(enrichmentQueue).set({ ...updates, updatedAt: new Date() }).where(eq(enrichmentQueue.id, id)).returning();
+    return row;
+  }
+  async getNextPendingEnrichment(workspaceId?: number | null): Promise<EnrichmentQueue | undefined> {
+    const conditions: any[] = [eq(enrichmentQueue.status, "pending")];
+    if (workspaceId != null) conditions.push(eq(enrichmentQueue.workspaceId, workspaceId));
+    const [row] = await db.select().from(enrichmentQueue).where(and(...conditions)).orderBy(enrichmentQueue.priority, enrichmentQueue.createdAt).limit(1);
+    return row;
+  }
+
+  async createPersonalizationCache(input: InsertPersonalizationCache): Promise<PersonalizationCache> {
+    const [row] = await db.insert(personalizationCache).values(input).returning();
+    return row;
+  }
+  async getPersonalizationCacheByContact(contactId: number): Promise<PersonalizationCache[]> {
+    return await db.select().from(personalizationCache).where(eq(personalizationCache.contactId, contactId));
+  }
+  async invalidatePersonalizationCache(contactId: number): Promise<void> {
+    await db.update(personalizationCache).set({ embeddingsFresh: false, updatedAt: new Date() }).where(eq(personalizationCache.contactId, contactId));
+  }
+
+  async createValidationResult(input: InsertValidationResults): Promise<ValidationResults> {
+    const [row] = await db.insert(validationResults).values(input).returning();
+    return row;
+  }
+  async getValidationResult(id: number): Promise<ValidationResults | undefined> {
+    const [row] = await db.select().from(validationResults).where(eq(validationResults.id, id));
+    return row;
+  }
+  async getValidationResultByEmail(email: string, workspaceId?: number | null): Promise<ValidationResults | undefined> {
+    const conditions: any[] = [eq(validationResults.email, email)];
+    if (workspaceId != null) conditions.push(eq(validationResults.workspaceId, workspaceId));
+    const [row] = await db.select().from(validationResults).where(and(...conditions));
+    return row;
+  }
+  async getValidationResultByContact(contactId: number): Promise<ValidationResults | undefined> {
+    const [row] = await db.select().from(validationResults).where(eq(validationResults.contactId, contactId));
+    return row;
+  }
+  async listValidationResults(workspaceId?: number | null, status?: string): Promise<ValidationResults[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(validationResults.workspaceId, workspaceId));
+    if (status) conditions.push(eq(validationResults.validationStatus, status));
+    return await db.select().from(validationResults).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(validationResults.createdAt)).limit(500);
+  }
+
+  async createSuppressionEntry(input: InsertSuppressionLists): Promise<SuppressionLists> {
+    const [row] = await db.insert(suppressionLists).values(input).returning();
+    return row;
+  }
+  async getSuppressionEntry(id: number): Promise<SuppressionLists | undefined> {
+    const [row] = await db.select().from(suppressionLists).where(eq(suppressionLists.id, id));
+    return row;
+  }
+  async getSuppressionByEmail(email: string, workspaceId?: number | null): Promise<SuppressionLists | undefined> {
+    const conditions: any[] = [eq(suppressionLists.email, email), eq(suppressionLists.isActive, true)];
+    if (workspaceId != null) conditions.push(eq(suppressionLists.workspaceId, workspaceId));
+    const [row] = await db.select().from(suppressionLists).where(and(...conditions));
+    return row;
+  }
+  async listSuppressionEntries(workspaceId?: number | null): Promise<SuppressionLists[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(suppressionLists.workspaceId, workspaceId));
+    return await db.select().from(suppressionLists).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(suppressionLists.createdAt)).limit(500);
+  }
+  async removeSuppressionEntry(id: number, removedBy: string): Promise<SuppressionLists> {
+    const [row] = await db.update(suppressionLists).set({ isActive: false, removedAt: new Date(), removedBy, updatedAt: new Date() }).where(eq(suppressionLists.id, id)).returning();
+    return row;
+  }
+
+  async createBounceHistory(input: InsertBounceHistory): Promise<BounceHistory> {
+    const [row] = await db.insert(bounceHistory).values(input).returning();
+    return row;
+  }
+  async getBounceHistory(id: number): Promise<BounceHistory | undefined> {
+    const [row] = await db.select().from(bounceHistory).where(eq(bounceHistory.id, id));
+    return row;
+  }
+  async listBounceHistoryByContact(contactId: number, workspaceId?: number | null): Promise<BounceHistory[]> {
+    const conditions: any[] = [eq(bounceHistory.contactId, contactId)];
+    if (workspaceId != null) conditions.push(eq(bounceHistory.workspaceId, workspaceId));
+    return await db.select().from(bounceHistory).where(and(...conditions)).orderBy(desc(bounceHistory.bouncedAt));
+  }
+  async countBouncesByContact(contactId: number, bounceType?: string, workspaceId?: number | null): Promise<number> {
+    const conditions: any[] = [eq(bounceHistory.contactId, contactId)];
+    if (bounceType) conditions.push(eq(bounceHistory.bounceType, bounceType));
+    if (workspaceId != null) conditions.push(eq(bounceHistory.workspaceId, workspaceId));
+    const rows = await db.select().from(bounceHistory).where(and(...conditions));
+    return rows.length;
+  }
+  async listBounceHistory(workspaceId?: number | null): Promise<BounceHistory[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(bounceHistory.workspaceId, workspaceId));
+    return await db.select().from(bounceHistory).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(bounceHistory.bouncedAt)).limit(500);
+  }
+
+  async createWorkflowExecutionLog(input: InsertWorkflowExecutionLog): Promise<WorkflowExecutionLog> {
+    const [row] = await db.insert(workflowExecutionLogs).values(input).returning();
+    return row;
+  }
+  async getWorkflowExecutionLog(id: number): Promise<WorkflowExecutionLog | undefined> {
+    const [row] = await db.select().from(workflowExecutionLogs).where(eq(workflowExecutionLogs.id, id));
+    return row;
+  }
+  async listWorkflowExecutionLogs(workspaceId?: number | null): Promise<WorkflowExecutionLog[]> {
+    const conditions: any[] = [];
+    if (workspaceId != null) conditions.push(eq(workflowExecutionLogs.workspaceId, workspaceId));
+    return await db.select().from(workflowExecutionLogs).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(workflowExecutionLogs.createdAt)).limit(500);
+  }
+  async updateWorkflowExecutionLog(id: number, updates: Partial<InsertWorkflowExecutionLog> & { completedAt?: Date }): Promise<WorkflowExecutionLog> {
+    const [row] = await db.update(workflowExecutionLogs).set(updates).where(eq(workflowExecutionLogs.id, id)).returning();
+    return row;
   }
 }
 

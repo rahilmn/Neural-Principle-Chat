@@ -50,6 +50,7 @@ import {
   Rocket,
   RefreshCw,
   Shield,
+  ShieldOff,
   FolderOpen,
   type LucideIcon,
 } from "lucide-react";
@@ -151,9 +152,11 @@ const executionSubGroups: NavSubGroup[] = [
       { title: "Quotes", url: "/crm/quotes", icon: Receipt },
       { title: "Products", url: "/crm/products", icon: Package },
       { title: "Activities", url: "/crm/activities", icon: CalendarDays },
+      { title: "Email Log", url: "/crm/email-log", icon: FileText },
       { title: "Calendar", url: "/crm/calendar", icon: Calendar },
       { title: "Tasks", url: "/crm/tasks", icon: CheckSquare },
       { title: "Forecasting", url: "/crm/forecasting", icon: TrendingUp },
+      { title: "Suppression Lists", url: "/crm/suppression", icon: ShieldOff },
     ],
   },
   {
@@ -164,6 +167,7 @@ const executionSubGroups: NavSubGroup[] = [
       { title: "Reports", url: "/crm/reports", icon: FileBarChart },
       { title: "Goals", url: "/crm/goals", icon: Goal },
       { title: "Refinement Loop", url: "/playbook/refinement", icon: RefreshCw },
+      { title: "Enrichment Queue", url: "/crm/enrichment-queue", icon: Layers },
     ],
   },
 ];

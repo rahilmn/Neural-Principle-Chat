@@ -55,6 +55,9 @@ import TagsPage from "@/pages/crm/TagsPage";
 import ColdCallingPage from "@/pages/crm/ColdCallingPage";
 import MeetingsPage from "@/pages/crm/MeetingsPage";
 import WebhooksPage from "@/pages/crm/WebhooksPage";
+import EnrichmentQueuePage from "@/pages/crm/EnrichmentQueuePage";
+import SuppressionPage from "@/pages/crm/SuppressionPage";
+import EmailLogPage from "@/pages/crm/EmailLogPage";
 import ProductDefinitionPage from "@/pages/playbook/ProductDefinitionPage";
 import MarketDefinitionPage from "@/pages/playbook/MarketDefinitionPage";
 import PmfMatrixPage from "@/pages/playbook/PmfMatrixPage";
@@ -120,6 +123,9 @@ function AppRouter() {
       <Route path="/crm/cold-calling">{() => <ProtectedRoute component={ColdCallingPage} />}</Route>
       <Route path="/crm/meetings">{() => <ProtectedRoute component={MeetingsPage} />}</Route>
       <Route path="/crm/webhooks">{() => <ProtectedRoute component={WebhooksPage} />}</Route>
+      <Route path="/crm/enrichment-queue">{() => <ProtectedRoute component={EnrichmentQueuePage} />}</Route>
+      <Route path="/crm/suppression">{() => <ProtectedRoute component={SuppressionPage} />}</Route>
+      <Route path="/crm/email-log">{() => <ProtectedRoute component={EmailLogPage} />}</Route>
       <Route path="/playbook/product">{() => <ProtectedRoute component={ProductDefinitionPage} />}</Route>
       <Route path="/playbook/market">{() => <ProtectedRoute component={MarketDefinitionPage} />}</Route>
       <Route path="/playbook/pmf">{() => <ProtectedRoute component={PmfMatrixPage} />}</Route>

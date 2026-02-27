@@ -5519,6 +5519,15 @@ export const DEFAULT_OWL_TYPE_MAPPINGS: OwlTypeMappingSeed[] = [
   { entityTable: "subscription_preferences", owlType: "SubscriptionPreference", predicateOnCreate: "hasSubscriptionPreference", predicateOnUpdate: "updatedSubscriptionPreference", predicateOnDelete: "hasSubscriptionPreference" },
   { entityTable: "marketing_status", owlType: "MarketingStatusRecord", predicateOnCreate: "hasMarketingStatus", predicateOnUpdate: "updatedMarketingStatus", predicateOnDelete: "hasMarketingStatus" },
   { entityTable: "import_jobs", owlType: "ImportJob", predicateOnCreate: "startedImportJob", predicateOnUpdate: "updatedImportJob", predicateOnDelete: "hasImportJob" },
+  { entityTable: "email_send_log", owlType: "EmailSendRecord", predicateOnCreate: "sentEmail", predicateOnUpdate: "updatedEmailStatus", predicateOnDelete: "hasEmailSendRecord" },
+  { entityTable: "deliverability_metrics", owlType: "DeliverabilityMetric", predicateOnCreate: "recordedDeliverability", predicateOnUpdate: "updatedDeliverability", predicateOnDelete: "hasDeliverabilityMetric" },
+  { entityTable: "lifecycle_state", owlType: "LifecycleTransition", predicateOnCreate: "transitionedLifecycle", predicateOnUpdate: "updatedLifecycleState", predicateOnDelete: "hasLifecycleState" },
+  { entityTable: "enrichment_queue", owlType: "EnrichmentJob", predicateOnCreate: "queuedEnrichment", predicateOnUpdate: "updatedEnrichmentJob", predicateOnDelete: "hasEnrichmentJob" },
+  { entityTable: "personalization_cache", owlType: "PersonalizationCacheEntry", predicateOnCreate: "cachedPersonalization", predicateOnUpdate: "refreshedCache", predicateOnDelete: "invalidatedCache" },
+  { entityTable: "validation_results", owlType: "EmailValidation", predicateOnCreate: "validatedEmail", predicateOnUpdate: "updatedValidation", predicateOnDelete: "hasValidationResult" },
+  { entityTable: "suppression_lists", owlType: "SuppressionEntry", predicateOnCreate: "suppressedEmail", predicateOnUpdate: "updatedSuppression", predicateOnDelete: "removedSuppression" },
+  { entityTable: "bounce_history", owlType: "BounceEvent", predicateOnCreate: "recordedBounce", predicateOnUpdate: "updatedBounce", predicateOnDelete: "hasBounceRecord" },
+  { entityTable: "workflow_execution_logs", owlType: "WorkflowExecution", predicateOnCreate: "executedWorkflow", predicateOnUpdate: "updatedWorkflowExecution", predicateOnDelete: "hasWorkflowExecution" },
 ];
 
 export const importJobs = pgTable("import_jobs", {
@@ -5547,3 +5556,294 @@ export const importJobs = pgTable("import_jobs", {
 export const insertImportJobSchema = createInsertSchema(importJobs).omit({ id: true, createdAt: true });
 export type InsertImportJob = z.infer<typeof insertImportJobSchema>;
 export type ImportJob = typeof importJobs.$inferSelect;
+
+// =========================
+// Email Send Log (US-001)
+// =========================
+export const emailSendLog = pgTable("email_send_log", {
+  id: serial("id").primaryKey(),
+  messageId: text("message_id").notNull(),
+  workspaceId: integer("workspace_id"),
+  contactId: integer("contact_id"),
+  campaignId: integer("campaign_id"),
+  templateId: integer("template_id"),
+  recipientEmail: text("recipient_email").notNull(),
+  senderEmail: text("sender_email"),
+  subject: text("subject"),
+  status: text("status").notNull().default("sent"),
+  providerResponse: jsonb("provider_response"),
+  sentAt: timestamp("sent_at").defaultNow(),
+  deliveredAt: timestamp("delivered_at"),
+  openedAt: timestamp("opened_at"),
+  clickedAt: timestamp("clicked_at"),
+  bouncedAt: timestamp("bounced_at"),
+  complainedAt: timestamp("complained_at"),
+  bounceType: text("bounce_type"),
+  bounceReason: text("bounce_reason"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("email-delivery"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (t) => ({
+  messageIdIdx: index("email_send_log_message_id_idx").on(t.messageId),
+  contactIdx: index("email_send_log_contact_id_idx").on(t.contactId),
+  statusIdx: index("email_send_log_status_idx").on(t.status),
+}));
+
+export const insertEmailSendLogSchema = createInsertSchema(emailSendLog).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertEmailSendLog = z.infer<typeof insertEmailSendLogSchema>;
+export type EmailSendLog = typeof emailSendLog.$inferSelect;
+
+// =========================
+// Deliverability Metrics (US-001)
+// =========================
+export const deliverabilityMetrics = pgTable("deliverability_metrics", {
+  id: serial("id").primaryKey(),
+  workspaceId: integer("workspace_id"),
+  domain: text("domain").notNull(),
+  provider: text("provider"),
+  period: text("period").notNull().default("daily"),
+  periodDate: timestamp("period_date").notNull().defaultNow(),
+  totalSent: integer("total_sent").default(0),
+  totalDelivered: integer("total_delivered").default(0),
+  totalBounced: integer("total_bounced").default(0),
+  totalOpened: integer("total_opened").default(0),
+  totalClicked: integer("total_clicked").default(0),
+  totalComplaints: integer("total_complaints").default(0),
+  totalUnsubscribed: integer("total_unsubscribed").default(0),
+  bounceRate: real("bounce_rate").default(0),
+  openRate: real("open_rate").default(0),
+  clickRate: real("click_rate").default(0),
+  complaintRate: real("complaint_rate").default(0),
+  inboxPlacement: real("inbox_placement"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("email-delivery"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (t) => ({
+  domainIdx: index("deliverability_metrics_domain_idx").on(t.domain),
+  periodIdx: index("deliverability_metrics_period_date_idx").on(t.periodDate),
+}));
+
+export const insertDeliverabilityMetricsSchema = createInsertSchema(deliverabilityMetrics).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertDeliverabilityMetrics = z.infer<typeof insertDeliverabilityMetricsSchema>;
+export type DeliverabilityMetrics = typeof deliverabilityMetrics.$inferSelect;
+
+// =========================
+// Lifecycle State (US-002)
+// =========================
+export const lifecycleState = pgTable("lifecycle_state", {
+  id: serial("id").primaryKey(),
+  workspaceId: integer("workspace_id"),
+  contactId: integer("contact_id"),
+  companyId: integer("company_id"),
+  dealId: integer("deal_id"),
+  currentStage: text("current_stage").notNull(),
+  previousStage: text("previous_stage"),
+  channel: text("channel"),
+  referralSource: text("referral_source"),
+  referralType: text("referral_type"),
+  referralPartner: text("referral_partner"),
+  transitionReason: text("transition_reason"),
+  dwellTimeDays: integer("dwell_time_days"),
+  transitionedAt: timestamp("transitioned_at").defaultNow(),
+  transitionedBy: text("transitioned_by"),
+  metadata: jsonb("metadata"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("manual"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (t) => ({
+  contactIdx: index("lifecycle_state_contact_id_idx").on(t.contactId),
+  stageIdx: index("lifecycle_state_current_stage_idx").on(t.currentStage),
+}));
+
+export const insertLifecycleStateSchema = createInsertSchema(lifecycleState).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertLifecycleState = z.infer<typeof insertLifecycleStateSchema>;
+export type LifecycleState = typeof lifecycleState.$inferSelect;
+
+// =========================
+// Enrichment Queue (US-003)
+// =========================
+export const enrichmentQueue = pgTable("enrichment_queue", {
+  id: serial("id").primaryKey(),
+  workspaceId: integer("workspace_id"),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  jobType: text("job_type").notNull().default("embedding_refresh"),
+  status: text("status").notNull().default("pending"),
+  priority: integer("priority").default(5),
+  triggerField: text("trigger_field"),
+  triggerValue: text("trigger_value"),
+  processedAt: timestamp("processed_at"),
+  errorMessage: text("error_message"),
+  retryCount: integer("retry_count").default(0),
+  debouncedUntil: timestamp("debounced_until"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("enrichment-engine"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (t) => ({
+  entityIdx: index("enrichment_queue_entity_idx").on(t.entityType, t.entityId),
+  statusIdx: index("enrichment_queue_status_idx").on(t.status),
+}));
+
+export const insertEnrichmentQueueSchema = createInsertSchema(enrichmentQueue).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertEnrichmentQueue = z.infer<typeof insertEnrichmentQueueSchema>;
+export type EnrichmentQueue = typeof enrichmentQueue.$inferSelect;
+
+// =========================
+// Personalization Cache (US-003)
+// =========================
+export const personalizationCache = pgTable("personalization_cache", {
+  id: serial("id").primaryKey(),
+  workspaceId: integer("workspace_id"),
+  contactId: integer("contact_id"),
+  cacheKey: text("cache_key").notNull(),
+  cacheValue: jsonb("cache_value"),
+  embeddingsFresh: boolean("embeddings_fresh").default(true),
+  lastRefreshedAt: timestamp("last_refreshed_at").defaultNow(),
+  expiresAt: timestamp("expires_at"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("personalization-engine"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (t) => ({
+  contactIdx: index("personalization_cache_contact_id_idx").on(t.contactId),
+  cacheKeyIdx: index("personalization_cache_key_idx").on(t.cacheKey),
+}));
+
+export const insertPersonalizationCacheSchema = createInsertSchema(personalizationCache).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertPersonalizationCache = z.infer<typeof insertPersonalizationCacheSchema>;
+export type PersonalizationCache = typeof personalizationCache.$inferSelect;
+
+// =========================
+// Validation Results (US-004)
+// =========================
+export const validationResults = pgTable("validation_results", {
+  id: serial("id").primaryKey(),
+  workspaceId: integer("workspace_id"),
+  contactId: integer("contact_id"),
+  email: text("email").notNull(),
+  validationStatus: text("validation_status").notNull().default("unknown"),
+  isDisposable: boolean("is_disposable").default(false),
+  isRoleBased: boolean("is_role_based").default(false),
+  isCatchAll: boolean("is_catch_all").default(false),
+  mxFound: boolean("mx_found"),
+  smtpValid: boolean("smtp_valid"),
+  validationProvider: text("validation_provider"),
+  rawResponse: jsonb("raw_response"),
+  validatedAt: timestamp("validated_at").defaultNow(),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("email-validation"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (t) => ({
+  contactIdx: index("validation_results_contact_id_idx").on(t.contactId),
+  emailIdx: index("validation_results_email_idx").on(t.email),
+  statusIdx: index("validation_results_status_idx").on(t.validationStatus),
+}));
+
+export const insertValidationResultsSchema = createInsertSchema(validationResults).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertValidationResults = z.infer<typeof insertValidationResultsSchema>;
+export type ValidationResults = typeof validationResults.$inferSelect;
+
+// =========================
+// Suppression Lists (US-004 / US-005)
+// =========================
+export const suppressionLists = pgTable("suppression_lists", {
+  id: serial("id").primaryKey(),
+  workspaceId: integer("workspace_id"),
+  email: text("email").notNull(),
+  reason: text("reason").notNull(),
+  reasonDetail: text("reason_detail"),
+  contactId: integer("contact_id"),
+  source: text("source").default("manual"),
+  suppressedAt: timestamp("suppressed_at").defaultNow(),
+  suppressedBy: text("suppressed_by"),
+  removedAt: timestamp("removed_at"),
+  removedBy: text("removed_by"),
+  isActive: boolean("is_active").default(true),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("suppression-engine"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (t) => ({
+  emailIdx: index("suppression_lists_email_idx").on(t.email),
+  activeIdx: index("suppression_lists_active_idx").on(t.isActive),
+}));
+
+export const insertSuppressionListsSchema = createInsertSchema(suppressionLists).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertSuppressionLists = z.infer<typeof insertSuppressionListsSchema>;
+export type SuppressionLists = typeof suppressionLists.$inferSelect;
+
+// =========================
+// Bounce History (US-005)
+// =========================
+export const bounceHistory = pgTable("bounce_history", {
+  id: serial("id").primaryKey(),
+  workspaceId: integer("workspace_id"),
+  contactId: integer("contact_id"),
+  email: text("email").notNull(),
+  bounceType: text("bounce_type").notNull(),
+  bounceCategory: text("bounce_category"),
+  errorCode: text("error_code"),
+  errorMessage: text("error_message"),
+  provider: text("provider"),
+  messageId: text("message_id"),
+  campaignId: integer("campaign_id"),
+  bouncedAt: timestamp("bounced_at").defaultNow(),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("email-delivery"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (t) => ({
+  contactIdx: index("bounce_history_contact_id_idx").on(t.contactId),
+  emailIdx: index("bounce_history_email_idx").on(t.email),
+  typeIdx: index("bounce_history_type_idx").on(t.bounceType),
+}));
+
+export const insertBounceHistorySchema = createInsertSchema(bounceHistory).omit({ id: true, createdAt: true });
+export type InsertBounceHistory = z.infer<typeof insertBounceHistorySchema>;
+export type BounceHistory = typeof bounceHistory.$inferSelect;
+
+// =========================
+// Workflow Execution Logs (shared across US-001..005)
+// =========================
+export const workflowExecutionLogs = pgTable("workflow_execution_logs", {
+  id: serial("id").primaryKey(),
+  workspaceId: integer("workspace_id"),
+  workflowId: integer("workflow_id"),
+  workflowName: text("workflow_name").notNull(),
+  triggerType: text("trigger_type").notNull().default("manual"),
+  triggerEntityType: text("trigger_entity_type"),
+  triggerEntityId: text("trigger_entity_id"),
+  status: text("status").notNull().default("started"),
+  stepsCompleted: integer("steps_completed").default(0),
+  totalSteps: integer("total_steps"),
+  inputData: jsonb("input_data"),
+  outputData: jsonb("output_data"),
+  errorMessage: text("error_message"),
+  startedAt: timestamp("started_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+  durationMs: integer("duration_ms"),
+  graphNodeIri: text("graph_node_iri"),
+  confidenceScore: real("confidence_score").default(1.0),
+  sourceSystem: text("source_system").default("workflow-engine"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (t) => ({
+  workflowIdx: index("workflow_exec_logs_workflow_id_idx").on(t.workflowId),
+  statusIdx: index("workflow_exec_logs_status_idx").on(t.status),
+  triggerIdx: index("workflow_exec_logs_trigger_idx").on(t.triggerEntityType, t.triggerEntityId),
+}));
+
+export const insertWorkflowExecutionLogSchema = createInsertSchema(workflowExecutionLogs).omit({ id: true, createdAt: true });
+export type InsertWorkflowExecutionLog = z.infer<typeof insertWorkflowExecutionLogSchema>;
+export type WorkflowExecutionLog = typeof workflowExecutionLogs.$inferSelect;

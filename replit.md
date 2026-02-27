@@ -30,7 +30,7 @@ The platform utilizes a dark-mode-first design with a consistent aesthetic based
 -   **Navigation**: A four-part "Marketing Playbook" sidebar structure: Foundation, Execution (Databases, Segmentation, Content & Messaging, Campaigns, Sales Operations, Analytics & Refinement), Intelligence (Workbench, Graph Explorer, Ontology, News Feed), and Governance.
 -   **Brand Context**: A `BrandProvider` allows switching between Onesource, Snowkap, and Procure, with active brand stored in localStorage.
 -   **Onboarding**: A 7-step guided tour with a spotlight overlay, a welcome dialog, and an onboarding checklist to guide new users.
--   **Data Layer**: PostgreSQL with a five-tier schema across 160+ tables, supporting CRM integrations, ontology, and the 14-step Intelligence Layer SOP.
+-   **Data Layer**: PostgreSQL with a five-tier schema across 170+ tables, supporting CRM integrations, ontology, and the 14-step Intelligence Layer SOP.
 -   **CRM Integration**: Full CRUD for all 60 CRM function sections (465 line items) including companies, contacts, deals, activities, pipelines, sequences, playbooks, templates, documents, products, quotes, payment links, teams, notes, filters, audience segments, customer journeys, meeting scheduler, and more. Multi-source tracking, bulk actions, and duplicate detection. Specific integrations with Apollo.io, Pipedrive, and Mailchimp.
 -   **Webhook & HTTP Node Integration**: n8n-inspired system for incoming webhooks with auth validation and field mapping, and outgoing HTTP nodes for CRM events with retry policies and variable interpolation.
 -   **RSS News Feed**: User-managed RSS feed fetching, auto-ingestion, deduplication, and AI summary enrichment via GPT-4.1.
@@ -60,16 +60,16 @@ Every endpoint, table, and feature in the CRM is enhanced through a mandatory 14
 
 ### Intelligence Infrastructure Tables
 
-- `api_endpoint_docs` — 289 registered API endpoint docs
+- `api_endpoint_docs` — 237 registered API endpoint docs
 - `io_logs` — structured I/O logging for every endpoint
 - `semantic_retrieval_logs` — logs every semantic query
-- `shacl_constraints` / `shacl_violations` — 45 constraint definitions with violation logging
-- `inference_gates` / `inference_gate_logs` — 6 LLM-safe inference gates
+- `shacl_constraints` / `shacl_violations` — 24 constraint definitions with violation logging
+- `inference_gates` / `inference_gate_logs` — 10 LLM-safe inference gates
 - `bayesian_belief_states` / `bayesian_updates` — Bayesian belief tracking
 - `belief_drift_events` — org-level drift detection
-- `raci_policies` — 108 RACI policies for 27 resource types
-- `policy_rules` / `policy_violations` — 5 automated policy rules
-- `langgraph_nodes` / `langgraph_executions` — 129 LangGraph node registrations
+- `raci_policies` — RACI policies for 34 resource types
+- `policy_rules` / `policy_violations` — 10 automated policy rules
+- `langgraph_nodes` / `langgraph_executions` — 112 LangGraph node registrations
 - `entity_embeddings` — pgvector embeddings for entity fields
 - `owl_type_mappings` — 38 OWL type mappings
 
@@ -94,6 +94,26 @@ Every endpoint, table, and feature in the CRM is enhanced through a mandatory 14
 - `association_labels`, `record_followers`
 - `subscription_preferences`, `marketing_status`
 - `import_jobs` — ETL job tracking with full audit trail
+- `email_send_log` — per-email send record with message ID, status, timestamps, provider response
+- `deliverability_metrics` — ISP metrics, bounce rates, spam complaint rates, inbox placement
+- `lifecycle_state` — contact lifecycle stage tracking with transition history and referral attribution
+- `enrichment_queue` — queued enrichment/embedding refresh jobs with priority and debounce
+- `personalization_cache` — cached personalization data (AI-generated snippets, embeddings freshness)
+- `validation_results` — per-email validation results (valid/invalid/catchall/disposable/unknown)
+- `suppression_lists` — global and per-workspace suppression entries with reason codes
+- `bounce_history` — per-contact bounce event tracking with type, provider, timestamps
+- `workflow_execution_logs` — execution trace for all workflow/automation runs
+
+### Email Deliverability & Data Hygiene (User Stories US-001 through US-005)
+
+A comprehensive email operations layer covering deliverability tracking, validation, bounce management, referral attribution, and embedding freshness:
+-   **Email Send Log**: Every sent email tracked with message ID; webhook ingestion matches delivery events to send records; status progression (sent → delivered → opened → clicked → bounced → complained)
+-   **Email Validation**: Auto-triggered on contact creation; disposable email domains auto-suppressed; invalid emails blocked from campaign enrollment
+-   **Bounce History**: Per-contact bounce tracking; auto-suppression after 2+ hard bounces; bounce pattern analysis by domain/provider/time
+-   **Suppression Lists**: Centralized suppression with reason codes; campaign/sequence enrollment guards check suppression before enrolling
+-   **Referral Attribution**: Contacts track referral source/type/partner; lifecycle state transitions with dwell time; referral analytics (revenue, conversion rate, stage distribution)
+-   **Embedding Refresh Queue**: Contact field changes auto-queue embedding refresh (debounced at 5 minutes); personalization cache invalidation on update
+-   **Frontend Pages**: Email Send Log (`/crm/email-log`), Suppression Lists (`/crm/suppression`), Enrichment Queue (`/crm/enrichment-queue`)
 
 ### CSV ETL Pipeline
 

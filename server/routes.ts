@@ -99,6 +99,14 @@ import {
   insertSnippetSchema,
   insertMeetingSchedulerLinkSchema,
   insertMeetingBookingSchema,
+  insertLifecycleStateSchema,
+  insertEmailSendLogSchema,
+  insertDeliverabilityMetricsSchema,
+  insertEnrichmentQueueSchema,
+  insertPersonalizationCacheSchema,
+  insertBounceHistorySchema,
+  insertSuppressionListsSchema,
+  insertValidationResultsSchema,
   type OwlType,
   owlTypeSchema,
   DOMAIN_GROUPS,
@@ -122,7 +130,7 @@ import { registerOwlTypeMapping } from "./intelligence/owl-mapper";
 import { registerNode } from "./intelligence/langgraph";
 import { registerConstraint } from "./intelligence/shacl";
 import { applyIntelligenceLayer } from "./intelligence/index";
-import { semanticSearch, logRetrieval } from "./intelligence/embeddings";
+import { semanticSearch, logRetrieval, embedEntity } from "./intelligence/embeddings";
 import { db } from "./db";
 import { eq, and, gte } from "drizzle-orm";
 import {
@@ -576,6 +584,25 @@ async function seedIntelligenceLayer() {
       { method: "GET", path: "/api/recents", summary: "Recent items", description: "Returns recently changed items across all entity types since a given timestamp" },
       { method: "GET", path: "/api/ping", summary: "Health check", description: "Returns server health status" },
       { method: "POST", path: "/api/batch", summary: "Batch operations", description: "Processes an array of batch CRUD operations in sequence" },
+      { method: "POST", path: "/api/email-send-log", summary: "Log sent email", description: "Logs a sent email with message ID, recipient, campaign, template" },
+      { method: "GET", path: "/api/email-send-log", summary: "List email send logs", description: "Lists email send logs filterable by campaign, contact, status" },
+      { method: "GET", path: "/api/email-send-log/:messageId", summary: "Get email send log by message ID", description: "Returns a single email send log by message ID" },
+      { method: "PATCH", path: "/api/email-send-log/:messageId/status", summary: "Update email delivery status", description: "Updates delivery status (delivered, bounced, opened, clicked, complained)" },
+      { method: "POST", path: "/api/email-send-log/webhook", summary: "Ingest delivery webhook", description: "Ingests delivery webhook events and matches to message IDs" },
+      { method: "GET", path: "/api/deliverability-metrics", summary: "List deliverability metrics", description: "Returns aggregate deliverability metrics (bounce rate, open rate, complaint rate)" },
+      { method: "POST", path: "/api/deliverability-metrics", summary: "Record deliverability metrics", description: "Records or updates deliverability metrics per domain/ISP" },
+      { method: "POST", path: "/api/enrichment-queue", summary: "Queue enrichment job", description: "Queues an enrichment/embedding refresh job" },
+      { method: "GET", path: "/api/enrichment-queue", summary: "List enrichment queue", description: "Lists pending/completed enrichment jobs" },
+      { method: "PATCH", path: "/api/enrichment-queue/:id", summary: "Update enrichment job", description: "Updates enrichment job status" },
+      { method: "GET", path: "/api/enrichment-queue/stats", summary: "Enrichment queue stats", description: "Returns queue statistics (pending, processing, completed, failed)" },
+      { method: "POST", path: "/api/personalization-cache", summary: "Create personalization cache", description: "Creates or updates cached personalization data" },
+      { method: "GET", path: "/api/personalization-cache/:contactId", summary: "Get personalization cache", description: "Gets cached personalization data for a contact" },
+      { method: "DELETE", path: "/api/personalization-cache/:contactId", summary: "Invalidate personalization cache", description: "Invalidates personalization cache for a contact" },
+      { method: "POST", path: "/api/bounce-history", summary: "Record bounce event", description: "Records a bounce event (type: hard/soft, provider, error code) with auto-suppression at threshold" },
+      { method: "GET", path: "/api/bounce-history", summary: "List bounce events", description: "Lists bounce events filterable by contact, type, date range" },
+      { method: "GET", path: "/api/bounce-history/:contactId", summary: "Contact bounce history", description: "Returns bounce history for a specific contact" },
+      { method: "GET", path: "/api/bounce-history/:contactId/count", summary: "Count bounces", description: "Counts bounces by type for a contact" },
+      { method: "GET", path: "/api/bounce-history/patterns", summary: "Bounce patterns", description: "Returns aggregate bounce patterns by domain, provider, and time" },
     ];
 
     const OWL_TYPE_MAPPINGS = [
@@ -610,6 +637,13 @@ async function seedIntelligenceLayer() {
       { entityTable: "snippets", owlType: "Snippet", predicateOnCreate: "usedSnippet", predicateOnUpdate: "updatedSnippet", predicateOnDelete: "deletedSnippet" },
       { entityTable: "meeting_scheduler_links", owlType: "MeetingScheduler", predicateOnCreate: "createdSchedulerLink", predicateOnUpdate: "updatedSchedulerLink", predicateOnDelete: "deletedSchedulerLink" },
       { entityTable: "meeting_bookings", owlType: "MeetingBooking", predicateOnCreate: "bookedMeeting", predicateOnUpdate: "updatedBooking", predicateOnDelete: "cancelledBooking" },
+      { entityTable: "lifecycle_state", owlType: "LifecycleTransition", predicateOnCreate: "transitionedLifecycle", predicateOnUpdate: "updatedLifecycleState", predicateOnDelete: "deletedLifecycleState" },
+      { entityTable: "email_send_log", owlType: "EmailSendRecord", predicateOnCreate: "sentEmail", predicateOnUpdate: "updatedEmailStatus", predicateOnDelete: "deletedEmailRecord" },
+      { entityTable: "deliverability_metrics", owlType: "DeliverabilityMetric", predicateOnCreate: "recordedDeliverability", predicateOnUpdate: "updatedDeliverability", predicateOnDelete: "deletedDeliverability" },
+      { entityTable: "enrichment_queue", owlType: "EnrichmentJob", predicateOnCreate: "queuedEnrichment", predicateOnUpdate: "updatedEnrichmentJob", predicateOnDelete: "deletedEnrichmentJob" },
+      { entityTable: "personalization_cache", owlType: "PersonalizationCache", predicateOnCreate: "cachedPersonalization", predicateOnUpdate: "updatedPersonalizationCache", predicateOnDelete: "invalidatedCache" },
+      { entityTable: "bounce_history", owlType: "BounceEvent", predicateOnCreate: "recordedBounce", predicateOnUpdate: "updatedBounce", predicateOnDelete: "deletedBounce" },
+      { entityTable: "suppression_lists", owlType: "SuppressionEntry", predicateOnCreate: "suppressedEmail", predicateOnUpdate: "updatedSuppression", predicateOnDelete: "removedSuppression" },
     ];
 
     const LANGGRAPH_NODES = [
@@ -707,6 +741,24 @@ async function seedIntelligenceLayer() {
       { nodeName: "global_search_field", nodeType: "query", entityType: "*", description: "Searches by specific field across entities" },
       { nodeName: "get_recents", nodeType: "query", entityType: "*", description: "Returns recently changed items" },
       { nodeName: "batch_operations", nodeType: "crud", entityType: "*", description: "Processes batch CRUD operations" },
+      { nodeName: "create_lifecycle_state", nodeType: "lifecycle", entityType: "lifecycle_state", description: "Creates a lifecycle state transition" },
+      { nodeName: "list_lifecycle_transitions", nodeType: "read", entityType: "lifecycle_state", description: "Lists lifecycle transitions" },
+      { nodeName: "referral_attribution", nodeType: "analytics", entityType: "lifecycle_state", description: "Computes referral attribution analytics" },
+      { nodeName: "create_email_send_log", nodeType: "crud", entityType: "email_send_log", description: "Logs a sent email with message ID" },
+      { nodeName: "update_email_send_status", nodeType: "lifecycle", entityType: "email_send_log", description: "Updates email delivery status" },
+      { nodeName: "ingest_email_webhook", nodeType: "lifecycle", entityType: "email_send_log", description: "Ingests delivery webhook events" },
+      { nodeName: "create_deliverability_metrics", nodeType: "crud", entityType: "deliverability_metrics", description: "Records deliverability metrics" },
+      { nodeName: "update_deliverability_metrics", nodeType: "crud", entityType: "deliverability_metrics", description: "Updates deliverability metrics" },
+      { nodeName: "queue_enrichment", nodeType: "crud", entityType: "enrichment_queue", description: "Queues an enrichment/embedding refresh job" },
+      { nodeName: "update_enrichment_job", nodeType: "lifecycle", entityType: "enrichment_queue", description: "Updates enrichment job status" },
+      { nodeName: "get_enrichment_stats", nodeType: "analytics", entityType: "enrichment_queue", description: "Gets enrichment queue statistics" },
+      { nodeName: "create_personalization_cache", nodeType: "crud", entityType: "personalization_cache", description: "Creates personalization cache entry" },
+      { nodeName: "invalidate_personalization_cache", nodeType: "lifecycle", entityType: "personalization_cache", description: "Invalidates personalization cache" },
+      { nodeName: "auto_queue_embedding_refresh", nodeType: "intelligence", entityType: "enrichment_queue", description: "Auto-queues embedding refresh on contact field change" },
+      { nodeName: "record_bounce", nodeType: "crud", entityType: "bounce_history", description: "Records a bounce event for a contact" },
+      { nodeName: "count_bounces", nodeType: "analytics", entityType: "bounce_history", description: "Counts bounces by type for a contact" },
+      { nodeName: "analyze_bounce_patterns", nodeType: "analytics", entityType: "bounce_history", description: "Analyzes bounce patterns by domain, provider, time" },
+      { nodeName: "auto_suppress_bounce", nodeType: "intelligence", entityType: "suppression_lists", description: "Auto-suppresses email after hard bounce threshold" },
     ];
 
     const RESOURCE_TYPES = [
@@ -718,6 +770,10 @@ async function seedIntelligenceLayer() {
       "activity_types", "notes",
       "email_accounts", "calendar_connections", "snippets",
       "meeting_scheduler_links", "meeting_bookings",
+      "lifecycle_state",
+      "email_send_log", "deliverability_metrics",
+      "enrichment_queue", "personalization_cache",
+      "bounce_history", "suppression_lists",
     ];
     const ACTIONS = ["create", "read", "update", "delete"];
 
@@ -748,6 +804,15 @@ async function seedIntelligenceLayer() {
       { targetTable: "quotes", targetColumn: "title", constraintType: "required", constraintValue: {}, severity: "error", message: "Quote title is required" },
       { targetTable: "contacts", targetColumn: "leadScore", constraintType: "min", constraintValue: { min: 0 }, severity: "warning", message: "Lead score should be non-negative" },
       { targetTable: "contacts", targetColumn: "leadScore", constraintType: "max", constraintValue: { max: 100 }, severity: "warning", message: "Lead score should not exceed 100" },
+      { targetTable: "enrichment_queue", targetColumn: "entityType", constraintType: "required", constraintValue: {}, severity: "error", message: "Enrichment queue entity type is required" },
+      { targetTable: "enrichment_queue", targetColumn: "entityId", constraintType: "required", constraintValue: {}, severity: "error", message: "Enrichment queue entity ID is required" },
+      { targetTable: "enrichment_queue", targetColumn: "status", constraintType: "enum", constraintValue: { values: ["pending", "processing", "completed", "failed", "cancelled"] }, severity: "error", message: "Invalid enrichment queue status" },
+      { targetTable: "personalization_cache", targetColumn: "cacheKey", constraintType: "required", constraintValue: {}, severity: "error", message: "Personalization cache key is required" },
+      { targetTable: "bounce_history", targetColumn: "email", constraintType: "required", constraintValue: {}, severity: "error", message: "Bounce history email is required" },
+      { targetTable: "bounce_history", targetColumn: "bounceType", constraintType: "enum", constraintValue: { values: ["hard", "soft"] }, severity: "error", message: "Bounce type must be hard or soft" },
+      { targetTable: "bounce_history", targetColumn: "contactId", constraintType: "required", constraintValue: {}, severity: "warning", message: "Bounce history should have a contactId" },
+      { targetTable: "suppression_lists", targetColumn: "email", constraintType: "required", constraintValue: {}, severity: "error", message: "Suppression email is required" },
+      { targetTable: "suppression_lists", targetColumn: "reason", constraintType: "required", constraintValue: {}, severity: "error", message: "Suppression reason is required" },
     ];
 
     const DEFAULT_INFERENCE_GATES = [
@@ -757,6 +822,10 @@ async function seedIntelligenceLayer() {
       { gateName: "lead_qualification", entityType: "contacts", confidenceThreshold: 0.7, maxTokens: 1000, requiresHumanReview: false, enabled: true },
       { gateName: "campaign_optimization", entityType: "campaigns", confidenceThreshold: 0.65, maxTokens: 2000, requiresHumanReview: false, enabled: true },
       { gateName: "statement_inference", entityType: "statements", confidenceThreshold: 0.8, maxTokens: 1500, requiresHumanReview: true, enabled: true },
+      { gateName: "enrichment_queue_processing", entityType: "enrichment_queue", confidenceThreshold: 0.5, maxTokens: 1500, requiresHumanReview: false, enabled: true },
+      { gateName: "personalization_cache_refresh", entityType: "personalization_cache", confidenceThreshold: 0.5, maxTokens: 1000, requiresHumanReview: false, enabled: true },
+      { gateName: "bounce_suppression_check", entityType: "bounce_history", confidenceThreshold: 0.5, maxTokens: 1000, requiresHumanReview: false, enabled: true },
+      { gateName: "suppression_management", entityType: "suppression_lists", confidenceThreshold: 0.5, maxTokens: 1000, requiresHumanReview: false, enabled: true },
     ];
 
     const DEFAULT_POLICY_RULES = [
@@ -765,6 +834,11 @@ async function seedIntelligenceLayer() {
       { name: "deal_title_required", resourceType: "deals", condition: { field: "title", operator: "required" }, action: "create", severity: "error", enabled: true },
       { name: "company_name_required", resourceType: "companies", condition: { field: "name", operator: "required" }, action: "create", severity: "error", enabled: true },
       { name: "campaign_name_required", resourceType: "campaigns", condition: { field: "name", operator: "required" }, action: "create", severity: "error", enabled: true },
+      { name: "bounce_type_required", resourceType: "bounce_history", condition: { field: "bounceType", operator: "required" }, action: "create", severity: "error", enabled: true },
+      { name: "bounce_email_required", resourceType: "bounce_history", condition: { field: "email", operator: "required" }, action: "create", severity: "error", enabled: true },
+      { name: "bounce_auto_suppress", resourceType: "bounce_history", condition: { field: "bounceType", operator: "eq", value: "hard" }, action: "create", severity: "warning", enabled: true },
+      { name: "suppression_email_required", resourceType: "suppression_lists", condition: { field: "email", operator: "required" }, action: "create", severity: "error", enabled: true },
+      { name: "suppression_reason_required", resourceType: "suppression_lists", condition: { field: "reason", operator: "required" }, action: "create", severity: "error", enabled: true },
     ];
 
     await Promise.all(ENDPOINT_REGISTRY.map(ep => registerEndpoint(ep).catch(() => {})));
@@ -1581,6 +1655,22 @@ INSTRUCTIONS:
     res.json(rows);
   });
 
+  app.get("/api/contacts/referrals", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const allContacts = await storage.listContacts(undefined, workspaceId);
+    const referralContacts = allContacts.filter((c: any) => {
+      return c.leadSourceChannel === "referral" ||
+        c.data?.referralSource ||
+        c.data?.referralType ||
+        c.data?.referralPartner;
+    });
+    await applyIntelligenceLayer({
+      entityType: "contacts", entityId: "referral-list", action: "read",
+      data: {}, workspaceId, skipSteps: [2, 6, 7, 10, 14],
+    });
+    res.json(referralContacts);
+  });
+
   app.get("/api/contacts/:id", async (req, res) => {
     const id = Number(req.params.id);
     const row = await storage.getContact(id);
@@ -1617,6 +1707,48 @@ INSTRUCTIONS:
           }
         }
       } catch { /* ignore */ }
+      if (input.email) {
+        try {
+          const emailDomain = input.email.split("@")[1]?.toLowerCase() ?? "";
+          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+          const isValidFormat = emailRegex.test(input.email);
+          const KNOWN_DISPOSABLE = new Set([
+            "mailinator.com", "guerrillamail.com", "tempmail.com", "throwaway.email",
+            "yopmail.com", "sharklasers.com", "guerrillamailblock.com", "grr.la",
+            "dispostable.com", "trashmail.com", "maildrop.cc", "mailnesia.com",
+            "tempr.email", "discard.email", "fakeinbox.com", "10minutemail.com",
+            "getnada.com", "mohmal.com", "emailondeck.com", "temp-mail.org",
+          ]);
+          const isDisposable = KNOWN_DISPOSABLE.has(emailDomain);
+          let validationStatus = "unknown";
+          if (!isValidFormat) validationStatus = "invalid";
+          else if (isDisposable) validationStatus = "disposable";
+          else validationStatus = "valid";
+          await storage.createValidationResult({
+            workspaceId, contactId: contact.id, email: input.email,
+            validationStatus, isDisposable, mxFound: isValidFormat,
+            validationProvider: "built-in", sourceSystem: "email-validation",
+          });
+          await applyIntelligenceLayer({
+            entityType: "validation_results", entityId: String(contact.id), action: "create",
+            data: { email: input.email, validationStatus, isDisposable },
+            workspaceId, sourceSystem: "email-validation", domainModule: "pw-crm",
+            skipSteps: [5, 6, 7],
+          }).catch(() => {});
+          if (validationStatus === "disposable" || validationStatus === "invalid") {
+            const existing = await storage.getSuppressionByEmail(input.email, workspaceId);
+            if (!existing) {
+              await storage.createSuppressionEntry({
+                workspaceId, email: input.email,
+                reason: validationStatus === "disposable" ? "disposable_email" : "invalid_email",
+                reasonDetail: `Auto-suppressed: ${validationStatus} email detected on contact creation`,
+                contactId: contact.id, source: "email-validation", suppressedBy: "system",
+                sourceSystem: "email-validation",
+              });
+            }
+          }
+        } catch { /* validation is non-blocking */ }
+      }
       dispatchCrmEvent("contacts", "created", contact).catch(() => {});
       res.status(201).json(contact);
     } catch (err) {
@@ -1629,9 +1761,59 @@ INSTRUCTIONS:
     const id = Number(req.params.id);
     const existing = await storage.getContact(id);
     if (!existing) return res.status(404).json({ message: "Contact not found" });
-    const updated = await storage.updateContact(id, req.body);
-    await applyIntelligenceLayer({ entityType: "contacts", entityId: String(id), action: "update", data: req.body, workspaceId: existing.workspaceId, sourceSystem: "manual", domainModule: "pw-crm" });
+
+    const body = req.body;
+    if (body.referralSource || body.referralType || body.referralPartner) {
+      const existingData = (existing.data || {}) as Record<string, unknown>;
+      body.data = {
+        ...existingData,
+        ...(body.data || {}),
+        ...(body.referralSource ? { referralSource: body.referralSource } : {}),
+        ...(body.referralType ? { referralType: body.referralType } : {}),
+        ...(body.referralPartner ? { referralPartner: body.referralPartner } : {}),
+      };
+      if (!body.leadSourceChannel && body.referralSource) {
+        body.leadSourceChannel = "referral";
+      }
+    }
+
+    const updated = await storage.updateContact(id, body);
+    await applyIntelligenceLayer({ entityType: "contacts", entityId: String(id), action: "update", data: body, workspaceId: existing.workspaceId, sourceSystem: "manual", domainModule: "pw-crm" });
     dispatchCrmEvent("contacts", "updated", updated).catch(() => {});
+
+    const EMBEDDING_TRIGGER_FIELDS = ["designation", "department", "companyId", "personaType", "name", "firstName", "lastName", "buyerRole"];
+    const changedTriggerFields = EMBEDDING_TRIGGER_FIELDS.filter(f => body[f] !== undefined && body[f] !== (existing as any)[f]);
+    if (changedTriggerFields.length > 0) {
+      try {
+        const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
+        const pendingJobs = await storage.listEnrichmentQueue(existing.workspaceId, "pending");
+        const recentPending = pendingJobs.find((j: any) =>
+          j.entityType === "contacts" && j.entityId === String(id) &&
+          j.createdAt && new Date(j.createdAt) > fiveMinutesAgo
+        );
+        if (!recentPending) {
+          await storage.createEnrichmentQueueJob({
+            workspaceId: existing.workspaceId,
+            entityType: "contacts",
+            entityId: String(id),
+            jobType: "embedding_refresh",
+            status: "pending",
+            priority: 5,
+            triggerField: changedTriggerFields.join(","),
+            triggerValue: changedTriggerFields.map(f => String(body[f] ?? "")).join(","),
+            sourceSystem: "contact-update-hook",
+          });
+          await applyIntelligenceLayer({
+            entityType: "enrichment_queue", entityId: String(id), action: "create",
+            data: { entityType: "contacts", entityId: String(id), triggerFields: changedTriggerFields },
+            workspaceId: existing.workspaceId, sourceSystem: "contact-update-hook", domainModule: "pw-enrichment",
+            skipSteps: [5, 6, 7],
+          }).catch(() => {});
+          await storage.invalidatePersonalizationCache(id).catch(() => {});
+        }
+      } catch {}
+    }
+
     res.json(updated);
   });
 
@@ -3793,6 +3975,20 @@ INSTRUCTIONS:
   app.post("/api/campaigns/:campaignId/recipients", async (req, res) => {
     try {
       const input = insertCampaignRecipientSchema.parse({ ...req.body, campaignId: Number(req.params.campaignId) });
+      if (input.contactId) {
+        const contact = await storage.getContact(input.contactId);
+        if (contact?.email) {
+          const workspaceId = await getActiveWorkspaceId(req);
+          const suppressed = await storage.getSuppressionByEmail(contact.email, workspaceId);
+          if (suppressed) {
+            return res.status(403).json({ message: `Contact email is suppressed (reason: ${suppressed.reason}). Cannot enroll in campaign.`, suppressed: true });
+          }
+          const validation = await storage.getValidationResultByContact(input.contactId);
+          if (validation && (validation.validationStatus === "invalid" || validation.validationStatus === "disposable")) {
+            return res.status(403).json({ message: `Contact email validation status is '${validation.validationStatus}'. Cannot enroll in campaign.`, validationStatus: validation.validationStatus });
+          }
+        }
+      }
       res.status(201).json(await storage.createCampaignRecipient(input));
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
@@ -5791,14 +5987,23 @@ INSTRUCTIONS:
     const { contactIds } = req.body;
     if (!Array.isArray(contactIds)) return res.status(400).json({ message: "contactIds array required" });
     const campaignId = Number(req.params.id);
+    const workspaceId = await getActiveWorkspaceId(req);
     let enrolled = 0;
+    let blocked = 0;
     for (const contactId of contactIds) {
       try {
+        const contact = await storage.getContact(contactId);
+        if (contact?.email) {
+          const suppressed = await storage.getSuppressionByEmail(contact.email, workspaceId);
+          if (suppressed) { blocked++; continue; }
+          const validation = await storage.getValidationResultByContact(contactId);
+          if (validation && (validation.validationStatus === "invalid" || validation.validationStatus === "disposable")) { blocked++; continue; }
+        }
         await storage.createCampaignRecipient({ campaignId, contactId, status: "enrolled" });
         enrolled++;
       } catch (e) {}
     }
-    res.json({ enrolled });
+    res.json({ enrolled, blocked });
   });
 
   app.get("/api/campaigns/:id/analytics", async (req, res) => {
@@ -8613,6 +8818,17 @@ INSTRUCTIONS:
       if (!seq) return res.status(404).json({ message: "Sequence not found" });
       const { contactId } = req.body;
       if (!contactId) return res.status(400).json({ message: "contactId is required" });
+      const contact = await storage.getContact(contactId);
+      if (contact?.email) {
+        const suppressed = await storage.getSuppressionByEmail(contact.email, seq.workspaceId);
+        if (suppressed) {
+          return res.status(403).json({ message: `Contact email is suppressed (reason: ${suppressed.reason}). Cannot enroll in sequence.`, suppressed: true });
+        }
+        const validation = await storage.getValidationResultByContact(contactId);
+        if (validation && (validation.validationStatus === "invalid" || validation.validationStatus === "disposable")) {
+          return res.status(403).json({ message: `Contact email validation status is '${validation.validationStatus}'. Cannot enroll in sequence.`, validationStatus: validation.validationStatus });
+        }
+      }
       const iri = `urn:pw:SequenceEnrollment:${crypto.randomBytes(8).toString("hex")}`;
       const enrollment = await storage.createSequenceEnrollment({
         sequenceId, contactId, status: "active",
@@ -12298,6 +12514,800 @@ INSTRUCTIONS:
     const job = await storage.getImportJob(Number(req.params.id));
     if (!job) return res.status(404).json({ message: "Import job not found" });
     res.json(job);
+  });
+
+  app.post("/api/bounce-history", async (req, res) => {
+    try {
+      const workspaceId = await getActiveWorkspaceId(req);
+      const parsed = insertBounceHistorySchema.parse({ ...req.body, workspaceId });
+      const record = await storage.createBounceHistory(parsed);
+
+      await applyIntelligenceLayer({
+        entityType: "bounce_history", entityId: String(record.id), action: "create",
+        data: { ...parsed }, workspaceId, sourceSystem: "email-delivery", domainModule: "pw-email",
+        skipSteps: [5, 6, 7],
+      }).catch(() => {});
+
+      if (parsed.contactId && parsed.bounceType === "hard") {
+        const hardCount = await storage.countBouncesByContact(parsed.contactId, "hard", workspaceId);
+        if (hardCount >= 2) {
+          const existing = await storage.getSuppressionByEmail(parsed.email, workspaceId);
+          if (!existing) {
+            await storage.createSuppressionEntry({
+              workspaceId,
+              email: parsed.email,
+              reason: "hard_bounce_threshold",
+              reasonDetail: `Auto-suppressed after ${hardCount} hard bounces`,
+              contactId: parsed.contactId,
+              source: "bounce-engine",
+              suppressedBy: "system",
+              sourceSystem: "bounce-engine",
+            });
+
+            await applyIntelligenceLayer({
+              entityType: "suppression_lists", entityId: parsed.email, action: "create",
+              data: { email: parsed.email, reason: "hard_bounce_threshold", contactId: parsed.contactId },
+              workspaceId, sourceSystem: "bounce-engine", domainModule: "pw-email",
+              skipSteps: [5, 6, 7],
+            }).catch(() => {});
+          }
+        }
+      }
+
+      res.status(201).json(record);
+    } catch (e: any) {
+      if (e instanceof z.ZodError) return res.status(400).json(zodErrorTo400(e));
+      res.status(500).json({ message: e.message });
+    }
+  });
+
+  app.get("/api/bounce-history", async (req, res) => {
+    try {
+      const workspaceId = await getActiveWorkspaceId(req);
+      const contactId = req.query.contactId ? Number(req.query.contactId) : undefined;
+      const bounceType = req.query.type as string | undefined;
+
+      if (contactId) {
+        let results = await storage.listBounceHistoryByContact(contactId);
+        if (bounceType) {
+          results = results.filter((r: any) => r.bounceType === bounceType);
+        }
+        return res.json(results);
+      }
+
+      const results = await storage.listBounceHistory(workspaceId);
+      if (bounceType) {
+        return res.json(results.filter((r: any) => r.bounceType === bounceType));
+      }
+      res.json(results);
+    } catch (e: any) {
+      res.status(500).json({ message: e.message });
+    }
+  });
+
+  app.get("/api/bounce-history/patterns", async (req, res) => {
+    try {
+      const workspaceId = await getActiveWorkspaceId(req);
+      const all = await storage.listBounceHistory(workspaceId);
+
+      const byDomain: Record<string, { hard: number; soft: number; total: number }> = {};
+      const byProvider: Record<string, { hard: number; soft: number; total: number }> = {};
+      const byMonth: Record<string, { hard: number; soft: number; total: number }> = {};
+
+      for (const b of all) {
+        const domain = b.email.split("@")[1] || "unknown";
+        if (!byDomain[domain]) byDomain[domain] = { hard: 0, soft: 0, total: 0 };
+        byDomain[domain].total++;
+        if (b.bounceType === "hard") byDomain[domain].hard++;
+        else byDomain[domain].soft++;
+
+        const provider = b.provider || "unknown";
+        if (!byProvider[provider]) byProvider[provider] = { hard: 0, soft: 0, total: 0 };
+        byProvider[provider].total++;
+        if (b.bounceType === "hard") byProvider[provider].hard++;
+        else byProvider[provider].soft++;
+
+        const month = b.bouncedAt ? new Date(b.bouncedAt).toISOString().slice(0, 7) : "unknown";
+        if (!byMonth[month]) byMonth[month] = { hard: 0, soft: 0, total: 0 };
+        byMonth[month].total++;
+        if (b.bounceType === "hard") byMonth[month].hard++;
+        else byMonth[month].soft++;
+      }
+
+      res.json({
+        totalBounces: all.length,
+        hardBounces: all.filter(b => b.bounceType === "hard").length,
+        softBounces: all.filter(b => b.bounceType === "soft").length,
+        byDomain,
+        byProvider,
+        byMonth,
+      });
+    } catch (e: any) {
+      res.status(500).json({ message: e.message });
+    }
+  });
+
+  app.get("/api/bounce-history/:contactId/count", async (req, res) => {
+    try {
+      const workspaceId = await getActiveWorkspaceId(req);
+      const contactId = Number(req.params.contactId);
+      if (isNaN(contactId)) return res.status(400).json({ message: "Invalid contactId" });
+      const bounceType = req.query.type as string | undefined;
+      const hard = await storage.countBouncesByContact(contactId, "hard", workspaceId);
+      const soft = await storage.countBouncesByContact(contactId, "soft", workspaceId);
+      const total = hard + soft;
+
+      if (bounceType) {
+        const count = bounceType === "hard" ? hard : soft;
+        return res.json({ contactId, bounceType, count });
+      }
+
+      res.json({ contactId, hard, soft, total });
+    } catch (e: any) {
+      res.status(500).json({ message: e.message });
+    }
+  });
+
+  app.get("/api/bounce-history/:contactId", async (req, res) => {
+    try {
+      const workspaceId = await getActiveWorkspaceId(req);
+      const contactId = Number(req.params.contactId);
+      if (isNaN(contactId)) return res.status(400).json({ message: "Invalid contactId" });
+      const results = await storage.listBounceHistoryByContact(contactId, workspaceId);
+      res.json(results);
+    } catch (e: any) {
+      res.status(500).json({ message: e.message });
+    }
+  });
+
+  // =============================================
+  // US-002: Referral Source Tracking & Lifecycle State
+  // =============================================
+
+  app.post("/api/lifecycle-state", async (req, res) => {
+    try {
+      const input = insertLifecycleStateSchema.parse(req.body);
+      const workspaceId = await getActiveWorkspaceId(req);
+
+      let dwellTimeDays: number | undefined;
+      if (input.contactId) {
+        const history = await storage.listLifecycleStatesByContact(input.contactId);
+        if (history.length > 0) {
+          const lastTransition = history[0];
+          if (lastTransition.transitionedAt) {
+            const diff = Date.now() - new Date(lastTransition.transitionedAt).getTime();
+            dwellTimeDays = Math.floor(diff / (1000 * 60 * 60 * 24));
+          }
+        }
+      }
+
+      const record = await storage.createLifecycleState({
+        ...input,
+        workspaceId: input.workspaceId ?? workspaceId,
+        dwellTimeDays: dwellTimeDays ?? input.dwellTimeDays,
+      });
+
+      await applyIntelligenceLayer({
+        entityType: "lifecycle_state",
+        entityId: String(record.id),
+        action: "create",
+        data: record as any,
+        workspaceId: record.workspaceId,
+        sourceSystem: input.sourceSystem ?? "manual",
+        domainModule: "pw-crm",
+      });
+
+      if (input.contactId && input.currentStage) {
+        await storage.updateContact(input.contactId, { lifecycleStage: input.currentStage });
+      }
+
+      if (input.channel === "referral" || input.referralSource) {
+        try {
+          const iri = stableIri("LifecycleState", `${input.contactId || input.companyId}-${input.currentStage}`);
+          await storage.createNode({
+            iri,
+            label: `Lifecycle: ${input.currentStage}`,
+            type: "LifecycleTransition",
+            description: `Stage transition to ${input.currentStage}${input.referralSource ? ` via referral from ${input.referralSource}` : ""}`,
+            domainModule: "pw-crm",
+            data: { contactId: input.contactId, stage: input.currentStage, referralSource: input.referralSource, referralType: input.referralType },
+          });
+
+          if (input.contactId) {
+            const contact = await storage.getContact(input.contactId);
+            if (contact?.graphNodeIri) {
+              try {
+                await storage.createEdge({
+                  fromNodeIri: contact.graphNodeIri,
+                  predicate: "hasLifecycleTransition",
+                  toNodeIri: iri,
+                  confidence: 100,
+                  evidence: "Lifecycle state transition",
+                });
+              } catch {}
+            }
+          }
+        } catch {}
+      }
+
+      dispatchCrmEvent("lifecycle_state", "created", record).catch(() => {});
+      res.status(201).json(record);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  app.get("/api/lifecycle-state/transitions", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const rows = await storage.listLifecycleStates(workspaceId);
+    await applyIntelligenceLayer({
+      entityType: "lifecycle_state", entityId: "transitions-list", action: "read",
+      data: {}, workspaceId, skipSteps: [2, 6, 7, 10, 14],
+    });
+    res.json(rows);
+  });
+
+  app.get("/api/lifecycle-state/:contactId", async (req, res) => {
+    const contactId = Number(req.params.contactId);
+    const contact = await storage.getContact(contactId);
+    if (!contact) return res.status(404).json({ message: "Contact not found" });
+    const rows = await storage.listLifecycleStatesByContact(contactId);
+    await applyIntelligenceLayer({
+      entityType: "lifecycle_state", entityId: String(contactId), action: "read",
+      data: {}, workspaceId: contact.workspaceId, skipSteps: [2, 6, 7, 10],
+    });
+    res.json(rows);
+  });
+
+  app.get("/api/analytics/referral-attribution", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+
+    const allContacts = await storage.listContacts(undefined, workspaceId);
+    const referralContacts = allContacts.filter((c: any) => {
+      return c.leadSourceChannel === "referral" ||
+        c.data?.referralSource ||
+        c.data?.referralType;
+    });
+
+    const allDeals = await storage.listDeals(undefined, workspaceId);
+
+    let referralRevenue = 0;
+    let referralDealsWon = 0;
+    let referralDealsTotal = 0;
+    const referralContactIds = new Set(referralContacts.map((c: any) => c.id));
+
+    for (const deal of allDeals) {
+      if (deal.contactId && referralContactIds.has(deal.contactId)) {
+        referralDealsTotal++;
+        if (deal.stage === "closed_won" || deal.stage === "won") {
+          referralDealsWon++;
+          referralRevenue += parseFloat(deal.value || "0");
+        }
+      }
+    }
+
+    const byType: Record<string, { count: number; revenue: number; won: number }> = {};
+    for (const c of referralContacts) {
+      const rType = (c.data as any)?.referralType || "unknown";
+      if (!byType[rType]) byType[rType] = { count: 0, revenue: 0, won: 0 };
+      byType[rType].count++;
+
+      for (const deal of allDeals) {
+        if (deal.contactId === c.id && (deal.stage === "closed_won" || deal.stage === "won")) {
+          byType[rType].revenue += parseFloat(deal.value || "0");
+          byType[rType].won++;
+        }
+      }
+    }
+
+    const lifecycleTransitions = await storage.listLifecycleStates(workspaceId);
+    const referralTransitions = lifecycleTransitions.filter((ls: any) =>
+      ls.channel === "referral" || ls.referralSource
+    );
+
+    const stageDistribution: Record<string, number> = {};
+    for (const t of referralTransitions) {
+      stageDistribution[t.currentStage] = (stageDistribution[t.currentStage] || 0) + 1;
+    }
+
+    await applyIntelligenceLayer({
+      entityType: "lifecycle_state", entityId: "referral-analytics", action: "read",
+      data: { referralContactCount: referralContacts.length, referralRevenue },
+      workspaceId, skipSteps: [2, 6, 7, 14],
+    });
+
+    res.json({
+      totalReferralContacts: referralContacts.length,
+      referralDealsTotal,
+      referralDealsWon,
+      referralRevenue,
+      conversionRate: referralDealsTotal > 0
+        ? Math.round((referralDealsWon / referralDealsTotal) * 10000) / 100
+        : 0,
+      byReferralType: byType,
+      stageDistribution,
+      referralTransitions: referralTransitions.length,
+    });
+  });
+
+  // ============================
+  // US-001: Email Send Log Routes
+  // ============================
+
+  app.post("/api/email-send-log", async (req, res) => {
+    try {
+      const workspaceId = await getActiveWorkspaceId(req);
+      const parsed = insertEmailSendLogSchema.parse({ ...req.body, workspaceId });
+
+      const existing = await storage.getEmailSendLogByMessageId(parsed.messageId);
+      if (existing) {
+        return res.status(409).json({ message: "Duplicate message ID", existingId: existing.id });
+      }
+
+      const iri = stableIri("EmailSendRecord", parsed.messageId);
+      const record = await storage.createEmailSendLog({ ...parsed, graphNodeIri: iri });
+
+      try {
+        await storage.createNode({
+          iri,
+          label: `Email: ${parsed.subject || parsed.messageId}`,
+          type: "EngagementEvent" as any,
+          description: `Email sent to ${parsed.recipientEmail} with message ID ${parsed.messageId}`,
+          domainModule: "pw-email",
+          data: { emailSendLogId: record.id, messageId: parsed.messageId, status: parsed.status || "sent" },
+          workspaceId,
+        });
+      } catch {}
+
+      await applyIntelligenceLayer({
+        entityType: "email_send_log",
+        entityId: String(record.id),
+        action: "create",
+        data: { ...parsed },
+        workspaceId,
+        sourceSystem: parsed.sourceSystem || "email-delivery",
+        domainModule: "pw-email",
+        confidenceScore: parsed.confidenceScore ?? 1.0,
+      }).catch(() => {});
+
+      res.status(201).json(record);
+    } catch (e: any) {
+      if (e instanceof z.ZodError) return res.status(400).json(zodErrorTo400(e));
+      res.status(500).json({ message: e.message });
+    }
+  });
+
+  app.get("/api/email-send-log", async (req, res) => {
+    try {
+      const workspaceId = await getActiveWorkspaceId(req);
+      const filters: { campaignId?: number; contactId?: number; status?: string; recipient?: string } = {};
+      if (req.query.campaignId) filters.campaignId = Number(req.query.campaignId);
+      if (req.query.contactId) filters.contactId = Number(req.query.contactId);
+      if (req.query.status) filters.status = req.query.status as string;
+      if (req.query.recipient) filters.recipient = req.query.recipient as string;
+      const logs = await storage.listEmailSendLogs(workspaceId, filters);
+      res.json(logs);
+    } catch (e: any) {
+      res.status(500).json({ message: e.message });
+    }
+  });
+
+  app.get("/api/email-send-log/:messageId", async (req, res) => {
+    try {
+      const workspaceId = await getActiveWorkspaceId(req);
+      const record = await storage.getEmailSendLogByMessageId(req.params.messageId, workspaceId);
+      if (!record) return res.status(404).json({ message: "Email send log not found" });
+      res.json(record);
+    } catch (e: any) {
+      res.status(500).json({ message: e.message });
+    }
+  });
+
+  app.patch("/api/email-send-log/:messageId/status", async (req, res) => {
+    try {
+      const workspaceId = await getActiveWorkspaceId(req);
+      const record = await storage.getEmailSendLogByMessageId(req.params.messageId, workspaceId);
+      if (!record) return res.status(404).json({ message: "Email send log not found" });
+
+      const { status } = req.body;
+      const validStatuses = ["sent", "delivered", "opened", "clicked", "bounced", "complained", "failed", "deferred"];
+      if (!status || !validStatuses.includes(status)) {
+        return res.status(400).json({ message: `Invalid status. Must be one of: ${validStatuses.join(", ")}` });
+      }
+
+      const updates: Record<string, any> = { status };
+      const now = new Date();
+      if (status === "delivered") updates.deliveredAt = now;
+      else if (status === "opened") updates.openedAt = now;
+      else if (status === "clicked") updates.clickedAt = now;
+      else if (status === "bounced") {
+        updates.bouncedAt = now;
+        if (req.body.bounceType) updates.bounceType = req.body.bounceType;
+        if (req.body.bounceReason) updates.bounceReason = req.body.bounceReason;
+      } else if (status === "complained") updates.complainedAt = now;
+
+      if (req.body.providerResponse) updates.providerResponse = req.body.providerResponse;
+
+      const updated = await storage.updateEmailSendLog(record.id, updates);
+
+      await applyIntelligenceLayer({
+        entityType: "email_send_log",
+        entityId: String(record.id),
+        action: "update",
+        data: { status, previousStatus: record.status, messageId: record.messageId },
+        workspaceId,
+        sourceSystem: "webhook",
+        domainModule: "pw-email",
+        confidenceScore: 0.95,
+      }).catch(() => {});
+
+      res.json(updated);
+    } catch (e: any) {
+      res.status(500).json({ message: e.message });
+    }
+  });
+
+  app.post("/api/email-send-log/webhook", async (req, res) => {
+    try {
+      const workspaceId = await getActiveWorkspaceId(req);
+      const events = Array.isArray(req.body) ? req.body : [req.body];
+      const results: { messageId: string; status: string; matched: boolean; error?: string }[] = [];
+
+      for (const event of events) {
+        const { messageId, status, bounceType, bounceReason, providerResponse } = event;
+        if (!messageId || !status) {
+          results.push({ messageId: messageId || "unknown", status: status || "unknown", matched: false, error: "Missing messageId or status" });
+          continue;
+        }
+
+        const record = await storage.getEmailSendLogByMessageId(messageId, workspaceId);
+        if (!record) {
+          results.push({ messageId, status, matched: false, error: "Message ID not found" });
+          continue;
+        }
+
+        const updates: Record<string, any> = { status };
+        const now = new Date();
+        if (status === "delivered") updates.deliveredAt = now;
+        else if (status === "opened") updates.openedAt = now;
+        else if (status === "clicked") updates.clickedAt = now;
+        else if (status === "bounced") {
+          updates.bouncedAt = now;
+          if (bounceType) updates.bounceType = bounceType;
+          if (bounceReason) updates.bounceReason = bounceReason;
+        } else if (status === "complained") updates.complainedAt = now;
+        if (providerResponse) updates.providerResponse = providerResponse;
+
+        await storage.updateEmailSendLog(record.id, updates);
+
+        await applyIntelligenceLayer({
+          entityType: "email_send_log",
+          entityId: String(record.id),
+          action: "update",
+          data: { status, previousStatus: record.status, messageId, webhookSource: true },
+          workspaceId,
+          sourceSystem: "webhook",
+          domainModule: "pw-email",
+          confidenceScore: 0.9,
+        }).catch(() => {});
+
+        results.push({ messageId, status, matched: true });
+      }
+
+      res.json({ processed: results.length, results });
+    } catch (e: any) {
+      res.status(500).json({ message: e.message });
+    }
+  });
+
+  // ============================
+  // US-001: Deliverability Metrics Routes
+  // ============================
+
+  app.get("/api/deliverability-metrics", async (req, res) => {
+    try {
+      const workspaceId = await getActiveWorkspaceId(req);
+      const metrics = await storage.listDeliverabilityMetrics(workspaceId);
+      res.json(metrics);
+    } catch (e: any) {
+      res.status(500).json({ message: e.message });
+    }
+  });
+
+  app.post("/api/deliverability-metrics", async (req, res) => {
+    try {
+      const workspaceId = await getActiveWorkspaceId(req);
+      const parsed = insertDeliverabilityMetricsSchema.parse({ ...req.body, workspaceId });
+
+      const iri = stableIri("DeliverabilityMetric", `${parsed.domain}:${parsed.period}:${new Date(parsed.periodDate || Date.now()).toISOString().slice(0, 10)}`);
+      const record = await storage.createDeliverabilityMetrics({ ...parsed, graphNodeIri: iri });
+
+      try {
+        await storage.createNode({
+          iri,
+          label: `Deliverability: ${parsed.domain} (${parsed.period})`,
+          type: "EngagementEvent" as any,
+          description: `Deliverability metrics for ${parsed.domain} - bounce rate: ${parsed.bounceRate ?? 0}%, open rate: ${parsed.openRate ?? 0}%`,
+          domainModule: "pw-email",
+          data: { deliverabilityMetricsId: record.id, domain: parsed.domain, period: parsed.period },
+          workspaceId,
+        });
+      } catch {}
+
+      await applyIntelligenceLayer({
+        entityType: "deliverability_metrics",
+        entityId: String(record.id),
+        action: "create",
+        data: { ...parsed },
+        workspaceId,
+        sourceSystem: parsed.sourceSystem || "email-delivery",
+        domainModule: "pw-email",
+        confidenceScore: parsed.confidenceScore ?? 1.0,
+      }).catch(() => {});
+
+      res.status(201).json(record);
+    } catch (e: any) {
+      if (e instanceof z.ZodError) return res.status(400).json(zodErrorTo400(e));
+      res.status(500).json({ message: e.message });
+    }
+  });
+
+  // ==================== US-003: Enrichment Queue & Personalization Cache ====================
+
+  app.get("/api/enrichment-queue/stats", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const all = await storage.listEnrichmentQueue(workspaceId);
+    const stats = {
+      pending: all.filter((j: any) => j.status === "pending").length,
+      processing: all.filter((j: any) => j.status === "processing").length,
+      completed: all.filter((j: any) => j.status === "completed").length,
+      failed: all.filter((j: any) => j.status === "failed").length,
+      total: all.length,
+    };
+    res.json(stats);
+  });
+
+  app.post("/api/enrichment-queue", async (req, res) => {
+    try {
+      const workspaceId = await getActiveWorkspaceId(req);
+      const parsed = insertEnrichmentQueueSchema.parse({ ...req.body, workspaceId });
+      const job = await storage.createEnrichmentQueueJob(parsed);
+
+      await applyIntelligenceLayer({
+        entityType: "enrichment_queue",
+        entityId: String(job.id),
+        action: "create",
+        data: { ...parsed },
+        workspaceId,
+        sourceSystem: parsed.sourceSystem || "enrichment-engine",
+        domainModule: "pw-enrichment",
+      }).catch(() => {});
+
+      res.status(201).json(job);
+    } catch (e: any) {
+      if (e instanceof z.ZodError) return res.status(400).json(zodErrorTo400(e));
+      res.status(500).json({ message: e.message });
+    }
+  });
+
+  app.get("/api/enrichment-queue", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const status = req.query.status as string | undefined;
+    const jobs = await storage.listEnrichmentQueue(workspaceId, status);
+    res.json(jobs);
+  });
+
+  app.patch("/api/enrichment-queue/:id", async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const existing = await storage.getEnrichmentQueueJob(id);
+      if (!existing) return res.status(404).json({ message: "Enrichment job not found" });
+
+      const updated = await storage.updateEnrichmentQueueJob(id, req.body);
+
+      await applyIntelligenceLayer({
+        entityType: "enrichment_queue",
+        entityId: String(id),
+        action: "update",
+        data: req.body,
+        workspaceId: existing.workspaceId,
+        sourceSystem: "enrichment-engine",
+        domainModule: "pw-enrichment",
+      }).catch(() => {});
+
+      if (req.body.status === "completed" && existing.entityType === "contacts") {
+        try {
+          const contactId = Number(existing.entityId);
+          const contact = await storage.getContact(contactId);
+          if (contact) {
+            const textFields = [
+              contact.name,
+              contact.designation,
+              contact.department,
+              contact.personaType,
+              contact.email,
+            ].filter(Boolean).join(" | ");
+
+            if (textFields.length > 10) {
+              await embedEntity({
+                entityType: "contacts",
+                entityId: String(contactId),
+                fieldName: "composite",
+                sourceText: textFields,
+                workspaceId: contact.workspaceId,
+              }).catch(() => {});
+            }
+          }
+        } catch {}
+      }
+
+      res.json(updated);
+    } catch (e: any) {
+      res.status(500).json({ message: e.message });
+    }
+  });
+
+  app.post("/api/personalization-cache", async (req, res) => {
+    try {
+      const workspaceId = await getActiveWorkspaceId(req);
+      const parsed = insertPersonalizationCacheSchema.parse({ ...req.body, workspaceId });
+      const record = await storage.createPersonalizationCache(parsed);
+
+      await applyIntelligenceLayer({
+        entityType: "personalization_cache",
+        entityId: String(record.id),
+        action: "create",
+        data: { ...parsed },
+        workspaceId,
+        sourceSystem: parsed.sourceSystem || "personalization-engine",
+        domainModule: "pw-enrichment",
+      }).catch(() => {});
+
+      res.status(201).json(record);
+    } catch (e: any) {
+      if (e instanceof z.ZodError) return res.status(400).json(zodErrorTo400(e));
+      res.status(500).json({ message: e.message });
+    }
+  });
+
+  app.get("/api/personalization-cache/:contactId", async (req, res) => {
+    try {
+      const workspaceId = await getActiveWorkspaceId(req);
+      const contactId = Number(req.params.contactId);
+      const records = await storage.getPersonalizationCacheByContact(contactId);
+      res.json(records.filter(r => r.workspaceId === workspaceId));
+    } catch (e: any) {
+      res.status(500).json({ message: e.message });
+    }
+  });
+
+  app.delete("/api/personalization-cache/:contactId", async (req, res) => {
+    const contactId = Number(req.params.contactId);
+    await storage.invalidatePersonalizationCache(contactId);
+
+    await applyIntelligenceLayer({
+      entityType: "personalization_cache",
+      entityId: String(contactId),
+      action: "delete",
+      data: { contactId },
+      workspaceId: await getActiveWorkspaceId(req),
+      sourceSystem: "personalization-engine",
+      domainModule: "pw-enrichment",
+    }).catch(() => {});
+
+    res.status(204).send();
+  });
+
+  // ==================== US-004: Email Validation Results ====================
+  const DISPOSABLE_EMAIL_DOMAINS = new Set([
+    "mailinator.com", "guerrillamail.com", "tempmail.com", "throwaway.email",
+    "yopmail.com", "sharklasers.com", "guerrillamailblock.com", "grr.la",
+    "guerrillamail.info", "guerrillamail.net", "guerrillamail.de", "guerrillamail.org",
+    "dispostable.com", "trashmail.com", "trashmail.me", "trashmail.net",
+    "maildrop.cc", "mailnesia.com", "tempr.email", "discard.email",
+    "fakeinbox.com", "mailcatch.com", "tempail.com", "10minutemail.com",
+    "getnada.com", "mohmal.com", "emailondeck.com", "temp-mail.org",
+  ]);
+
+  function detectEmailValidation(email: string): { validationStatus: string; isDisposable: boolean; mxFound: boolean } {
+    const domain = email.split("@")[1]?.toLowerCase() ?? "";
+    const isDisposable = DISPOSABLE_EMAIL_DOMAINS.has(domain);
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const isValidFormat = emailRegex.test(email);
+    let validationStatus = "unknown";
+    if (!isValidFormat) validationStatus = "invalid";
+    else if (isDisposable) validationStatus = "disposable";
+    else validationStatus = "valid";
+    return { validationStatus, isDisposable, mxFound: isValidFormat };
+  }
+
+  registerEndpoint({ method: "POST", path: "/api/validation-results", summary: "Store validation result", description: "Stores an email validation result for a contact" });
+  registerEndpoint({ method: "GET", path: "/api/validation-results", summary: "List validation results", description: "Lists validation results filterable by status and workspace" });
+  registerEndpoint({ method: "GET", path: "/api/validation-results/:contactId", summary: "Get validation for contact", description: "Returns the validation result for a specific contact" });
+
+  app.post("/api/validation-results", async (req, res) => {
+    try {
+      const input = insertValidationResultsSchema.parse(req.body);
+      const workspaceId = input.workspaceId ?? await getActiveWorkspaceId(req);
+      const result = await storage.createValidationResult({ ...input, workspaceId });
+      await applyIntelligenceLayer({
+        entityType: "validation_results", entityId: String(result.id), action: "create",
+        data: input as any, workspaceId, sourceSystem: "email-validation", domainModule: "pw-crm",
+      }).catch(() => {});
+      res.status(201).json(result);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  app.get("/api/validation-results", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const status = req.query.status as string | undefined;
+    const results = await storage.listValidationResults(workspaceId, status);
+    res.json(results);
+  });
+
+  app.get("/api/validation-results/:contactId", async (req, res) => {
+    try {
+      const workspaceId = await getActiveWorkspaceId(req);
+      const contactId = Number(req.params.contactId);
+      const result = await storage.getValidationResultByContact(contactId);
+      if (!result) return res.status(404).json({ message: "No validation result found for this contact" });
+      if (result.workspaceId !== workspaceId) return res.status(404).json({ message: "No validation result found for this contact" });
+      res.json(result);
+    } catch (e: any) {
+      res.status(500).json({ message: e.message });
+    }
+  });
+
+  // ==================== US-004: Suppression Lists ====================
+  registerEndpoint({ method: "POST", path: "/api/suppression-lists", summary: "Add to suppression list", description: "Adds an email to the suppression list with a reason" });
+  registerEndpoint({ method: "GET", path: "/api/suppression-lists", summary: "List suppressed emails", description: "Lists all suppressed emails" });
+  registerEndpoint({ method: "DELETE", path: "/api/suppression-lists/:id", summary: "Remove from suppression", description: "Removes an email from the suppression list with audit trail" });
+  registerEndpoint({ method: "GET", path: "/api/suppression-lists/check/:email", summary: "Check suppression", description: "Checks if an email is on the suppression list" });
+
+  app.post("/api/suppression-lists", async (req, res) => {
+    try {
+      const input = insertSuppressionListsSchema.parse(req.body);
+      const workspaceId = input.workspaceId ?? await getActiveWorkspaceId(req);
+      const entry = await storage.createSuppressionEntry({ ...input, workspaceId });
+      await applyIntelligenceLayer({
+        entityType: "suppression_lists", entityId: String(entry.id), action: "create",
+        data: input as any, workspaceId, sourceSystem: "suppression-engine", domainModule: "pw-crm",
+      }).catch(() => {});
+      res.status(201).json(entry);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json(zodErrorTo400(err));
+      throw err;
+    }
+  });
+
+  app.get("/api/suppression-lists", async (req, res) => {
+    const workspaceId = await getActiveWorkspaceId(req);
+    const entries = await storage.listSuppressionEntries(workspaceId);
+    res.json(entries);
+  });
+
+  app.get("/api/suppression-lists/check/:email", async (req, res) => {
+    const email = decodeURIComponent(req.params.email);
+    const workspaceId = await getActiveWorkspaceId(req);
+    const entry = await storage.getSuppressionByEmail(email, workspaceId);
+    res.json({ suppressed: !!entry, entry: entry || null });
+  });
+
+  app.delete("/api/suppression-lists/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await storage.getSuppressionEntry(id);
+    if (!existing) return res.status(404).json({ message: "Suppression entry not found" });
+    const removedBy = (req as any).user?.id ?? req.body?.removedBy ?? "system";
+    const updated = await storage.removeSuppressionEntry(id, removedBy);
+    await applyIntelligenceLayer({
+      entityType: "suppression_lists", entityId: String(id), action: "delete",
+      data: { email: existing.email, removedBy }, workspaceId: existing.workspaceId, domainModule: "pw-crm",
+    }).catch(() => {});
+    res.json(updated);
   });
 
   return httpServer;
